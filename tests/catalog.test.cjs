@@ -1,0 +1,160 @@
+const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
+const { products, categories, selectProducts, groupProducts } = require('../data/catalog')
+const { classify, sceneFor, normalizeScheme } = require('../data/curtains')
+const { readProducts, getScheme } = require('../data/local')
+
+const storage = new Map()
+const files = new Set()
+const nav = []
+const toasts = []
+let failWrites = false
+global.wx = {
+  env: { USER_DATA_PATH: '/saved' },
+  getStorageSync: key => structuredClone(storage.get(key)),
+  setStorageSync(key, value) {
+    if (failWrites) throw Error('quota')
+    storage.set(key, structuredClone(value))
+  },
+  getFileSystemManager: () => ({
+    copyFile({ srcPath, destPath, success }) {
+      assert.match(srcPath, /^\/sample-(image|video)/)
+      files.add(destPath)
+      success()
+    },
+    unlink: ({ filePath }) => files.delete(filePath)
+  }),
+  chooseMedia({ mediaType, success, complete }) {
+    const type = mediaType[0]
+    success({ tempFiles: [{ tempFilePath: '/sample-' + type + (type === 'image' ? '.jpg' : '.mp4'), size: 1000 }] })
+    complete()
+  },
+  redirectTo: ({ url }) => nav.push(url),
+  navigateBack: () => nav.push('back'),
+  reLaunch: ({ url }) => nav.push(url),
+  showToast: ({ title }) => toasts.push(title),
+  showModal: ({ success }) => success({ confirm: true })
+}
+global.getCurrentPages = () => [{}, {}]
+let definition
+global.Page = config => { definition = config }
+function load(name, args = {}) {
+  const path = require.resolve('../pages/' + name + '/index')
+  delete require.cache[path]
+  require(path)
+  const page = { ...definition, data: structuredClone(definition.data), setData(patch) { Object.assign(this.data, patch) } }
+  if (page.onLoad) page.onLoad(args)
+  if (page.onShow) page.onShow()
+  return page
+}
+const event = (value, dataset = {}) => ({ detail: { value }, currentTarget: { dataset } })
+
+async function main() {
+  const root = path.resolve(__dirname, '..')
+  const project = require('../project.config.json')
+  const miniRoot = path.resolve(root, project.miniprogramRoot || '.')
+  const app = JSON.parse(fs.readFileSync(path.join(miniRoot, 'app.json'), 'utf8'))
+  for (const pagePath of app.pages) {
+    for (const ext of ['js', 'json', 'wxml', 'wxss']) {
+      const file = path.join(miniRoot, `${pagePath}.${ext}`)
+      assert.ok(fs.existsSync(file) && fs.statSync(file).isFile(), `Missing page file: ${pagePath}.${ext}`)
+      if (ext === 'json') {
+        const pageConfig = JSON.parse(fs.readFileSync(file, 'utf8'))
+        assert.ok(pageConfig && typeof pageConfig === 'object' && !Array.isArray(pageConfig),
+          `Page configuration must be a JSON object: ${pagePath}.json`)
+      }
+    }
+  }
+  assert.equal(new Set(products.map(p => p.id)).size, products.length)
+  assert.deepEqual(classify('卧室半遮光帘'), { kind: 0, room: 1 })
+  assert.deepEqual(classify('大窗新款'), { kind: 4, room: 0 })
+  assert.deepEqual(classify('阳台百叶'), { kind: 2, room: 3 })
+  assert.deepEqual(classify('客厅纱帘'), { kind: 1, room: 0 })
+  assert.deepEqual(classify('书房棉麻帘'), { kind: 3, room: 2 })
+  assert.deepEqual(selectProducts('全部', ' SHEER ').map(p => p.id), ['sheer'])
+  assert.deepEqual(selectProducts('遮光帘', '书房'), [])
+  assert.deepEqual(groupProducts([]), [])
+  assert.equal(sceneFor({ opening: 0 }).left, 34)
+  assert.ok(sceneFor({ opening: 80 }).left < 7)
+  assert.equal(sceneFor({ layout: 1 }).right, 0)
+  assert.equal(sceneFor({ layout: 2 }).left, 0)
+  assert.equal(sceneFor({ layout: 3 }).left, 68)
+  assert.equal(normalizeScheme({ tone: 99, opening: 200 }).opening, 80)
+
+  const catalog = load('catalog')
+  assert.deepEqual(catalog.data.categories, categories)
+  const editor = load('editor')
+  await editor.save()
+  assert.equal(toasts.pop(), '请填写窗帘名称')
+  editor.onName(event('卧室蓝色遮光帘'))
+  await editor.save()
+  assert.equal(toasts.pop(), '请先选择照片或视频')
+  editor.pickMedia(event(null, { type: 'image' }))
+  failWrites = true
+  await editor.save()
+  assert.equal(files.size, 0)
+  assert.equal(readProducts().length, 0)
+  assert.equal(editor.data.saving, false)
+  failWrites = false
+  await editor.save()
+  const [photo] = readProducts()
+  assert.equal(photo.category, '遮光帘')
+  assert.equal(photo.room, '卧室')
+  assert.equal(photo.mediaType, 'image')
+  assert.match(photo.image, /^\/saved\/curtain-.*\.jpg$/)
+  assert.match(nav.at(-1), new RegExp(photo.id + '$'))
+
+  catalog.onShow()
+  assert.equal(catalog.data.items[0].id, photo.id)
+  catalog.onSearch(event('卧室蓝色'))
+  catalog.onMode(event(null, { mode: 'index' }))
+  assert.equal(catalog.data.query, '卧室蓝色')
+  assert.deepEqual(catalog.data.groups.map(g => g.category), ['遮光帘'])
+  catalog.onCategory(event(null, { category: '纱帘' }))
+  assert.equal(catalog.data.items.length, 0)
+  catalog.clearFilters()
+  assert.equal(catalog.data.mode, 'index')
+
+  const detail = load('detail', { id: photo.id })
+  assert.equal(detail.data.scheme.room, 1)
+  const oldColor = detail.data.scene.color
+  detail.nextTone()
+  assert.notEqual(detail.data.scene.color, oldColor)
+  detail.choose(event(null, { field: 'layout', index: 2 }))
+  detail.choose(event(null, { field: 'pattern', index: 3 }))
+  detail.onOpening(event(70))
+  assert.equal(detail.data.scene.left, 0)
+  assert.equal(detail.data.scene.pattern, 3)
+  detail.save()
+  assert.equal(getScheme(photo.id).opening, 70)
+  assert.equal(load('detail', { id: photo.id }).data.scheme.layout, 2)
+
+  const edit = load('editor', { id: photo.id })
+  edit.onPicker(event(1, { field: 'position' }))
+  edit.onPicker(event(1, { field: 'kind' }))
+  edit.onName(event('新版遮光帘'))
+  assert.equal(edit.data.kind, 1)
+  edit.pickMedia(event(null, { type: 'video' }))
+  await edit.save()
+  const [video] = readProducts()
+  assert.equal(video.id, photo.id)
+  assert.equal(video.category, '纱帘')
+  assert.equal(video.image, '')
+  assert.equal(video.mediaType, 'video')
+  assert.match(video.mediaPath, /^\/saved\/curtain-.*\.mp4$/)
+  assert.deepEqual([...files], [video.mediaPath])
+  catalog.onShow()
+  assert.equal(catalog.data.items.at(-1).id, photo.id)
+  detail.onShow()
+  assert.equal(detail.data.product.mediaPath, video.mediaPath)
+  detail.remove()
+  assert.equal(readProducts().length, 0)
+  assert.equal(files.size, 0)
+  assert.equal(getScheme(photo.id), null)
+  assert.equal(load('detail', { id: 'unknown' }).data.product, null)
+  catalog.onShow()
+  assert.equal(catalog.data.items.length, products.length)
+  console.log('PASS：自动分类与房间、照片/视频持久化、失败清理、编辑排序、索引搜索、DIY 及删除')
+}
+main().catch(error => { console.error(error); process.exitCode = 1 })

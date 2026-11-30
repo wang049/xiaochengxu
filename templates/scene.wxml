@@ -1,0 +1,11 @@
+<template name="curtainScene">
+  <view class="scene {{compact ? 'compact' : ''}}" style="background-color:{{room.wall}}">
+    <view class="scene-floor" style="background-color:{{room.floor}}"></view>
+    <view class="scene-window">
+      <view class="window-line vertical"></view><view class="window-line horizontal"></view>
+    </view>
+    <view class="scene-rail"></view>
+    <view class="curtain curtain-left pattern-{{pattern}}" wx:if="{{left}}" style="width:{{left}}%; background-color:{{color}}"></view>
+    <view class="curtain curtain-right pattern-{{pattern}}" wx:if="{{right}}" style="width:{{right}}%; background-color:{{color}}"></view>
+  </view>
+</template>

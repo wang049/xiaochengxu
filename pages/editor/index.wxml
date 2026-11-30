@@ -1,0 +1,28 @@
+<view class="wrap">
+  <view class="editor panel">
+    <view class="eyebrow muted">本机商品 · 不会发布给其他人</view>
+    <view class="heading">{{editing ? '编辑窗帘' : '添加窗帘'}}</view>
+    <view class="muted">选素材、填名称，就能按建议归类；也可以手选展厅位置。</view>
+    <view wx:if="{{preview}}" class="media-preview">
+      <image wx:if="{{mediaType === 'image'}}" src="{{preview}}" mode="aspectFit" />
+      <video wx:else src="{{preview}}" controls object-fit="contain" />
+    </view>
+    <view class="actions">
+      <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image">选照片</button>
+      <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="video">选视频</button>
+    </view>
+    <view class="field">商品名称</view>
+    <input class="name-input" value="{{name}}" maxlength="40" placeholder="例如：卧室奶咖遮光帘" bindinput="onName" disabled="{{saving}}" />
+    <picker range="{{kinds}}" value="{{kind}}" data-field="kind" bindchange="onPicker" disabled="{{saving}}">
+      <view class="pick"><text>产品分类</text><text>{{kinds[kind]}} ›</text></view>
+    </picker>
+    <picker range="{{rooms}}" value="{{room}}" data-field="room" bindchange="onPicker" disabled="{{saving}}">
+      <view class="pick"><text>展示场景</text><text>{{rooms[room]}} ›</text></view>
+    </picker>
+    <picker range="{{positions}}" value="{{position}}" data-field="position" bindchange="onPicker" disabled="{{saving}}">
+      <view class="pick"><text>展厅位置</text><text>{{positions[position]}} ›</text></view>
+    </picker>
+    <button class="suggest" bindtap="resetSuggestions" disabled="{{saving}}">按名称重新推荐</button>
+  </view>
+  <button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">保存到本机展厅</button>
+</view>

@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "pages/catalog/index",
+    "pages/detail/index",
+    "pages/editor/index"
+  ],
+  "window": {
+    "navigationBarTitleText": "窗帘展厅",
+    "navigationBarBackgroundColor": "#f5f7fb",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7fb"
+  },
+  "style": "v2"
+}
