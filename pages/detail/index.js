@@ -1,10 +1,10 @@
 const { getProduct, describeProduct } = require('../../data/catalog.js')
 const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
-const { rooms, palette, patterns, layouts, normalizeScheme, sceneFor } = require('../../data/curtains.js')
+const { rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, normalizeScheme, pairSceneFor } = require('../../data/curtains.js')
 const toast = title => wx.showToast({ title, icon: 'none' })
 
 Page({
-  data: { product: null, rooms, palette, patterns, layouts, scheme: normalizeScheme(), scene: sceneFor() },
+  data: { product: null, rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, scheme: normalizeScheme(), scene: pairSceneFor() },
   onLoad(options) {
     this.id = options && options.id
   },
@@ -22,11 +22,15 @@ Page({
   },
   apply(value) {
     const scheme = normalizeScheme(value)
-    this.setData({ scheme, scene: sceneFor(scheme) })
+    this.setData({ scheme, scene: pairSceneFor(scheme) })
   },
   choose(e) {
     const { field, index } = e.currentTarget.dataset
-    if (['room', 'tone', 'pattern', 'layout'].includes(field)) this.apply({ ...this.data.scheme, [field]: Number(index) })
+    if (['room', 'tone', 'pattern', 'layout', 'layerMode', 'sheerTone', 'sheerStyle'].includes(field)) this.apply({ ...this.data.scheme, [field]: Number(index) })
+  },
+  useCombination(e) {
+    const preset = combinations[Number(e.currentTarget.dataset.index)]
+    if (preset) this.apply({ ...this.data.scheme, ...preset, layerMode: 0 })
   },
   nextTone() {
     this.apply({ ...this.data.scheme, tone: (this.data.scheme.tone + 1) % palette.length })

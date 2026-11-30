@@ -12,6 +12,26 @@ const palette = [
 ]
 const patterns = ['素色', '细条纹', '波点', '格纹']
 const layouts = ['双开', '靠左', '靠右', '整幅']
+const layerModes = [
+  { label: '布帘 + 窗纱', fabric: true, sheer: true },
+  { label: '只看布帘', fabric: true, sheer: false },
+  { label: '只看窗纱', fabric: false, sheer: true }
+]
+const sheerTones = [
+  { label: '柔白', color: 'rgba(255,251,245,.71)' },
+  { label: '暖米', color: 'rgba(240,220,188,.69)' },
+  { label: '浅灰', color: 'rgba(202,210,211,.67)' }
+]
+const sheerStyles = [
+  { label: '轻透素纱', texture: 'plain' },
+  { label: '竖纹纱', texture: 'stripe' },
+  { label: '细织纱', texture: 'woven' }
+]
+const combinations = [
+  { label: '奶咖 + 柔白', tone: 1, pattern: 0, sheerTone: 0, sheerStyle: 0 },
+  { label: '雾蓝 + 浅灰', tone: 3, pattern: 1, sheerTone: 2, sheerStyle: 1 },
+  { label: '燕麦 + 暖米', tone: 0, pattern: 0, sheerTone: 1, sheerStyle: 2 }
+]
 const positions = ['展厅前排', '展厅后排']
 function classify(name) {
   const text = String(name || '')
@@ -24,11 +44,23 @@ function classify(name) {
   return { kind, room }
 }
 function normalizeScheme(value = {}) {
+  value = value || {}
   const index = (n, list) => Number.isInteger(n) && n >= 0 && n < list.length ? n : 0
   return {
     room: index(value.room, rooms), tone: index(value.tone, palette),
     pattern: index(value.pattern, patterns), layout: index(value.layout, layouts),
+    layerMode: index(value.layerMode, layerModes),
+    sheerTone: index(value.sheerTone, sheerTones), sheerStyle: index(value.sheerStyle, sheerStyles),
     opening: Number.isInteger(value.opening) ? Math.min(80, Math.max(0, value.opening)) : 36
+  }
+}
+function pairSceneFor(value) {
+  const scheme = normalizeScheme(value)
+  const mode = layerModes[scheme.layerMode]
+  return {
+    ...sceneFor(scheme), fabric: mode.fabric, sheer: mode.sheer,
+    sheerColor: sheerTones[scheme.sheerTone].color,
+    sheerTexture: sheerStyles[scheme.sheerStyle].texture
   }
 }
 function sceneFor(value) {
@@ -38,4 +70,4 @@ function sceneFor(value) {
     left: s.layout === 0 ? width / 2 : s.layout === 2 ? 0 : s.layout === 3 ? 68 : width,
     right: s.layout === 0 ? width / 2 : s.layout === 2 ? width : 0 }
 }
-module.exports = { kinds, rooms, palette, patterns, layouts, positions, classify, normalizeScheme, sceneFor }
+module.exports = { kinds, rooms, palette, patterns, layouts, positions, layerModes, sheerTones, sheerStyles, combinations, classify, normalizeScheme, sceneFor, pairSceneFor }

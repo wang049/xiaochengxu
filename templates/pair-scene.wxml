@@ -1,0 +1,18 @@
+<template name="pairScene">
+  <view class="pair-scene" style="background-color:{{room.wall}}">
+    <view class="pair-floor" style="background-color:{{room.floor}}"></view>
+    <view class="pair-window">
+      <view class="pair-mullion"></view>
+    </view>
+    <view class="pair-track"></view>
+    <view wx:if="{{sheer}}" class="pair-sheer pair-sheer-{{sheerTexture}}" style="background-color:{{sheerColor}}"></view>
+    <view wx:if="{{fabric && left}}" class="pair-fabric pair-left" style="width:{{left}}%">
+      <view class="pair-cloth pair-pattern-{{pattern}}" style="background-color:{{color}}"></view>
+      <view class="pair-folds"></view>
+    </view>
+    <view wx:if="{{fabric && right}}" class="pair-fabric pair-right" style="width:{{right}}%">
+      <view class="pair-cloth pair-pattern-{{pattern}}" style="background-color:{{color}}"></view>
+      <view class="pair-folds"></view>
+    </view>
+  </view>
+</template>

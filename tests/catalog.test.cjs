@@ -2,7 +2,7 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const { products, categories, allRooms, roomFilters, selectProducts, groupProducts } = require('../data/catalog')
-const { classify, sceneFor, normalizeScheme } = require('../data/curtains')
+const { classify, sceneFor, pairSceneFor, normalizeScheme } = require('../data/curtains')
 const { readProducts, getScheme } = require('../data/local')
 
 const storage = new Map()
@@ -145,6 +145,36 @@ async function main() {
   assert.equal(getScheme(photo.id).opening, 70)
   assert.equal(load('detail', { id: photo.id }).data.scheme.layout, 2)
 
+  const layerFlags = scene => [scene.fabric, scene.sheer]
+  assert.deepEqual(layerFlags(pairSceneFor({})), [true, true])
+  assert.deepEqual(layerFlags(pairSceneFor({ layerMode: 1 })), [true, false])
+  assert.deepEqual(layerFlags(pairSceneFor({ layerMode: 2 })), [false, true])
+  assert.equal(normalizeScheme({ layerMode: 80, sheerStyle: -1, sheerTone: '0' }).sheerStyle, 0)
+  const legacy = { tone: 4, layout: 1, opening: 55, pattern: 2, room: 1 }
+  storage.set('curtain-showroom-schemes-v1', { [photo.id]: legacy })
+  const pair = load('detail', { id: photo.id })
+  assert.deepEqual(pair.data.scheme, { ...legacy, layerMode: 0, sheerTone: 0, sheerStyle: 0 })
+  const fabricColor = pair.data.scene.color
+  const originalSheerColor = pair.data.scene.sheerColor
+  pair.choose(event(null, { field: 'sheerStyle', index: 2 }))
+  pair.choose(event(null, { field: 'sheerTone', index: 1 }))
+  assert.equal(pair.data.scene.color, fabricColor)
+  assert.notEqual(pair.data.scene.sheerColor, originalSheerColor)
+  assert.equal(pair.data.scene.sheerTexture, 'woven')
+  pair.choose(event(null, { field: 'layerMode', index: 2 }))
+  assert.deepEqual(layerFlags(pair.data.scene), [false, true])
+  pair.save()
+  assert.deepEqual(load('detail', { id: photo.id }).data.scheme, pair.data.scheme)
+  pair.useCombination(event(null, { index: 1 }))
+  assert.deepEqual(layerFlags(pair.data.scene), [true, true])
+  assert.equal(pair.data.scheme.tone, 3)
+  assert.equal(pair.data.scheme.sheerTone, 2)
+  assert.equal(pair.data.scene.sheerTexture, 'stripe')
+  assert.equal(pair.data.scheme.opening, legacy.opening)
+  pair.reset()
+  assert.equal(pair.data.scheme.sheerTone, 0)
+  assert.equal(pair.data.scheme.sheerStyle, 0)
+
   const edit = load('editor', { id: photo.id })
   assert.equal(edit.data.description, photo.description)
   edit.onDescription(event('更新后的测试介绍'))
@@ -208,6 +238,6 @@ async function main() {
   assert.deepEqual(visible(), expected.slice(0, 8))
   storage.delete('curtain-showroom-products-v1')
 
-  console.log('PASS：组合筛选、商品介绍与类型提示、自动分类与房间、照片/视频持久化、失败清理、编辑排序、索引搜索、DIY、删除及图文展厅分页')
+  console.log('PASS：组合筛选、商品介绍与类型提示、自动分类与房间、照片/视频持久化、失败清理、编辑排序、索引搜索、DIY 与布帘窗纱组合（含旧版保存兼容）、删除及图文展厅分页')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
