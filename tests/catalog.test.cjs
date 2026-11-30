@@ -1,4 +1,6 @@
 const assert = require('node:assert/strict')
+const fs = require('node:fs')
+const path = require('node:path')
 const { products, categories, selectProducts, groupProducts } = require('../data/catalog')
 const { classify, sceneFor, normalizeScheme } = require('../data/curtains')
 const { readProducts, getScheme } = require('../data/local')
@@ -49,6 +51,21 @@ function load(name, args = {}) {
 const event = (value, dataset = {}) => ({ detail: { value }, currentTarget: { dataset } })
 
 async function main() {
+  const root = path.resolve(__dirname, '..')
+  const project = require('../project.config.json')
+  const miniRoot = path.resolve(root, project.miniprogramRoot || '.')
+  const app = JSON.parse(fs.readFileSync(path.join(miniRoot, 'app.json'), 'utf8'))
+  for (const pagePath of app.pages) {
+    for (const ext of ['js', 'json', 'wxml', 'wxss']) {
+      const file = path.join(miniRoot, `${pagePath}.${ext}`)
+      assert.ok(fs.existsSync(file) && fs.statSync(file).isFile(), `Missing page file: ${pagePath}.${ext}`)
+      if (ext === 'json') {
+        const pageConfig = JSON.parse(fs.readFileSync(file, 'utf8'))
+        assert.ok(pageConfig && typeof pageConfig === 'object' && !Array.isArray(pageConfig),
+          `Page configuration must be a JSON object: ${pagePath}.json`)
+      }
+    }
+  }
   assert.equal(new Set(products.map(p => p.id)).size, products.length)
   assert.deepEqual(classify('卧室半遮光帘'), { kind: 0, room: 1 })
   assert.deepEqual(classify('大窗新款'), { kind: 4, room: 0 })
