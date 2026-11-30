@@ -21,6 +21,7 @@ function upsert(form, existing, mediaPath) {
     id: existing ? existing.id : `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
     name: form.name.trim(), category: kinds[form.kind], room: rooms[form.room].label,
     kind: form.kind, roomIndex: form.room, position: form.position, summary: '本机新增 · ' + rooms[form.room].label,
+    description: String(form.description || '').trim(),
     color: '#e2d6ca', mediaType: form.mediaType, mediaPath,
     image: form.mediaType === 'image' ? mediaPath : ''
   }

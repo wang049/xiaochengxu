@@ -3,14 +3,18 @@
   <view class="hero">
     <view class="eyebrow">CURTAIN STUDIO · 窗帘样板间</view>
     <view class="title">窗帘展厅</view>
-    <view class="subtitle">浏览窗帘、添加实拍素材，或搭一套自己的窗景。</view>
+    <view class="subtitle">先选房间，再看款式。找到喜欢的窗帘后，可以试搭窗景。</view>
   </view>
-  <navigator class="add-item" url="/pages/editor/index">＋ 添加窗帘（照片或视频）</navigator>
   <view class="modes">
     <button class="mode {{mode === 'gallery' ? 'active' : ''}}" bindtap="onMode" data-mode="gallery">图文展厅</button>
     <button class="mode {{mode === 'index' ? 'active' : ''}}" bindtap="onMode" data-mode="index">产品索引</button>
   </view>
   <input class="search" type="text" value="{{query}}" aria-label="搜索产品" placeholder="搜索名称、编号、分类或房间" bindinput="onSearch" />
+  <view class="filter-label">按房间找</view>
+  <view class="filters">
+    <button wx:for="{{roomFilters}}" wx:key="*this" class="chip {{room === item ? 'active' : ''}}" data-room="{{item}}" bindtap="onRoom">{{item}}</button>
+  </view>
+  <view class="filter-label">按类型找</view>
   <view class="filters">
     <button wx:for="{{categories}}" wx:key="*this" class="chip {{category === item ? 'active' : ''}}" data-category="{{item}}" bindtap="onCategory">{{item}}</button>
   </view>
@@ -23,9 +27,9 @@
         <block wx:else><template is="curtainScene" data="{{...item.scene, compact: true}}" /></block>
       </view>
       <view class="info">
-        <view class="eyebrow muted">{{item.category}}</view>
+        <view class="eyebrow muted">{{item.category}} · {{item.room}}</view>
         <view class="name">{{item.name}}</view>
-        <view class="muted desc">{{item.summary}}</view>
+        <view class="muted desc">{{item.mediaPath ? (item.description || "本机录入") : "效果示例"}}</view>
         <view class="cta">查看详情 ›</view>
       </view>
     </navigator>
@@ -48,4 +52,6 @@
     <view>没有匹配的产品</view>
     <button class="chip active reset" bindtap="clearFilters">清除筛选</button>
   </view>
+  <view class="footnote muted">内置商品仅作效果示例。本机录入不会同步到其他设备。</view>
+  <navigator class="add-item" url="/pages/editor/index">＋ 录入窗帘照片或视频</navigator>
 </view>
