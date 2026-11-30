@@ -5,9 +5,16 @@
       <view class="eyebrow muted">{{product.category}} · {{product.room}}</view>
       <view class="title">{{product.name}}</view>
       <view class="muted">编号 {{product.id}} · {{product.mediaPath ? '本机商品' : '样板间示例'}}</view>
+      <view wx:if="{{product.description}}" class="product-description">{{product.description}}</view>
+      <view wx:elif="{{product.mediaPath}}" class="muted help">暂未填写商品介绍</view>
+      <view wx:else class="muted help">示例款式，不代表在售商品或实测性能。</view>
+      <view class="guide">
+        <view class="guide-label">选购提示 · 按类型</view>
+        <view>{{product.guide}}</view>
+      </view>
     </view>
     <view class="panel" wx:if="{{product.mediaPath}}">
-      <view class="heading">原始素材</view>
+      <view class="heading">商品实拍</view>
       <image wx:if="{{product.mediaType === 'image'}}" class="source" src="{{product.mediaPath}}" mode="aspectFit" />
       <video wx:else class="source" src="{{product.mediaPath}}" controls object-fit="contain" />
       <view class="tools">
@@ -16,8 +23,8 @@
       </view>
     </view>
     <view class="panel">
-      <view class="heading">DIY 窗景</view>
-      <view class="muted help">这是搭配示意，不会改色或修改原照片、视频。</view>
+      <view class="heading">试搭窗景</view>
+      <view class="muted help">只改变下方示意图，不改实拍素材，也不控制设备。</view>
       <template is="curtainScene" data="{{...scene}}" />
       <view class="control-label">场景 · {{rooms[scheme.room].label}}</view>
       <view class="options">

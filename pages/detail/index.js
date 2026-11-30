@@ -1,4 +1,4 @@
-const { getProduct } = require('../../data/catalog.js')
+const { getProduct, describeProduct } = require('../../data/catalog.js')
 const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
 const { rooms, palette, patterns, layouts, normalizeScheme, sceneFor } = require('../../data/curtains.js')
 const toast = title => wx.showToast({ title, icon: 'none' })
@@ -11,7 +11,7 @@ Page({
   onShow() {
     const product = getProduct(this.id, readProducts())
     const old = this.data.product
-    this.setData({ product })
+    this.setData({ product: product ? describeProduct(product) : null })
     if (!product) return
     if (!old || old.roomIndex !== product.roomIndex) {
       this.apply(getScheme(product.id) || this.initial(product))

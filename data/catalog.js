@@ -9,13 +9,29 @@ const products = [
   tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color, summary: '效果示例 · ' + rooms[roomIndex].label
 }))
 const categories = ['全部', ...kinds]
+const allRooms = '不限房间'
+const roomFilters = [allRooms, ...rooms.map(room => room.label)]
+const guides = [
+  '想减少外面光线时，先看遮光帘；实际遮光效果以商品实测为准。',
+  '想让白天光线柔和些，可以先看纱帘；夜间开灯时，注意另配遮挡层。',
+  '想让窗边少占空间，可先看卷帘或百叶；选购前量窗框并确认安装深度。',
+  '想看布料质感和垂坠效果，可以先看布艺帘；实物颜色和清洁方式请向卖家确认。',
+  '这款尚未归类，选购前先确认用途、尺寸和安装方式。'
+]
+function describeProduct(product) {
+  const kind = kinds.indexOf(product.category)
+  return { ...product, guide: guides[kind] || guides[4] }
+}
 function withLocal(local = []) {
   return [...local.filter(p => p.position !== 1), ...products, ...local.filter(p => p.position === 1)]
 }
-function selectProducts(category, query, items = products) {
-  const keyword = String(query || '').trim().toLowerCase()
-  return items.filter(p => (category === '全部' || p.category === category) &&
-    [p.name, p.id, p.category, p.summary, p.room].join(' ').toLowerCase().includes(keyword))
+function selectProducts(category, query, items = products, room = allRooms) {
+  const terms = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
+  return items.filter(p => {
+    if ((category !== '全部' && p.category !== category) || (room !== allRooms && p.room !== room)) return false
+    const text = [p.name, p.id, p.category, p.summary, p.room, p.description].join(' ').toLowerCase()
+    return terms.every(term => text.includes(term))
+  })
 }
 function groupProducts(items) {
   const groups = new Map()
@@ -28,4 +44,4 @@ function groupProducts(items) {
 function getProduct(id, local) {
   return withLocal(local).find(p => p.id === id) || null
 }
-module.exports = { products, categories, selectProducts, groupProducts, getProduct, withLocal }
+module.exports = { products, categories, allRooms, roomFilters, describeProduct, selectProducts, groupProducts, getProduct, withLocal }

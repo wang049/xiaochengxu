@@ -13,6 +13,8 @@
     </view>
     <view class="field">商品名称</view>
     <input class="name-input" value="{{name}}" maxlength="40" placeholder="例如：卧室奶咖遮光帘" bindinput="onName" disabled="{{saving}}" />
+    <view class="field">商品介绍（选填）</view>
+    <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可以填写已确认的材质、尺寸或使用特点" bindinput="onDescription" disabled="{{saving}}" />
     <picker range="{{kinds}}" value="{{kind}}" data-field="kind" bindchange="onPicker" disabled="{{saving}}">
       <view class="pick"><text>产品分类</text><text>{{kinds[kind]}} ›</text></view>
     </picker>

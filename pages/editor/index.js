@@ -4,7 +4,7 @@ const toast = title => wx.showToast({ title, icon: 'none' })
 
 Page({
   data: {
-    name: '', kind: 4, room: 0, position: 0, kinds, rooms: rooms.map(r => r.label),
+    name: '', description: '', kind: 4, room: 0, position: 0, kinds, rooms: rooms.map(r => r.label),
     positions, mediaType: '', preview: '', editing: false, saving: false, picking: false
   },
   onLoad({ id } = {}) {
@@ -14,7 +14,7 @@ Page({
     if (!this.existing) { toast('未找到本机商品'); wx.navigateBack(); return }
     const { name, kind, roomIndex, position, mediaType, mediaPath } = this.existing
     this.overrides = { kind: true, room: true }
-    this.setData({ name, kind, room: roomIndex, position, mediaType, preview: mediaPath, editing: true })
+    this.setData({ name, description: this.existing.description || '', kind, room: roomIndex, position, mediaType, preview: mediaPath, editing: true })
   },
   onName(e) {
     const name = e.detail.value
@@ -22,6 +22,9 @@ Page({
     const patch = { name }
     for (const field of ['kind', 'room']) if (!this.overrides[field]) patch[field] = suggested[field]
     this.setData(patch)
+  },
+  onDescription(e) {
+    this.setData({ description: e.detail.value })
   },
   onPicker(e) {
     const field = e.currentTarget.dataset.field

@@ -9,3 +9,5 @@
 .pick { display:flex; justify-content:space-between; border-bottom:1rpx solid #e8edf4; padding:22rpx 4rpx; }
 .suggest { margin-top:20rpx; font-size:26rpx; background:#f4efea; color:#15374c; }
 .primary { margin-top:22rpx; background:#15374c; color:#fff; }
+
+.description-input { width: 100%; height: 170rpx; box-sizing: border-box; background: #f2f4f7; border-radius: 12rpx; padding: 16rpx 20rpx; margin-top: 8rpx; }

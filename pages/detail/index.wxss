@@ -15,3 +15,7 @@
 .swatch { width:54rpx; height:54rpx; padding:0; border-radius:50%; box-sizing:border-box; }
 .swatch.selected { border:4rpx solid #15374c; }
 .option::after,.secondary::after,.swatch::after { border:0; }
+
+.product-description { margin: 14rpx 0; white-space: pre-wrap; }
+.guide { margin-top: 20rpx; border-radius: 16rpx; background: #eaf3ef; color: #183a34; padding: 20rpx; }
+.guide-label { font-weight: 700; margin-bottom: 5rpx; }
