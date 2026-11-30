@@ -12,3 +12,8 @@
 ## 检查
 
 `node tests/catalog.test.cjs`（建议 Node.js 18+）在模拟微信接口下验证分类、图文/索引数据、素材保存与替换、展厅顺序及 DIY。微信开发者工具编译与真机媒体验收需另外运行。
+
+## 原仓库说明
+
+# xiaochengxu
+give monther
