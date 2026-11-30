@@ -1,15 +1,59 @@
 const { getProduct } = require('../../data/catalog.js')
+const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
+const { rooms, palette, patterns, layouts, normalizeScheme, sceneFor } = require('../../data/curtains.js')
+const toast = title => wx.showToast({ title, icon: 'none' })
 
 Page({
-  data: { product: null },
-  goBack() {
-    if (getCurrentPages().length > 1) {
-      wx.navigateBack()
-    } else {
-      wx.reLaunch({ url: '/pages/catalog/index' })
+  data: { product: null, rooms, palette, patterns, layouts, scheme: normalizeScheme(), scene: sceneFor() },
+  onLoad(options) {
+    this.id = options && options.id
+  },
+  onShow() {
+    const product = getProduct(this.id, readProducts())
+    const old = this.data.product
+    this.setData({ product })
+    if (!product) return
+    if (!old || old.roomIndex !== product.roomIndex) {
+      this.apply(getScheme(product.id) || this.initial(product))
     }
   },
-  onLoad(options) {
-    this.setData({ product: getProduct(options && options.id) })
+  initial(product) {
+    return { room: product.roomIndex, tone: product.tone, layout: product.layout }
+  },
+  apply(value) {
+    const scheme = normalizeScheme(value)
+    this.setData({ scheme, scene: sceneFor(scheme) })
+  },
+  choose(e) {
+    const { field, index } = e.currentTarget.dataset
+    if (['room', 'tone', 'pattern', 'layout'].includes(field)) this.apply({ ...this.data.scheme, [field]: Number(index) })
+  },
+  nextTone() {
+    this.apply({ ...this.data.scheme, tone: (this.data.scheme.tone + 1) % palette.length })
+  },
+  onOpening(e) {
+    this.apply({ ...this.data.scheme, opening: Number(e.detail.value) })
+  },
+  reset() {
+    this.apply(this.initial(this.data.product))
+  },
+  save() {
+    try {
+      saveScheme(this.id, this.data.scheme)
+      toast('搭配已保存到本机')
+    } catch (_) { toast('保存失败，请检查本机存储空间') }
+  },
+  remove() {
+    const product = this.data.product
+    if (!product || !product.mediaPath) return
+    wx.showModal({ title: '删除本机商品？', content: '将从本机展厅移除商品及其素材。', success: result => {
+      if (!result.confirm) return
+      try { removeProduct(product) } catch (_) { toast('删除失败'); return }
+      this.goBack()
+    } })
+  },
+  goBack() {
+    if (getCurrentPages().length > 1) wx.navigateBack()
+    else wx.reLaunch({ url: '/pages/catalog/index' })
   }
 })

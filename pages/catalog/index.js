@@ -1,9 +1,13 @@
-const { products, categories, selectProducts, groupProducts } = require('../../data/catalog.js')
+const { products, categories, selectProducts, groupProducts, withLocal } = require('../../data/catalog.js')
+const { readProducts } = require('../../data/local.js')
 
 Page({
   data: { categories, category: '全部', query: '', items: products, groups: groupProducts(products), mode: 'gallery' },
+  onShow() {
+    this.update(this.data.category, this.data.query)
+  },
   update(category, query) {
-    const items = selectProducts(category, query)
+    const items = selectProducts(category, query, withLocal(readProducts()))
     this.setData({ category, query, items, groups: groupProducts(items) })
   },
   onMode(event) {

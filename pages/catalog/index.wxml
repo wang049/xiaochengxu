@@ -1,14 +1,16 @@
+<import src="../../templates/scene.wxml" />
 <view class="wrap">
   <view class="hero">
-    <view class="eyebrow">SHOWCASE · 示例目录</view>
-    <view class="title">产品展厅</view>
-    <view class="subtitle">大图浏览产品，或用索引按分类查找。</view>
+    <view class="eyebrow">CURTAIN STUDIO · 窗帘样板间</view>
+    <view class="title">窗帘展厅</view>
+    <view class="subtitle">浏览窗帘、添加实拍素材，或搭一套自己的窗景。</view>
   </view>
+  <navigator class="add-item" url="/pages/editor/index">＋ 添加窗帘（照片或视频）</navigator>
   <view class="modes">
     <button class="mode {{mode === 'gallery' ? 'active' : ''}}" bindtap="onMode" data-mode="gallery">图文展厅</button>
     <button class="mode {{mode === 'index' ? 'active' : ''}}" bindtap="onMode" data-mode="index">产品索引</button>
   </view>
-  <input class="search" type="text" value="{{query}}" aria-label="搜索产品" placeholder="搜索名称、编号或用途" bindinput="onSearch" />
+  <input class="search" type="text" value="{{query}}" aria-label="搜索产品" placeholder="搜索名称、编号、分类或房间" bindinput="onSearch" />
   <view class="filters">
     <button wx:for="{{categories}}" wx:key="*this" class="chip {{category === item ? 'active' : ''}}" data-category="{{item}}" bindtap="onCategory">{{item}}</button>
   </view>
@@ -17,7 +19,8 @@
     <navigator wx:for="{{items}}" wx:key="id" class="card" url="/pages/detail/index?id={{item.id}}" hover-class="card-pressed" aria-label="查看{{item.name}}">
       <view class="poster" style="background-color:{{item.color}}">
         <image wx:if="{{item.image}}" class="product-image" mode="aspectFill" src="{{item.image}}" />
-        <text wx:else>{{item.icon}}</text>
+        <text wx:elif="{{item.mediaType === 'video'}}" class="video-cover">▶ 实拍视频</text>
+        <block wx:else><template is="curtainScene" data="{{...item.scene, compact: true}}" /></block>
       </view>
       <view class="info">
         <view class="eyebrow muted">{{item.category}}</view>

@@ -1,21 +1,51 @@
+<import src="../../templates/scene.wxml" />
 <view class="wrap">
   <block wx:if="{{product}}">
-    <view class="poster" style="background-color:{{product.color}}">
-      <image wx:if="{{product.image}}" class="product-image" mode="aspectFit" src="{{product.image}}" />
-      <text wx:else>{{product.icon}}</text>
-    </view>
-    <view class="panel">
-      <view class="eyebrow muted">{{product.category}} · 编号 {{product.id}}</view>
+    <view class="panel title-panel">
+      <view class="eyebrow muted">{{product.category}} · {{product.room}}</view>
       <view class="title">{{product.name}}</view>
-      <view class="muted">{{product.summary}}</view>
+      <view class="muted">编号 {{product.id}} · {{product.mediaPath ? '本机商品' : '样板间示例'}}</view>
+    </view>
+    <view class="panel" wx:if="{{product.mediaPath}}">
+      <view class="heading">原始素材</view>
+      <image wx:if="{{product.mediaType === 'image'}}" class="source" src="{{product.mediaPath}}" mode="aspectFit" />
+      <video wx:else class="source" src="{{product.mediaPath}}" controls object-fit="contain" />
+      <view class="tools">
+        <navigator class="secondary" url="/pages/editor/index?id={{product.id}}">编辑商品</navigator>
+        <button class="secondary" bindtap="remove">删除商品</button>
+      </view>
     </view>
     <view class="panel">
-      <view class="heading">产品参数</view>
-      <view wx:for="{{product.specs}}" wx:key="label" class="row">
-        <text class="muted">{{item.label}}</text><text>{{item.value}}</text>
+      <view class="heading">DIY 窗景</view>
+      <view class="muted help">这是搭配示意，不会改色或修改原照片、视频。</view>
+      <template is="curtainScene" data="{{...scene}}" />
+      <view class="control-label">场景 · {{rooms[scheme.room].label}}</view>
+      <view class="options">
+        <button wx:for="{{rooms}}" wx:key="label" class="option {{index === scheme.room ? 'selected' : ''}}" bindtap="choose" data-field="room" data-index="{{index}}">{{item.label}}</button>
+      </view>
+      <view class="control-label">颜色 · {{palette[scheme.tone].label}}</view>
+      <view class="options">
+        <button wx:for="{{palette}}" wx:key="label" class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"></button>
+        <button class="option" bindtap="nextTone">一键换色 ↻</button>
+      </view>
+      <view class="control-label">花样</view>
+      <view class="options">
+        <button wx:for="{{patterns}}" wx:key="*this" class="option {{index === scheme.pattern ? 'selected' : ''}}" bindtap="choose" data-field="pattern" data-index="{{index}}">{{item}}</button>
+      </view>
+      <view class="control-label">款式 / 挂法</view>
+      <view class="options">
+        <button wx:for="{{layouts}}" wx:key="*this" class="option {{index === scheme.layout ? 'selected' : ''}}" bindtap="choose" data-field="layout" data-index="{{index}}">{{item}}</button>
+      </view>
+      <block wx:if="{{scheme.layout !== 3}}">
+        <view class="control-label">开合 · {{scheme.opening}}%</view>
+        <slider value="{{scheme.opening}}" min="0" max="80" step="1" bindchanging="onOpening" bindchange="onOpening" activeColor="#15374c" />
+      </block>
+      <view class="tools">
+        <button class="secondary" bindtap="reset">恢复默认</button>
+        <button class="secondary primary" bindtap="save">保存搭配</button>
       </view>
     </view>
   </block>
   <view wx:else class="panel">没有找到这个商品，可能已从目录移除。</view>
-  <button class="back" bindtap="goBack">返回产品目录</button>
+  <button class="back" bindtap="goBack">返回窗帘展厅</button>
 </view>

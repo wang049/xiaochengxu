@@ -28,3 +28,5 @@
 .index-row { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; padding: 16rpx 22rpx; }
 .index-row + .index-row { border-top: 1px solid #e8edf4; }
 .code { font-size: 23rpx; overflow-wrap: anywhere; }
+.add-item { margin-top:18rpx; padding:20rpx; text-align:center; border-radius:16rpx; background:#daebe5; color:#15374c; font-weight:700; }
+.video-cover { padding:10rpx 18rpx; border-radius:30rpx; background:#fff8; font-size:28rpx; }

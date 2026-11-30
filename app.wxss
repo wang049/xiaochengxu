@@ -4,3 +4,17 @@ page { background: #f5f7fb; color: #14253a; font: 28rpx/1.5 sans-serif; }
 .eyebrow { font-size: 22rpx; font-weight: 700; }
 .product-image { width: 100%; height: 100%; }
 .poster { overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.scene { width:100%; height:390rpx; position:relative; overflow:hidden; border-radius:20rpx; }
+.scene.compact { height:100%; border-radius:0; }
+.scene-floor { position:absolute; left:0; right:0; bottom:0; height:20%; }
+.scene-window { position:absolute; top:19%; left:24%; width:52%; height:55%; border:5rpx solid #faf7ef; box-sizing:border-box; background:linear-gradient(155deg,#d6e6f3 48%,#b9d4c1 49%); }
+.window-line { position:absolute; background:#faf7ef; }
+.window-line.vertical { left:49%; width:4rpx; height:100%; }
+.window-line.horizontal { top:49%; width:100%; height:4rpx; }
+.scene-rail { position:absolute; left:14%; width:72%; top:14%; height:2%; background:#655850; border-radius:20rpx; }
+.curtain { position:absolute; top:16%; height:62%; border-radius:5rpx 5rpx 12rpx 12rpx; box-shadow:1rpx 4rpx 5rpx #0003; background-image:repeating-linear-gradient(90deg,#0003 0,#ffffff25 5rpx,transparent 13rpx); }
+.curtain-left { left:16%; }
+.curtain-right { right:16%; }
+.pattern-1 { background-image:repeating-linear-gradient(90deg,#0003 0,#ffffff25 5rpx,transparent 13rpx), repeating-linear-gradient(90deg,transparent 0 20rpx,#fff9 20rpx 23rpx); }
+.pattern-2 { background-image:radial-gradient(circle,#fffb 1.8rpx,transparent 4rpx), repeating-linear-gradient(90deg,#0003 0,#ffffff25 5rpx,transparent 13rpx); background-size:20rpx 20rpx, auto; }
+.pattern-3 { background-image:repeating-linear-gradient(90deg,#fff6 0 3rpx,transparent 3rpx 21rpx),repeating-linear-gradient(0deg,#fff6 0 3rpx,transparent 3rpx 18rpx),repeating-linear-gradient(90deg,#0003 0,#ffffff25 5rpx,transparent 13rpx); }
