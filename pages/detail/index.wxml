@@ -4,7 +4,12 @@
     <view class="preview-dock">
       <view class="preview-title">{{product.name}} · 试搭</view>
       <template is="pairScene" data="{{...scene}}" />
-      <view class="pair-note muted">{{textureError ? '布料图加载失败，已换回示意材质。' : scene.fabricTexture && scene.fabric ? '已使用布料图，叠色仅作试搭参考。' : '效果示意，颜色和透光程度以实物为准。'}}</view>
+      <view wx:if="{{scene.photoActive}}" class="angle-options" aria-label="照片立体预览角度">
+        <button class="angle {{photoAngle === 0 ? 'active' : ''}}" data-index="0" bindtap="choosePhotoAngle">左侧</button>
+        <button class="angle {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正面</button>
+        <button class="angle {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右侧</button>
+      </view>
+      <view class="pair-note muted">{{textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? '照片立体试搭 · 非原场景重建' : '效果示意，颜色和透光程度以实物为准。'}}</view>
     </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
     <view class="panel pairing">

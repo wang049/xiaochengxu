@@ -1,10 +1,11 @@
 const { getProduct, describeProduct } = require('../../data/catalog.js')
 const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
 const { rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, normalizeScheme, pairSceneFor } = require('../../data/curtains.js')
+const { angles, photoSource, clothFacets } = require('../../data/photo-preview.js')
 const toast = title => wx.showToast({ title, icon: 'none' })
 
 Page({
-  data: { product: null, textureError: false, rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, scheme: normalizeScheme(), scene: pairSceneFor() },
+  data: { product: null, textureError: false, photoAngle: 1, rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, scheme: normalizeScheme(), scene: pairSceneFor() },
   onLoad(options) {
     this.id = options && options.id
   },
@@ -13,7 +14,7 @@ Page({
     const old = this.data.product
     this.setData({ product: product ? describeProduct(product) : null })
     if (!product) return
-    const textureChanged = !old || old.fabricTexture !== product.fabricTexture
+    const textureChanged = !old || photoSource(old) !== photoSource(product)
     if (textureChanged && this.data.textureError) this.setData({ textureError: false })
     if (!old || old.roomIndex !== product.roomIndex) {
       this.apply(getScheme(product.id) || this.initial(product))
@@ -27,8 +28,17 @@ Page({
   apply(value) {
     const scheme = normalizeScheme(value)
     const product = this.data.product
-    const fabricTexture = !this.data.textureError && product ? product.fabricTexture || '' : ''
-    this.setData({ scheme, scene: { ...pairSceneFor(scheme), fabricTexture } })
+    const fabricTexture = this.data.textureError ? '' : photoSource(product)
+    const scene = pairSceneFor(scheme)
+    const photoActive = !!(fabricTexture && scene.fabric)
+    const leftFacets = photoActive ? clothFacets(scene.left) : []
+    const rightFacets = photoActive ? clothFacets(scene.right) : []
+    this.setData({ scheme, scene: { ...scene, fabricTexture, photoActive, leftFacets, rightFacets, viewAngle: angles[this.data.photoAngle] } })
+  },
+  choosePhotoAngle(e) {
+    const angle = Number(e.currentTarget.dataset.index)
+    if (!this.data.scene.photoActive || !Number.isInteger(angle) || angles[angle] === undefined) return
+    this.setData({ photoAngle: angle, scene: { ...this.data.scene, viewAngle: angles[angle] } })
   },
   onTextureError(e) {
     if (!this.data.scene.fabricTexture || e.currentTarget.dataset.src !== this.data.scene.fabricTexture) return
