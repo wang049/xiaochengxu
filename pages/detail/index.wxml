@@ -5,7 +5,7 @@
       <text wx:else>{{product.icon}}</text>
     </view>
     <view class="panel">
-      <view class="eyebrow muted">{{product.category}}</view>
+      <view class="eyebrow muted">{{product.category}} · 编号 {{product.id}}</view>
       <view class="title">{{product.name}}</view>
       <view class="muted">{{product.summary}}</view>
     </view>
@@ -17,5 +17,5 @@
     </view>
   </block>
   <view wx:else class="panel">没有找到这个商品，可能已从目录移除。</view>
-  <navigator url="/pages/catalog/index" open-type="reLaunch" class="back">返回产品展厅</navigator>
+  <button class="back" bindtap="goBack">返回产品目录</button>
 </view>

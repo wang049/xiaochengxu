@@ -11,9 +11,20 @@
 .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18rpx; }
 .card { background: #fff; border-radius: 22rpx; overflow: hidden; }
 .card-pressed { opacity: .8; }
-.poster { height: 194rpx; font-size: 74rpx; }
+.poster { height: 224rpx; font-size: 74rpx; }
 .info { padding: 17rpx; }
 .name { font-size: 31rpx; font-weight: 700; }
 .desc { font-size: 23rpx; margin-top: 4rpx; }
 .empty { background: #fff; text-align: center; padding: 48rpx 20rpx; border-radius: 22rpx; }
 .reset { margin: 18rpx auto 0; width: 200rpx; }
+
+.modes { display: flex; gap: 12rpx; margin-top: 24rpx; padding: 8rpx; background: #e8edf4; border-radius: 22rpx; }
+.mode { flex: 1; margin: 0; padding: 0 12rpx; line-height: 76rpx; border-radius: 16rpx; background: transparent; color: #15374c; font-size: 28rpx; }
+.mode::after { border: 0; }
+.mode.active { background: #15374c; color: #fff; font-weight: 700; }
+.cta { color: #185669; font-weight: 700; font-size: 24rpx; margin-top: 8rpx; white-space: nowrap; }
+.group { background: #fff; border-radius: 22rpx; overflow: hidden; margin-bottom: 16rpx; }
+.group-head { display: flex; justify-content: space-between; align-items: center; padding: 16rpx 22rpx; background: #e8edf4; font-weight: 700; }
+.index-row { display: flex; justify-content: space-between; align-items: center; gap: 12rpx; padding: 16rpx 22rpx; }
+.index-row + .index-row { border-top: 1px solid #e8edf4; }
+.code { font-size: 23rpx; overflow-wrap: anywhere; }

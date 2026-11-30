@@ -13,12 +13,20 @@ function selectProducts(category, query) {
   const keyword = String(query || '').trim().toLowerCase()
   return products.filter(p => {
     if (category !== '全部' && p.category !== category) return false
-    const fields = [p.name, p.category, p.summary, ...p.specs.map(s => s.value)]
+    const fields = [p.name, p.id, p.category, p.summary, ...p.specs.flatMap(s => [s.label, s.value])]
     return fields.join(' ').toLowerCase().includes(keyword)
   })
+}
+function groupProducts(items) {
+  const groups = new Map()
+  for (const item of items) {
+    if (!groups.has(item.category)) groups.set(item.category, [])
+    groups.get(item.category).push(item)
+  }
+  return Array.from(groups, ([category, products]) => ({ category, products }))
 }
 function getProduct(id) {
   return products.find(p => p.id === id) || null
 }
 
-module.exports = { products, categories, selectProducts, getProduct }
+module.exports = { products, categories, selectProducts, groupProducts, getProduct }
