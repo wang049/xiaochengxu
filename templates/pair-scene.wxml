@@ -7,11 +7,19 @@
     <view class="pair-track"></view>
     <view wx:if="{{sheer}}" class="pair-sheer pair-sheer-{{sheerTexture}}" style="background-color:{{sheerColor}}"></view>
     <view wx:if="{{fabric && left}}" class="pair-fabric pair-left" style="width:{{left}}%">
-      <view class="pair-cloth pair-pattern-{{pattern}}" style="background-color:{{color}}"></view>
+      <block wx:if="{{fabricTexture}}">
+        <image class="pair-swatch-image" src="{{fabricTexture}}" mode="aspectFill" data-src="{{fabricTexture}}" binderror="onTextureError" />
+        <view class="pair-swatch-tint" style="background-color:{{color}}"></view>
+      </block>
+      <view class="pair-cloth pair-pattern-{{pattern}} {{fabricTexture ? 'pair-cloth-over-image' : ''}}" style="background-color:{{fabricTexture ? 'transparent' : color}}"></view>
       <view class="pair-folds"></view>
     </view>
     <view wx:if="{{fabric && right}}" class="pair-fabric pair-right" style="width:{{right}}%">
-      <view class="pair-cloth pair-pattern-{{pattern}}" style="background-color:{{color}}"></view>
+      <block wx:if="{{fabricTexture}}">
+        <image class="pair-swatch-image" src="{{fabricTexture}}" mode="aspectFill" data-src="{{fabricTexture}}" binderror="onTextureError" />
+        <view class="pair-swatch-tint" style="background-color:{{color}}"></view>
+      </block>
+      <view class="pair-cloth pair-pattern-{{pattern}} {{fabricTexture ? 'pair-cloth-over-image' : ''}}" style="background-color:{{fabricTexture ? 'transparent' : color}}"></view>
       <view class="pair-folds"></view>
     </view>
   </view>

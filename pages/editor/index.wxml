@@ -11,6 +11,13 @@
       <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image">选照片</button>
       <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="video">选视频</button>
     </view>
+    <view class="field">试搭布料图（选填）</view>
+    <view class="muted">拍一张平整的布料近照，避免带窗框或家具。它用于试搭换色、换花样和换挂法，不会改动商品实拍。</view>
+    <image wx:if="{{fabricTexture}}" class="texture-preview" src="{{fabricTexture}}" mode="aspectFill" />
+    <view class="actions">
+      <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image" data-slot="texture">{{fabricTexture ? '更换布料图' : '选布料图'}}</button>
+      <button wx:if="{{fabricTexture}}" disabled="{{saving || picking}}" bindtap="clearTexture">移除布料图</button>
+    </view>
     <view class="field">商品名称</view>
     <input class="name-input" value="{{name}}" maxlength="40" placeholder="例如：卧室奶咖遮光帘" bindinput="onName" disabled="{{saving}}" />
     <view class="field">商品介绍（选填）</view>

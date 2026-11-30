@@ -4,7 +4,7 @@ const { readProducts } = require('../../data/local.js')
 const GALLERY_PAGE_SIZE = 8
 
 Page({
-  data: { categories, roomFilters, category: '全部', room: allRooms, query: '', items: products, groups: groupProducts(products), mode: 'gallery', galleryItems: products.slice(0, GALLERY_PAGE_SIZE) },
+  data: { categories, roomFilters, category: '全部', room: allRooms, query: '', items: products, groups: groupProducts(products), mode: 'gallery', showRooms: false, galleryItems: products.slice(0, GALLERY_PAGE_SIZE) },
   onShow() {
     this.update({}, this.data.galleryItems.length)
   },
@@ -30,6 +30,9 @@ Page({
   },
   onCategory(event) {
     this.update({ category: event.currentTarget.dataset.category })
+  },
+  toggleRooms() {
+    this.setData({ showRooms: !this.data.showRooms })
   },
   onRoom(event) {
     this.update({ room: event.currentTarget.dataset.room })

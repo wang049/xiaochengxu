@@ -4,7 +4,7 @@ const { rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, 
 const toast = title => wx.showToast({ title, icon: 'none' })
 
 Page({
-  data: { product: null, rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, scheme: normalizeScheme(), scene: pairSceneFor() },
+  data: { product: null, textureError: false, rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, scheme: normalizeScheme(), scene: pairSceneFor() },
   onLoad(options) {
     this.id = options && options.id
   },
@@ -13,8 +13,12 @@ Page({
     const old = this.data.product
     this.setData({ product: product ? describeProduct(product) : null })
     if (!product) return
+    const textureChanged = !old || old.fabricTexture !== product.fabricTexture
+    if (textureChanged && this.data.textureError) this.setData({ textureError: false })
     if (!old || old.roomIndex !== product.roomIndex) {
       this.apply(getScheme(product.id) || this.initial(product))
+    } else if (textureChanged) {
+      this.apply(this.data.scheme)
     }
   },
   initial(product) {
@@ -22,7 +26,14 @@ Page({
   },
   apply(value) {
     const scheme = normalizeScheme(value)
-    this.setData({ scheme, scene: pairSceneFor(scheme) })
+    const product = this.data.product
+    const fabricTexture = !this.data.textureError && product ? product.fabricTexture || '' : ''
+    this.setData({ scheme, scene: { ...pairSceneFor(scheme), fabricTexture } })
+  },
+  onTextureError(e) {
+    if (!this.data.scene.fabricTexture || e.currentTarget.dataset.src !== this.data.scene.fabricTexture) return
+    this.setData({ textureError: true })
+    this.apply(this.data.scheme)
   },
   choose(e) {
     const { field, index } = e.currentTarget.dataset
