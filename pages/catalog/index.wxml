@@ -20,7 +20,7 @@
   </view>
   <view class="count muted">共 {{items.length}} 件产品</view>
   <view class="grid" wx:if="{{items.length && mode === 'gallery'}}">
-    <navigator wx:for="{{items}}" wx:key="id" class="card" url="/pages/detail/index?id={{item.id}}" hover-class="card-pressed" aria-label="查看{{item.name}}">
+    <navigator wx:for="{{galleryItems}}" wx:key="id" class="card" url="/pages/detail/index?id={{item.id}}" hover-class="card-pressed" aria-label="查看{{item.name}}">
       <view class="poster" style="background-color:{{item.color}}">
         <image wx:if="{{item.image}}" class="product-image" mode="aspectFill" src="{{item.image}}" />
         <text wx:elif="{{item.mediaType === 'video'}}" class="video-cover">▶ 实拍视频</text>
@@ -51,6 +51,9 @@
   <view wx:else class="empty">
     <view>没有匹配的产品</view>
     <button class="chip active reset" bindtap="clearFilters">清除筛选</button>
+  </view>
+  <view wx:if="{{mode === 'gallery' && items.length > galleryItems.length}}" class="count">
+    <button class="chip" bindtap="showMore">查看更多（已显示 {{galleryItems.length}} / {{items.length}} 件）</button>
   </view>
   <view class="footnote muted">内置商品仅作效果示例。本机录入不会同步到其他设备。</view>
   <navigator class="add-item" url="/pages/editor/index">＋ 录入窗帘照片或视频</navigator>

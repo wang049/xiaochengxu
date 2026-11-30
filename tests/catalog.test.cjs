@@ -173,6 +173,41 @@ async function main() {
   assert.equal(load('detail', { id: 'unknown' }).data.product, null)
   catalog.onShow()
   assert.equal(catalog.data.items.length, products.length)
-  console.log('PASS：组合筛选、商品介绍与类型提示、自动分类与房间、照片/视频持久化、失败清理、编辑排序、索引搜索、DIY 及删除')
+  // Populate a catalog large enough to span more than two gallery batches.
+  const seed = products[0]
+  const extra = Array.from({ length: 17 }, (_, i) => ({
+    ...seed, id: `paging-test-${i}`, name: `分页样品 ${i}`, position: 1
+  }))
+  storage.set('curtain-showroom-products-v1', extra)
+  const paged = load('catalog')
+  const ids = list => list.map(p => p.id)
+  const expected = ids(paged.data.items)
+  const visible = () => ids(paged.data.galleryItems)
+  assert.equal(expected.length, products.length + extra.length)
+  assert.deepEqual(visible(), expected.slice(0, 8))
+  paged.onReachBottom()
+  assert.deepEqual(visible(), expected.slice(0, 16))
+  paged.onShow()
+  assert.deepEqual(visible(), expected.slice(0, 16))
+  paged.onMode(event(null, { mode: 'index' }))
+  paged.onReachBottom()
+  assert.equal(paged.data.groups.flatMap(g => g.products).length, expected.length)
+  assert.deepEqual(visible(), expected.slice(0, 16))
+  paged.onMode(event(null, { mode: 'gallery' }))
+  for (let i = 16; i < expected.length; i += 8) {
+    paged.showMore()
+    assert.deepEqual(visible(), expected.slice(0, i + 8))
+  }
+  paged.onReachBottom()
+  assert.deepEqual(visible(), expected)
+  paged.onSearch(event('paging-test-16'))
+  assert.deepEqual(visible(), ['paging-test-16'])
+  paged.onRoom(event(null, { room: roomFilters.find(room => room !== allRooms && room !== seed.room) }))
+  assert.deepEqual(visible(), [])
+  paged.clearFilters()
+  assert.deepEqual(visible(), expected.slice(0, 8))
+  storage.delete('curtain-showroom-products-v1')
+
+  console.log('PASS：组合筛选、商品介绍与类型提示、自动分类与房间、照片/视频持久化、失败清理、编辑排序、索引搜索、DIY、删除及图文展厅分页')
 }
 main().catch(error => { console.error(error); process.exitCode = 1 })
