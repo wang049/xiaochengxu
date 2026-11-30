@@ -1,4 +1,4 @@
-<import src="../../templates/scene.wxml" />
+<import src="../../templates/pair-scene.wxml" />
 <view class="wrap">
   <block wx:if="{{product}}">
     <view class="panel title-panel">
@@ -22,31 +22,54 @@
         <button class="secondary" bindtap="remove">删除商品</button>
       </view>
     </view>
-    <view class="panel">
-      <view class="heading">试搭窗景</view>
-      <view class="muted help">只改变下方示意图，不改实拍素材，也不控制设备。</view>
-      <template is="curtainScene" data="{{...scene}}" />
+    <view class="panel pairing">
+      <view class="eyebrow muted">窗边搭配</view>
+      <view class="pair-heading">布帘与窗纱试搭</view>
+      <template is="pairScene" data="{{...scene}}" />
+      <view class="pair-note muted">材质效果示意，颜色和透光程度以实物为准。</view>
+      <view class="control-label">显示层</view>
+      <view class="options">
+        <button wx:for="{{layerModes}}" wx:key="label" class="option {{index === scheme.layerMode ? 'selected' : ''}}" bindtap="choose" data-field="layerMode" data-index="{{index}}">{{item.label}}</button>
+      </view>
+      <view class="control-label">推荐搭配</view>
+      <view class="options">
+        <button wx:for="{{combinations}}" wx:key="label" class="option preset" bindtap="useCombination" data-index="{{index}}">{{item.label}}</button>
+      </view>
       <view class="control-label">场景 · {{rooms[scheme.room].label}}</view>
       <view class="options">
         <button wx:for="{{rooms}}" wx:key="label" class="option {{index === scheme.room ? 'selected' : ''}}" bindtap="choose" data-field="room" data-index="{{index}}">{{item.label}}</button>
       </view>
-      <view class="control-label">颜色 · {{palette[scheme.tone].label}}</view>
-      <view class="options">
-        <button wx:for="{{palette}}" wx:key="label" class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"></button>
-        <button class="option" bindtap="nextTone">一键换色 ↻</button>
+      <view wx:if="{{scene.fabric}}" class="material-controls">
+        <view class="material-title">外层 · 布帘</view>
+        <view class="control-label">颜色 · {{palette[scheme.tone].label}}</view>
+        <view class="options">
+          <button wx:for="{{palette}}" wx:key="label" class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"></button>
+          <button class="option" bindtap="nextTone">一键换色 ↻</button>
+        </view>
+        <view class="control-label">花样</view>
+        <view class="options">
+          <button wx:for="{{patterns}}" wx:key="*this" class="option {{index === scheme.pattern ? 'selected' : ''}}" bindtap="choose" data-field="pattern" data-index="{{index}}">{{item}}</button>
+        </view>
+        <view class="control-label">款式 / 挂法</view>
+        <view class="options">
+          <button wx:for="{{layouts}}" wx:key="*this" class="option {{index === scheme.layout ? 'selected' : ''}}" bindtap="choose" data-field="layout" data-index="{{index}}">{{item}}</button>
+        </view>
+        <block wx:if="{{scheme.layout !== 3}}">
+          <view class="control-label">开合 · {{scheme.opening}}%</view>
+          <slider value="{{scheme.opening}}" min="0" max="80" step="1" bindchanging="onOpening" bindchange="onOpening" activeColor="#695244" />
+        </block>
       </view>
-      <view class="control-label">花样</view>
-      <view class="options">
-        <button wx:for="{{patterns}}" wx:key="*this" class="option {{index === scheme.pattern ? 'selected' : ''}}" bindtap="choose" data-field="pattern" data-index="{{index}}">{{item}}</button>
+      <view wx:if="{{scene.sheer}}" class="material-controls">
+        <view class="material-title">内层 · 窗纱</view>
+        <view class="control-label">纱色</view>
+        <view class="options">
+          <button wx:for="{{sheerTones}}" wx:key="label" class="option {{index === scheme.sheerTone ? 'selected' : ''}}" bindtap="choose" data-field="sheerTone" data-index="{{index}}">{{item.label}}</button>
+        </view>
+        <view class="control-label">纱纹</view>
+        <view class="options">
+          <button wx:for="{{sheerStyles}}" wx:key="label" class="option {{index === scheme.sheerStyle ? 'selected' : ''}}" bindtap="choose" data-field="sheerStyle" data-index="{{index}}">{{item.label}}</button>
+        </view>
       </view>
-      <view class="control-label">款式 / 挂法</view>
-      <view class="options">
-        <button wx:for="{{layouts}}" wx:key="*this" class="option {{index === scheme.layout ? 'selected' : ''}}" bindtap="choose" data-field="layout" data-index="{{index}}">{{item}}</button>
-      </view>
-      <block wx:if="{{scheme.layout !== 3}}">
-        <view class="control-label">开合 · {{scheme.opening}}%</view>
-        <slider value="{{scheme.opening}}" min="0" max="80" step="1" bindchanging="onOpening" bindchange="onOpening" activeColor="#15374c" />
-      </block>
       <view class="tools">
         <button class="secondary" bindtap="reset">恢复默认</button>
         <button class="secondary primary" bindtap="save">保存搭配</button>
