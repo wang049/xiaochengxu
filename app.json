@@ -1,0 +1,10 @@
+{
+  "pages": ["pages/catalog/index", "pages/detail/index"],
+  "window": {
+    "navigationBarTitleText": "产品展厅",
+    "navigationBarBackgroundColor": "#f5f7fb",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#f5f7fb"
+  },
+  "style": "v2"
+}

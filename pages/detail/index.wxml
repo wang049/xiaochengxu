@@ -1,0 +1,21 @@
+<view class="wrap">
+  <block wx:if="{{product}}">
+    <view class="poster" style="background-color:{{product.color}}">
+      <image wx:if="{{product.image}}" class="product-image" mode="aspectFit" src="{{product.image}}" />
+      <text wx:else>{{product.icon}}</text>
+    </view>
+    <view class="panel">
+      <view class="eyebrow muted">{{product.category}}</view>
+      <view class="title">{{product.name}}</view>
+      <view class="muted">{{product.summary}}</view>
+    </view>
+    <view class="panel">
+      <view class="heading">产品参数</view>
+      <view wx:for="{{product.specs}}" wx:key="label" class="row">
+        <text class="muted">{{item.label}}</text><text>{{item.value}}</text>
+      </view>
+    </view>
+  </block>
+  <view wx:else class="panel">没有找到这个商品，可能已从目录移除。</view>
+  <navigator url="/pages/catalog/index" open-type="reLaunch" class="back">返回产品展厅</navigator>
+</view>

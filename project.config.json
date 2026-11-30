@@ -1,0 +1,8 @@
+{
+  "appid": "touristappid",
+  "projectname": "product-showcase",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "./",
+  "setting": {"es6": true},
+  "packOptions": {"ignore": [{"type":"folder","value":"tests"},{"type":"file","value":"README.md"}]}
+}

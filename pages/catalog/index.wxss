@@ -1,0 +1,19 @@
+.hero { border-radius: 30rpx; padding: 40rpx 32rpx; background: #15374c; color: #fff; }
+.hero .eyebrow { color: #abdedb; }
+.title { font-size: 62rpx; font-weight: 800; margin: 8rpx 0; }
+.subtitle { color: #ecf5fc; font-size: 25rpx; }
+.search { background: #fff; border-radius: 18rpx; height: 84rpx; margin: 24rpx 0 20rpx; padding: 0 24rpx; }
+.filters { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.chip { margin: 0; padding: 0 23rpx; font-size: 24rpx; line-height: 66rpx; border-radius: 36rpx; background: #e8edf4; color: #15374c; }
+.chip::after { border: 0; }
+.active { background: #15374c; color: #fff; }
+.count { margin: 22rpx 0 12rpx; font-size: 24rpx; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18rpx; }
+.card { background: #fff; border-radius: 22rpx; overflow: hidden; }
+.card-pressed { opacity: .8; }
+.poster { height: 194rpx; font-size: 74rpx; }
+.info { padding: 17rpx; }
+.name { font-size: 31rpx; font-weight: 700; }
+.desc { font-size: 23rpx; margin-top: 4rpx; }
+.empty { background: #fff; text-align: center; padding: 48rpx 20rpx; border-radius: 22rpx; }
+.reset { margin: 18rpx auto 0; width: 200rpx; }

@@ -1,0 +1,6 @@
+page { background: #f5f7fb; color: #14253a; font: 28rpx/1.5 sans-serif; }
+.wrap { padding: 28rpx; }
+.muted { color: #526276; }
+.eyebrow { font-size: 22rpx; font-weight: 700; }
+.product-image { width: 100%; height: 100%; }
+.poster { overflow: hidden; display: flex; align-items: center; justify-content: center; }
