@@ -15,7 +15,7 @@ function persistMedia(tempFilePath) {
 function discardMedia(filePath) {
   if (filePath) wx.getFileSystemManager().unlink({ filePath, fail: () => {} })
 }
-function upsert(form, existing, mediaPath) {
+function upsert(form, existing, mediaPath, fabricTexture = '') {
   const items = readProducts()
   const product = {
     id: existing ? existing.id : `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
@@ -23,7 +23,7 @@ function upsert(form, existing, mediaPath) {
     kind: form.kind, roomIndex: form.room, position: form.position, summary: '本机新增 · ' + rooms[form.room].label,
     description: String(form.description || '').trim(),
     color: '#e2d6ca', mediaType: form.mediaType, mediaPath,
-    image: form.mediaType === 'image' ? mediaPath : ''
+    image: form.mediaType === 'image' ? mediaPath : '', fabricTexture
   }
   const others = items.filter(p => p.id !== product.id)
   const ordered = existing && existing.position === product.position
@@ -35,6 +35,7 @@ function upsert(form, existing, mediaPath) {
 function removeProduct(product) {
   wx.setStorageSync(productKey, readProducts().filter(p => p.id !== product.id))
   discardMedia(product.mediaPath)
+  if (product.fabricTexture !== product.mediaPath) discardMedia(product.fabricTexture)
   try {
     const schemes = wx.getStorageSync(schemeKey) || {}
     if (schemes[product.id]) {
