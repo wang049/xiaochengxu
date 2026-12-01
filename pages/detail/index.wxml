@@ -5,18 +5,31 @@
       <button class="option {{tab === 'product' ? 'selected' : ''}}" data-tab="product" bindtap="onTab">商品信息与实拍</button>
     </view>
     <view class="preview-dock" wx:if="{{tab === 'tryon'}}">
-      <view class="preview-title">{{product.name}} · 试搭</view>
-      <photo-tryon-canvas id="photo-tryon" room="{{scene.room}}" fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
+      <view class="preview-head">
+        <view class="preview-title">{{product.name}}</view>
+        <view class="view-switch" aria-label="实景与试搭双视图切换">
+          <button class="view-pill {{previewView === 'room' ? 'active' : ''}}" data-view="room" bindtap="onPreviewView">实景主图</button>
+          <button class="view-pill {{previewView === 'tryon' ? 'active' : ''}}" data-view="tryon" bindtap="onPreviewView">交互试搭</button>
+        </view>
+      </view>
+      <view wx:if="{{previewView === 'room'}}" class="room-stage">
+        <image wx:if="{{roomCoverUrl && !roomCoverError}}" class="room-cover-image" src="{{roomCoverUrl}}" mode="aspectFill" binderror="onRoomCoverError" />
+        <view wx:else class="room-cover-empty muted">暂无实景主图，可切换到「交互试搭」或点击下方生成</view>
+        <view class="room-badge">{{roomCoverSource === 'ai' ? 'AI 实景预览' : roomCoverSource === 'room' ? '实景样板主图' : '门店实拍封面'}}</view>
+        <button class="room-ai-btn" size="mini" loading="{{aiGenerating}}" disabled="{{aiGenerating}}" bindtap="generateAiRoomCover">{{aiGenerating ? '生成中…' : 'AI 实景主图'}}</button>
+      </view>
+      <photo-tryon-canvas wx:if="{{previewView === 'tryon'}}" id="photo-tryon" room="{{scene.room}}" fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
         color="{{scene.color}}" pattern="{{scene.pattern}}" left="{{scene.left}}" right="{{scene.right}}"
         opening="{{scheme.opening}}" sheer-color="{{scene.sheerColor}}" sheer-texture="{{scene.sheerTexture}}"
-        fabric-texture="{{scene.fabricTexture}}" view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
+        fabric-texture="{{scene.fabricTexture}}" fabric-crop="{{scene.fabricCrop}}" tint-strength="{{scene.tintStrength}}"
+        view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
         bind:textureerror="onTextureError" />
-      <view wx:if="{{scene.photoActive}}" class="angle-options" aria-label="照片立体预览角度">
+      <view wx:if="{{previewView === 'tryon' && scene.photoActive}}" class="angle-options" aria-label="照片立体预览角度">
         <button class="angle {{photoAngle === 0 ? 'active' : ''}}" data-index="0" bindtap="choosePhotoAngle">左侧</button>
         <button class="angle {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正面</button>
         <button class="angle {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右侧</button>
       </view>
-      <view class="pair-note muted">{{textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? '照片立体试搭 · 非原场景重建' : '效果示意，颜色和透光程度以实物为准。'}}</view>
+      <view class="pair-note muted">{{previewView === 'room' ? (aiStatusText || '实景主图展示 · 切到「交互试搭」可实时拖动开合与更换窗纱') : textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? (tintEnabled ? '真实布纹立体试搭 · 已开启轻度叠色试染' : '真实布纹立体试搭 · 原布本色保留（拖动滑块实时开合）') : '效果示意，颜色和透光程度以实物为准。'}}</view>
     </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
     <block wx:if="{{tab === 'tryon'}}">
@@ -40,6 +53,10 @@
       </view>
       <view wx:if="{{scene.fabric}}" class="material-controls">
         <view class="material-title">外层 · 布帘</view>
+        <view wx:if="{{scene.photoActive}}" class="tint-row">
+          <text class="muted tint-hint">当前使用真实布料纹理</text>
+          <button class="option {{tintEnabled ? 'selected' : ''}}" bindtap="toggleTint">{{tintEnabled ? '已开叠色试染（点此还原原色）' : '原布本色 · 点此叠色试染'}}</button>
+        </view>
         <view class="control-label">颜色 · {{palette[scheme.tone].label}}</view>
         <view class="options">
           <button wx:for="{{palette}}" wx:key="label" class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"><text wx:if="{{index === scheme.tone}}" class="swatch-check">✓</text></button>

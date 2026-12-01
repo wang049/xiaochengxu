@@ -1,11 +1,26 @@
 const { kinds, rooms, positions, classify } = require('../../data/curtains.js')
 const { readProducts, persistMedia, discardMedia, upsert } = require('../../data/local.js')
+const { DEFAULT_AUTO_CROP, CROP_PRESETS, normalizeCropRect, autoDetectCropFromImage } = require('../../data/fabric-crop.js')
 const toast = title => wx.showToast({ title, icon: 'none' })
+
+function cropViewStyle(rect) {
+  const c = normalizeCropRect(rect)
+  return {
+    cropBoxStyle: `left:${(c.x * 100).toFixed(1)}%;top:${(c.y * 100).toFixed(1)}%;width:${(c.w * 100).toFixed(1)}%;height:${(c.h * 100).toFixed(1)}%;`,
+    cropX: Math.round(c.x * 100),
+    cropY: Math.round(c.y * 100),
+    cropW: Math.round(c.w * 100),
+    cropH: Math.round(c.h * 100)
+  }
+}
 
 Page({
   data: {
     name: '', description: '', kind: 4, room: 0, position: 0, kinds, rooms: rooms.map(r => r.label),
-    positions, mediaType: '', preview: '', fabricTexture: '', posterPath: '', missing: false, editing: false, saving: false, picking: false
+    positions, mediaType: '', preview: '', fabricTexture: '', posterPath: '',
+    fabricCrop: { ...DEFAULT_AUTO_CROP }, cropPresets: CROP_PRESETS, cropPreset: 'auto', cropDetecting: false,
+    ...cropViewStyle(DEFAULT_AUTO_CROP),
+    missing: false, editing: false, saving: false, picking: false
   },
   onLoad({ id } = {}) {
     this.overrides = {}
@@ -18,8 +33,15 @@ Page({
       return
     }
     const { name, kind, roomIndex, position, mediaType, mediaPath } = this.existing
+    const crop = normalizeCropRect(this.existing.fabricCrop || DEFAULT_AUTO_CROP)
     this.overrides = { kind: true, room: true }
-    this.setData({ name, description: this.existing.description || '', kind, room: roomIndex, position, mediaType, preview: mediaPath, posterPath: this.existing.posterPath || '', fabricTexture: this.existing.fabricTexture || '', editing: true })
+    this.setData({
+      name, description: this.existing.description || '', kind, room: roomIndex, position,
+      mediaType, preview: mediaPath, posterPath: this.existing.posterPath || '',
+      fabricTexture: this.existing.fabricTexture || '',
+      fabricCrop: crop, cropPreset: 'custom', ...cropViewStyle(crop),
+      editing: true
+    })
   },
   onUnload() { clearTimeout(this.backTimer) },
   onName(e) {
@@ -58,15 +80,56 @@ Page({
         if (texture) {
           this.textureTemp = file.tempFilePath
           this.setData({ fabricTexture: this.textureTemp })
+          this._runAutoCrop(this.textureTemp)
         } else {
           this.temp = file.tempFilePath
           this.posterTemp = type === 'video' ? file.thumbTempFilePath : ''
           this.setData({ preview: this.temp, mediaType: type, posterPath: this.posterTemp || '' })
+          if (type === 'image' && !this.data.fabricTexture) {
+            this._runAutoCrop(this.temp)
+          }
         }
       },
       fail: err => { if (!/cancel/i.test(err.errMsg || '')) toast('无法选择素材，请检查权限') },
       complete: () => this.setData({ picking: false })
     })
+  },
+  _cropSource() {
+    return this.data.fabricTexture || (this.data.mediaType === 'image' ? this.data.preview : '')
+  },
+  async _runAutoCrop(src) {
+    const target = src || this._cropSource()
+    if (!target) return
+    this.setData({ cropDetecting: true })
+    try {
+      const detected = await autoDetectCropFromImage(target)
+      const rect = normalizeCropRect(detected)
+      this.setData({ fabricCrop: rect, cropPreset: 'auto', ...cropViewStyle(rect) })
+    } finally {
+      this.setData({ cropDetecting: false })
+    }
+  },
+  onAutoCrop() {
+    if (!this._cropSource()) { toast('请先选择商品照片或布料图'); return }
+    this._runAutoCrop()
+  },
+  onCropPreset(e) {
+    const key = e.currentTarget.dataset.key
+    const preset = CROP_PRESETS.find(item => item.key === key)
+    if (!preset) return
+    if (key === 'auto') {
+      this._runAutoCrop()
+      return
+    }
+    const rect = normalizeCropRect(preset.rect)
+    this.setData({ fabricCrop: rect, cropPreset: key, ...cropViewStyle(rect) })
+  },
+  onCropSlider(e) {
+    const field = e.currentTarget.dataset.field
+    const val = Number(e.detail.value)
+    if (!['x', 'y', 'w', 'h'].includes(field) || !Number.isFinite(val)) return
+    const next = normalizeCropRect({ ...this.data.fabricCrop, [field]: val / 100 })
+    this.setData({ fabricCrop: next, cropPreset: 'custom', ...cropViewStyle(next) })
   },
   clearTexture() {
     if (this.data.picking || this.data.saving) return
@@ -91,7 +154,7 @@ Page({
         try { newPoster = await persistMedia(this.posterTemp) } catch (_) { /* Video remains playable without a poster. */ }
       }
       product = upsert(form, this.existing, newPath || form.preview, newTexture || form.fabricTexture,
-        this.temp ? (newPoster || '') : form.posterPath)
+        this.temp ? (newPoster || '') : form.posterPath, form.fabricCrop)
     } catch (_) {
       discardMedia(newPoster)
       discardMedia(newPath)

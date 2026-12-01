@@ -28,11 +28,16 @@ Page({
   },
   gallery() {
     return (this.items || []).slice(0, this.visibleCount).map(item => {
-      const cover = item.image || item.posterPath
+      const cover = item.roomCover || item.image || item.posterPath
       const visibleCover = this.broken && this.broken.get(item.id) === cover ? '' : cover
-      const { id, name, category, room, color, description, mediaType, mediaPath } = item
+      const { id, name, category, room, color, description, mediaType, mediaPath, fabricTexture, roomCover } = item
       const scene = !visibleCover ? item.scene || sceneFor({ room: item.roomIndex, layout: category === kinds[2] ? 3 : 0 }) : undefined
-      return { id, name, category, room, color, description, mediaType, isLocal: !!mediaPath, cover: visibleCover, scene }
+      return {
+        id, name, category, room, color, description, mediaType,
+        isLocal: !!mediaPath, hasRoomCover: !!roomCover,
+        hasTryon: !!(fabricTexture || (mediaType === 'image' && mediaPath)),
+        cover: visibleCover, scene
+      }
     })
   },
   onReachBottom() { this.showMore() },

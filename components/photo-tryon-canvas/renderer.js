@@ -1,5 +1,6 @@
 // components/photo-tryon-canvas/renderer.js
 const { computeCurtainStrips } = require('./geometry.js')
+const { cropRectToPixels } = require('../../data/fabric-crop.js')
 
 const DIRTY_BG = 1 << 0
 const DIRTY_SCENE = 1 << 1
@@ -201,46 +202,53 @@ class TryonRenderer {
     })
     if (!strips.length) return
 
-    const patternObj = this._getPattern(ctx, state.pattern)
+    // 仅在用户主动选择非素色花样时叠加纹样，避免给真实布纹硬加横条线
+    const patternObj = state.pattern > 0 ? this._getPattern(ctx, state.pattern) : null
     const imgW = tex.width
     const imgH = tex.height
+    const crop = cropRectToPixels(state.fabricCrop, imgW, imgH)
+    // 默认关闭（0）导致真实布料发灰的纯色覆盖罩；仅在显式开启叠色试染时生效
+    const rawTint = Number(state.tintStrength)
+    const tintStrength = Number.isFinite(rawTint) && rawTint > 0 ? Math.min(0.28, rawTint) : 0
 
     for (let i = 0; i < strips.length; i++) {
       const s = strips[i]
-      const sx = s.u0 * imgW
-      const sw = Math.max(1, (s.u1 - s.u0) * imgW)
+      const sx = crop.sx + s.u0 * crop.sw
+      const sw = Math.max(1, (s.u1 - s.u0) * crop.sw)
       const dw = s.dw + 0.65 // 亚像素抗锯齿防白缝
 
-      // 1) 切片纹理
-      ctx.drawImage(tex.source, sx, 0, sw, imgH, s.dx, s.dy, dw, s.dh)
+      // 1) 切片纹理（严格采样裁剪后的纯布料区域）
+      ctx.drawImage(tex.source, sx, crop.sy, sw, crop.sh, s.dx, s.dy, dw, s.dh)
 
-      // 2) 颜色叠加（0.58 透明度）
-      ctx.save()
-      ctx.globalAlpha = 0.58
-      ctx.fillStyle = state.color
-      ctx.fillRect(s.dx, s.dy, dw, s.dh)
-      ctx.restore()
+      // 2) 可选叠色试染（默认关闭，保留实拍布料真实色彩与肌理）
+      if (tintStrength > 0 && state.color) {
+        ctx.save()
+        ctx.globalAlpha = tintStrength
+        ctx.fillStyle = state.color
+        ctx.fillRect(s.dx, s.dy, dw, s.dh)
+        ctx.restore()
+      }
 
-      // 3) 花样纹理叠加
+      // 3) 花样纹理叠加（仅非素色）
       if (patternObj) {
         ctx.fillStyle = patternObj
         ctx.fillRect(s.dx, s.dy, dw, s.dh)
       }
 
-      // 4) 褶皱漫反射明暗 + 上下垂坠阴影
+      // 4) 自然褶皱漫反射明暗 + 上下垂坠阴影
       if (s.light < 0) {
-        ctx.fillStyle = `rgba(34, 22, 14, ${(Math.abs(s.light) * 0.38).toFixed(3)})`
+        ctx.fillStyle = `rgba(24, 18, 13, ${(Math.abs(s.light) * 0.34).toFixed(3)})`
         ctx.fillRect(s.dx, s.dy, dw, s.dh)
       } else if (s.light > 0) {
-        ctx.fillStyle = `rgba(255, 243, 215, ${(s.light * 0.18).toFixed(3)})`
+        ctx.fillStyle = `rgba(255, 248, 232, ${(s.light * 0.14).toFixed(3)})`
         ctx.fillRect(s.dx, s.dy, dw, s.dh)
       }
 
       const ao = ctx.createLinearGradient(0, s.dy, 0, s.dy + s.dh)
-      ao.addColorStop(0, 'rgba(26, 16, 14, 0.34)')
-      ao.addColorStop(0.22, 'rgba(26, 16, 14, 0)')
-      ao.addColorStop(0.74, 'rgba(33, 20, 15, 0)')
-      ao.addColorStop(1, 'rgba(33, 20, 15, 0.25)')
+      ao.addColorStop(0, 'rgba(22, 15, 12, 0.28)')
+      ao.addColorStop(0.18, 'rgba(22, 15, 12, 0)')
+      ao.addColorStop(0.78, 'rgba(28, 18, 14, 0)')
+      ao.addColorStop(1, 'rgba(28, 18, 14, 0.22)')
       ctx.fillStyle = ao
       ctx.fillRect(s.dx, s.dy, dw, s.dh)
     }

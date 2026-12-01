@@ -1,12 +1,15 @@
 const { kinds, rooms, palette, sceneFor } = require('./curtains.js')
 const products = [
-  ['blackout', '奶咖遮光帘', 0, 1, 1, 0],
-  ['sheer', '燕麦白纱帘', 1, 0, 0, 0],
-  ['roller', '雾霾蓝卷帘', 2, 2, 3, 3],
-  ['linen', '鼠尾草绿棉麻帘', 3, 3, 2, 1]
-].map(([id, name, kind, roomIndex, tone, layout]) => ({
+  ['linen', '鼠尾草绿棉麻帘', 3, 3, 2, 1, '/assets/samples/room-linen.jpg', '/assets/samples/fabric-linen.jpg'],
+  ['blackout', '奶咖遮光帘', 0, 1, 1, 0, '/assets/samples/room-blackout.jpg', '/assets/samples/fabric-blackout.jpg'],
+  ['sheer', '燕麦白纱帘', 1, 0, 0, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg'],
+  ['roller', '雾霾蓝卷帘', 2, 2, 3, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg']
+].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture]) => ({
   id, name, roomIndex, room: rooms[roomIndex].label, category: kinds[kind],
-  tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color, summary: '效果示例 · ' + rooms[roomIndex].label
+  tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color,
+  image: roomCover, roomCover, fabricTexture,
+  fabricCrop: { x: 0, y: 0, w: 1, h: 1 },
+  summary: '实景样板 · ' + rooms[roomIndex].label
 }))
 const categories = ['全部', ...kinds]
 const allRooms = '不限房间'

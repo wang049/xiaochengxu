@@ -2,12 +2,26 @@ const { getProduct, describeProduct } = require('../../data/catalog.js')
 const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
 const { rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, normalizeScheme, sceneFor, pairSceneFor } = require('../../data/curtains.js')
 const { angles, photoSource } = require('../../data/photo-preview.js')
+const { normalizeCropRect } = require('../../data/fabric-crop.js')
+const { generateRoomPreview } = require('../../data/ai-room-preview.js')
 const schemeKey = s => JSON.stringify(normalizeScheme(s))
 const openingStatus = (opening, dirty) => ({ openingText: opening, dirty })
 const toast = title => wx.showToast({ title, icon: 'none' })
 
+function resolveRoomCover(product) {
+  if (!product) return ''
+  return product.roomCover || product.image || product.posterPath || ''
+}
+
 Page({
-  data: { product: null, mediaError: false, tab: 'tryon', showBack: false, forceFallback: false, activePreset: -1, ...openingStatus(36, false), textureError: false, photoAngle: 1, rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, scheme: normalizeScheme(), scene: pairSceneFor() },
+  data: {
+    product: null, mediaError: false, tab: 'tryon', previewView: 'tryon',
+    roomCoverUrl: '', roomCoverSource: 'room', roomCoverError: false,
+    aiGenerating: false, aiStatusText: '', tintEnabled: false,
+    showBack: false, forceFallback: false, activePreset: -1, ...openingStatus(36, false),
+    textureError: false, photoAngle: 1, rooms, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations,
+    scheme: normalizeScheme(), scene: pairSceneFor()
+  },
   onLoad(options) {
     this.id = options && options.id
     this.setData({ showBack: typeof getCurrentPages !== 'function' || getCurrentPages().length <= 1 })
@@ -19,6 +33,47 @@ Page({
   onTab(e) {
     const tab = e.currentTarget.dataset.tab
     if (tab === 'tryon' || tab === 'product') this.setData({ tab })
+  },
+  onPreviewView(e) {
+    const view = e.currentTarget.dataset.view
+    if (view !== 'room' && view !== 'tryon') return
+    this.setData({ previewView: view }, () => {
+      if (view === 'tryon') {
+        const canvas = this.selectComponent && this.selectComponent('#photo-tryon')
+        if (canvas) canvas.invalidateSize()
+      }
+    })
+  },
+  onRoomCoverError() {
+    this.setData({ roomCoverError: true })
+  },
+  toggleTint() {
+    this.setData({ tintEnabled: !this.data.tintEnabled })
+    this.apply(this.data.scheme)
+  },
+  async generateAiRoomCover() {
+    const product = this.data.product
+    if (!product || this.data.aiGenerating) return
+    this.setData({ aiGenerating: true, aiStatusText: '正在请求 AI 实景主图…' })
+    try {
+      const result = await generateRoomPreview({
+        product,
+        fabricImage: photoSource(product),
+        fabricCrop: product.fabricCrop,
+        room: rooms[this.data.scheme.room].label,
+        opening: this.data.scheme.opening,
+        fallbackCover: resolveRoomCover(product)
+      })
+      this.setData({
+        roomCoverUrl: result.imageUrl || resolveRoomCover(product),
+        roomCoverSource: result.source === 'ai' ? 'ai' : (product.roomCover ? 'room' : 'local'),
+        roomCoverError: false,
+        aiStatusText: result.message || ''
+      })
+      if (result.message) toast(result.message)
+    } finally {
+      this.setData({ aiGenerating: false })
+    }
   },
   onMediaError(e) {
     if (this.data.product && e.currentTarget.dataset.src === this.data.product.mediaPath) this.setData({ mediaError: true })
@@ -39,9 +94,21 @@ Page({
     let forceFallback = false
     try { forceFallback = wx.getStorageSync('curtain-tryon-force-fallback') === true } catch (_) {}
     if (!old || !product || old.mediaPath !== product.mediaPath) this.setData({ mediaError: false })
-    this.setData({ forceFallback, product: product ? describeProduct(product) : null })
+    const roomCoverUrl = resolveRoomCover(product)
+    const nextPatch = { forceFallback, product: product ? describeProduct(product) : null }
+    if (!old || !product || old.id !== product.id) {
+      nextPatch.roomCoverUrl = roomCoverUrl
+      nextPatch.roomCoverSource = product && product.roomCover ? 'room' : 'local'
+      nextPatch.roomCoverError = false
+      nextPatch.aiStatusText = ''
+      nextPatch.previewView = product && product.roomCover ? 'room' : 'tryon'
+    } else if (roomCoverUrl && !this.data.roomCoverUrl) {
+      nextPatch.roomCoverUrl = roomCoverUrl
+    }
+    this.setData(nextPatch)
     if (!product) return
-    const textureChanged = !old || photoSource(old) !== photoSource(product)
+    const textureChanged = !old || photoSource(old) !== photoSource(product) ||
+      JSON.stringify(old.fabricCrop || null) !== JSON.stringify(product.fabricCrop || null)
     if (textureChanged && this.data.textureError) this.setData({ textureError: false })
     if (!old || old.roomIndex !== product.roomIndex) {
       const saved = getScheme(product.id)
@@ -58,12 +125,14 @@ Page({
     const scheme = normalizeScheme(value)
     const product = this.data.product
     const fabricTexture = this.data.textureError ? '' : photoSource(product)
+    const fabricCrop = product && product.fabricCrop ? normalizeCropRect(product.fabricCrop) : null
     const scene = pairSceneFor(scheme)
     const photoActive = !!(fabricTexture && scene.fabric)
+    const tintStrength = photoActive && this.data.tintEnabled ? 0.22 : 0
     const key = schemeKey(scheme)
     const activePreset = combinations.findIndex(preset => Object.keys(preset).every(field => field === 'label' || scheme[field] === preset[field]) && scheme.layerMode === 0)
     this.setData({ scheme, activePreset, ...openingStatus(scheme.opening, key !== this.savedKey),
-      scene: { ...scene, fabricTexture: scene.fabric ? fabricTexture : '', photoActive, viewAngle: photoActive ? angles[this.data.photoAngle] : 0 } })
+      scene: { ...scene, fabricTexture: scene.fabric ? fabricTexture : '', fabricCrop, tintStrength, photoActive, viewAngle: photoActive ? angles[this.data.photoAngle] : 0 } })
   },
   choosePhotoAngle(e) {
     const angle = Number(e.currentTarget.dataset.index)
@@ -90,6 +159,7 @@ Page({
   onOpeningChanging(e) {
     const opening = Number(e.detail.value)
     if (!Number.isFinite(opening)) return
+    if (this.data.previewView !== 'tryon') this.setData({ previewView: 'tryon' })
     const { left, right } = sceneFor({ ...this.data.scheme, opening })
     const canvas = this.selectComponent && this.selectComponent('#photo-tryon')
     if (canvas) canvas.setLiveState({ left, right, opening, isDragging: true })
@@ -102,6 +172,7 @@ Page({
   onOpening(e) {
     const opening = Number(e.detail.value)
     if (!Number.isFinite(opening)) return
+    if (this.data.previewView !== 'tryon') this.setData({ previewView: 'tryon' })
     const { left, right } = sceneFor({ ...this.data.scheme, opening })
     const canvas = this.selectComponent && this.selectComponent('#photo-tryon')
     if (canvas) canvas.setLiveState({ left, right, opening, isDragging: false })
