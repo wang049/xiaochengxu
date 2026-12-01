@@ -1,0 +1,44 @@
+.tryon-stage {
+  position: relative;
+  width: 100%;
+  height: 31vh;
+  max-height: 460rpx;
+  border-radius: 18rpx;
+  overflow: hidden;
+  background: #e9dbc8;
+}
+.tryon-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.pair-scene { position:relative; width:100%; height:510rpx; overflow:hidden; border-radius:18rpx; background-image:radial-gradient(ellipse at 57% 44%,#fffdf3b5,transparent 67%),linear-gradient(115deg,#40312530,transparent 65%); }
+.pair-floor { position:absolute; bottom:0; left:0; right:0; height:19%; background-image:linear-gradient(177deg,#392c2359,transparent 64%), repeating-linear-gradient(169deg,transparent 0 43rpx,#63504424 44rpx 47rpx,transparent 48rpx 90rpx); }
+.pair-window { position:absolute; top:14%; left:23%; width:54%; height:64%; box-sizing:border-box; border:9rpx solid #f6f0e8; background:linear-gradient(165deg,#c2d0d6,#edf1e6 61%,#a5af92); box-shadow:0 4rpx 16rpx #4b392e48,inset 0 4rpx 10rpx #61564d66; }
+.pair-mullion { position:absolute; top:0; bottom:0; left:49%; width:7rpx; background:#faf2e6; box-shadow:2rpx 0 4rpx #63595040; }
+.pair-track { position:absolute; top:9%; left:14%; right:14%; height:2%; border-radius:30rpx; background:linear-gradient(#a1907e,#5a493c); box-shadow:0 3rpx 7rpx #523b2e53; }
+.pair-sheer { position:absolute; top:11%; bottom:18%; left:20%; right:20%; border-radius:4rpx 4rpx 9rpx 9rpx; background-image:repeating-linear-gradient(90deg,#6b594923 0,#fffefa9e 8rpx,transparent 15rpx,#6b594923 24rpx); }
+.pair-sheer-stripe { background-image:repeating-linear-gradient(90deg,#fff9 0 2rpx, transparent 3rpx 10rpx),repeating-linear-gradient(90deg,#57443730 0,#fffefaab 12rpx,transparent 20rpx,#57443730 30rpx); }
+.pair-sheer-woven { background-image:repeating-linear-gradient(0deg,transparent 0 3rpx,#6e625219 4rpx 5rpx),repeating-linear-gradient(90deg,#66504624 0,#fffdfb9e 8rpx,transparent 14rpx,#66504624 22rpx); }
+.pair-fabric { position:absolute; top:10%; bottom:14%; overflow:hidden; border-radius:6rpx 6rpx 13rpx 13rpx; box-shadow:3rpx 5rpx 13rpx #281b165d; }
+.pair-left { left:16%; }
+.pair-right { right:16%; }
+.pair-cloth,.pair-folds { position:absolute; top:0; right:0; bottom:0; left:0; }
+.pair-folds { background-image:linear-gradient(180deg,#140c0850,transparent 16%,transparent 70%,#26180943),repeating-linear-gradient(90deg,#20160f66 0,#20160f23 4rpx,#fff5de41 11rpx,#fff8ec30 15rpx,transparent 20rpx,#1e160d5e 27rpx); }
+.pair-pattern-0 { background-image:repeating-linear-gradient(0deg,transparent 0 2rpx,#fff3 3rpx,transparent 4rpx); }
+.pair-pattern-1 { background-image:repeating-linear-gradient(90deg,transparent 0 15rpx,#fff5 16rpx 18rpx,transparent 19rpx 30rpx); }
+.pair-pattern-2 { background-image:radial-gradient(circle,#fff8 2rpx,transparent 4rpx); background-size:22rpx 22rpx; }
+.pair-pattern-3 { background-image:repeating-linear-gradient(90deg,#fff5 0 3rpx,transparent 4rpx 25rpx),repeating-linear-gradient(0deg,#fff5 0 3rpx,transparent 4rpx 22rpx); }
+.pair-swatch-image,.pair-swatch-tint { position:absolute; top:0; right:0; bottom:0; left:0; width:100%; height:100%; }
+.pair-swatch-tint { opacity:.58; }
+.pair-scene { perspective:1100rpx; }
+.pair-orbit { position:absolute; top:0; right:0; bottom:0; left:0; }
+.pair-orbit-photo { transform-style:preserve-3d; transition:transform .22s ease-out; }
+.pair-fabric-photo { overflow:visible; transform:translateZ(10rpx); transform-style:preserve-3d; }
+.photo-facet,.photo-facet-clip,.photo-shade { position:absolute; top:0; bottom:0; }
+.photo-facet-clip,.photo-shade { left:0; right:0; }
+.photo-facet-clip { overflow:hidden; border-radius:3rpx 3rpx 7rpx 7rpx; }
+.photo-shade { background:linear-gradient(180deg,#1a100e57,transparent 20%,transparent 74%,#21140f40); }
+.photo-shade-0 { background:linear-gradient(90deg,#22160e60,#22160e28),linear-gradient(180deg,#1a100e42,transparent 23%,transparent 74%,#21140f40); }
+.photo-shade-1 { background:linear-gradient(90deg,#fff3d72b,#fff3d709),linear-gradient(180deg,#1a100e50,transparent 23%,transparent 74%,#21140f40); }
+.tryon-stage .pair-scene { height:100%; }

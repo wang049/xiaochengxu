@@ -1,9 +1,12 @@
 const { kinds, rooms, normalizeScheme } = require('./curtains.js')
 const productKey = 'curtain-showroom-products-v1'
 const schemeKey = 'curtain-showroom-schemes-v1'
-function readProducts() {
-  const saved = wx.getStorageSync(productKey)
-  return Array.isArray(saved) ? saved : []
+function readProducts(strict = false) {
+  try {
+    const saved = wx.getStorageSync(productKey)
+    if (!Array.isArray(saved)) return []
+    return saved.filter(item => item && typeof item.id === 'string')
+  } catch (err) { if (strict) throw err; return [] }
 }
 function persistMedia(tempFilePath) {
   const ext = (tempFilePath.match(/\.[a-z0-9]{1,8}$/i) || ['.bin'])[0]
@@ -13,17 +16,18 @@ function persistMedia(tempFilePath) {
   }))
 }
 function discardMedia(filePath) {
-  if (filePath) wx.getFileSystemManager().unlink({ filePath, fail: () => {} })
+  if (!filePath) return
+  try { wx.getFileSystemManager().unlink({ filePath, fail: () => {} }) } catch (_) {}
 }
-function upsert(form, existing, mediaPath, fabricTexture = '') {
-  const items = readProducts()
+function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '') {
+  const items = readProducts(true)
   const product = {
     id: existing ? existing.id : `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
     name: form.name.trim(), category: kinds[form.kind], room: rooms[form.room].label,
     kind: form.kind, roomIndex: form.room, position: form.position, summary: '本机新增 · ' + rooms[form.room].label,
     description: String(form.description || '').trim(),
     color: '#e2d6ca', mediaType: form.mediaType, mediaPath,
-    image: form.mediaType === 'image' ? mediaPath : '', fabricTexture
+    image: form.mediaType === 'image' ? mediaPath : '', fabricTexture, posterPath
   }
   const others = items.filter(p => p.id !== product.id)
   const ordered = existing && existing.position === product.position
@@ -33,9 +37,8 @@ function upsert(form, existing, mediaPath, fabricTexture = '') {
   return product
 }
 function removeProduct(product) {
-  wx.setStorageSync(productKey, readProducts().filter(p => p.id !== product.id))
-  discardMedia(product.mediaPath)
-  if (product.fabricTexture !== product.mediaPath) discardMedia(product.fabricTexture)
+  wx.setStorageSync(productKey, readProducts(true).filter(p => p.id !== product.id))
+  for (const path of new Set([product.mediaPath, product.fabricTexture, product.posterPath])) discardMedia(path)
   try {
     const schemes = wx.getStorageSync(schemeKey) || {}
     if (schemes[product.id]) {
@@ -45,7 +48,10 @@ function removeProduct(product) {
   } catch (_) { /* Product deletion succeeded; scheme cleanup is best effort. */ }
 }
 function getScheme(id) {
-  return (wx.getStorageSync(schemeKey) || {})[id] || null
+  try {
+    const saved = (wx.getStorageSync(schemeKey) || {})[id]
+    return saved && typeof saved === 'object' ? normalizeScheme(saved) : null
+  } catch (_) { return null }
 }
 function saveScheme(id, scheme) {
   wx.setStorageSync(schemeKey, { ...(wx.getStorageSync(schemeKey) || {}), [id]: normalizeScheme(scheme) })

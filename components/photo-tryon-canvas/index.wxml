@@ -1,0 +1,14 @@
+<import src="../../templates/pair-scene.wxml" />
+<view class="tryon-stage">
+  <canvas
+    wx:if="{{renderMode === 'canvas2d'}}"
+    id="tryon-canvas"
+    type="2d"
+    class="tryon-canvas"
+  />
+  <template
+    wx:else
+    is="pairScene"
+    data="{{...fallbackScene}}"
+  />
+</view>

@@ -1,15 +1,21 @@
-.editor { background:#fff; border-radius:24rpx; padding:28rpx; }
+.editor { background:#fffcf8; background:var(--bg-surface); border-radius:24rpx; padding:28rpx; }
 .heading { font-size:48rpx; font-weight:800; margin:8rpx 0; }
 .media-preview { height:360rpx; margin-top:20rpx; background:#f4efea; border-radius:16rpx; overflow:hidden; }
 .media-preview image,.media-preview video { width:100%; height:100%; }
 .actions { display:flex; gap:16rpx; margin-top:22rpx; }
-.actions button { flex:1; font-size:27rpx; color:#15374c; }
+.actions button { flex:1; font-size:27rpx; color:#594438; }
 .field { margin-top:24rpx; font-weight:700; }
-.name-input { background:#f2f4f7; padding:0 20rpx; height:84rpx; margin:8rpx 0 20rpx; border-radius:12rpx; }
-.pick { display:flex; justify-content:space-between; border-bottom:1rpx solid #e8edf4; padding:22rpx 4rpx; }
-.suggest { margin-top:20rpx; font-size:26rpx; background:#f4efea; color:#15374c; }
-.primary { margin-top:22rpx; background:#15374c; color:#fff; }
+.name-input { background:#f3ede4; padding:0 20rpx; height:84rpx; margin:8rpx 0 20rpx; border-radius:12rpx; }
+.pick { display:flex; justify-content:space-between; border-bottom:1rpx solid #ded1c4; padding:22rpx 4rpx; }
+.suggest { margin-top:20rpx; font-size:26rpx; background:#f4efea; color:#594438; }
+.primary { margin-top:22rpx; background:#594438; color:#fff; }
 
-.description-input { width: 100%; height: 170rpx; box-sizing: border-box; background: #f2f4f7; border-radius: 12rpx; padding: 16rpx 20rpx; margin-top: 8rpx; }
+.description-input { width: 100%; height: 170rpx; box-sizing: border-box; background: #f3ede4; border-radius: 12rpx; padding: 16rpx 20rpx; margin-top: 8rpx; }
 
 .texture-preview { display:block; width:144rpx; height:144rpx; border-radius:12rpx; margin-top:12rpx; }
+
+.editor-wrap { padding-bottom:140rpx; padding-bottom:calc(140rpx + env(safe-area-inset-bottom)); }
+.editor-actions { position:fixed; z-index:2; left:0; bottom:0; right:0; padding:12rpx 24rpx; padding-bottom:calc(12rpx + constant(safe-area-inset-bottom)); padding-bottom:calc(12rpx + env(safe-area-inset-bottom)); background:#fffcf8; background:var(--bg-surface); }
+.editor-actions .primary { margin:0; min-height:88rpx; background:#594438; background:var(--brand-primary); }
+.counter { text-align:right; font-size:24rpx; }
+.required { color:#a63a2b; }

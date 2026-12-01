@@ -1,7 +1,27 @@
-page { background: #f5f7fb; color: #14253a; font: 28rpx/1.5 sans-serif; }
-.wrap { padding: 28rpx; }
-.muted { color: #526276; }
-.eyebrow { font-size: 22rpx; font-weight: 700; }
+page {
+  --bg-page:#f3eee8;
+  --bg-surface:#fffcf8;
+  --bg-subtle:#f3ede4;
+  --bg-control:#ebe2d8;
+  --border-subtle:#ded1c4;
+  --text-primary:#322820;
+  --text-secondary:#685a50;
+  --brand-primary:#594438;
+  --brand-on-primary:#fffdf8;
+  --danger-text:#a63a2b;
+  --danger-bg:#fbece9;
+  --radius-sm:12rpx;
+  --radius-md:18rpx;
+  --radius-lg:24rpx;
+  background:#f3eee8;
+  background:var(--bg-page);
+  color:#322820;
+  color:var(--text-primary);
+  font:28rpx/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
+}
+.wrap { padding:24rpx 24rpx 36rpx; padding-bottom:calc(36rpx + constant(safe-area-inset-bottom)); padding-bottom:calc(36rpx + env(safe-area-inset-bottom)); }
+.muted { color:#685a50; color:var(--text-secondary); }
+.eyebrow { font-size:24rpx; font-weight:700; }
 .product-image { width: 100%; height: 100%; }
 .poster { overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .scene { width:100%; height:390rpx; position:relative; overflow:hidden; border-radius:20rpx; }

@@ -9,31 +9,32 @@
   </view>
   <view class="search-tools">
     <input class="search" type="text" value="{{query}}" aria-label="搜索产品" placeholder="搜索名称、编号、分类或房间" bindinput="onSearch" />
-    <button class="chip {{showRooms || room !== roomFilters[0] ? 'active' : ''}}" bindtap="toggleRooms">房间筛选</button>
+    <button wx:if="{{query}}" class="chip" bindtap="clearSearch" aria-label="清空搜索">清空</button>
+    <button class="chip {{showRooms || room !== roomFilters[0] ? 'active' : ''}}" bindtap="toggleRooms">{{room === roomFilters[0] ? '房间筛选' : '房间：' + room}}</button>
   </view>
   <view class="filters room-filters" wx:if="{{showRooms}}">
     <button wx:for="{{roomFilters}}" wx:key="*this" class="chip {{room === item ? 'active' : ''}}" data-room="{{item}}" bindtap="onRoom">{{item}}</button>
   </view>
   <view class="catalog-bar">
-    <view><text class="section-title">{{category === '全部' ? '全部产品' : category}}</text><text class="muted count">{{items.length}} 件</text></view>
+    <view><text class="section-title">{{category === '全部' ? '全部产品' : category}}</text><text class="muted count">{{totalCount}} 件</text></view>
     <button class="chip mode-switch" bindtap="onMode" data-mode="{{mode === 'gallery' ? 'index' : 'gallery'}}">{{mode === 'gallery' ? '产品索引' : '图文展厅'}}</button>
   </view>
-  <view class="grid" wx:if="{{items.length && mode === 'gallery'}}">
+  <view class="grid" wx:if="{{totalCount && mode === 'gallery'}}">
     <navigator wx:for="{{galleryItems}}" wx:key="id" class="card" url="/pages/detail/index?id={{item.id}}" hover-class="card-pressed" aria-label="查看{{item.name}}">
       <view class="poster" style="background-color:{{item.color}}">
-        <image wx:if="{{item.image}}" class="product-image" mode="aspectFill" lazy-load="{{true}}" src="{{item.image}}" />
-        <text wx:elif="{{item.mediaType === 'video'}}" class="video-cover">▶ 实拍视频</text>
+        <image wx:if="{{item.cover}}" class="product-image" mode="aspectFill" lazy-load="{{true}}" src="{{item.cover}}" data-id="{{item.id}}" data-src="{{item.cover}}" binderror="onCoverError" />
         <block wx:else><template is="curtainScene" data="{{...item.scene, compact: true}}" /></block>
+        <text wx:if="{{item.mediaType === 'video'}}" class="video-cover">▶ 实拍视频</text>
       </view>
       <view class="info">
-        <view class="eyebrow muted">{{item.category}} · {{item.room}}</view>
+        <view class="eyebrow muted">{{item.category}} · {{item.room}}<text wx:if="{{item.isLocal}}" class="local-tag"> · 本机</text></view>
         <view class="name">{{item.name}}</view>
-        <view class="muted desc">{{item.mediaPath ? (item.description || "本机录入") : "效果示例"}}</view>
+        <view class="muted desc">{{item.isLocal ? (item.description || "本机录入") : "效果示例"}}</view>
         <view class="cta">查看详情 ›</view>
       </view>
     </navigator>
   </view>
-  <view wx:elif="{{items.length}}" class="index">
+  <view wx:elif="{{totalCount}}" class="index">
     <view class="group" wx:for="{{groups}}" wx:for-item="group" wx:key="category">
       <view class="group-head">
         <text>{{group.category}}</text><text class="muted">{{group.products.length}} 件</text>
@@ -51,8 +52,8 @@
     <view>没有匹配的产品</view>
     <button class="chip active reset" bindtap="clearFilters">清除筛选</button>
   </view>
-  <view wx:if="{{mode === 'gallery' && items.length > galleryItems.length}}" class="more">
-    <button class="chip" bindtap="showMore">查看更多（已显示 {{galleryItems.length}} / {{items.length}} 件）</button>
+  <view wx:if="{{mode === 'gallery' && totalCount > galleryItems.length}}" class="more">
+    <button class="chip" bindtap="showMore">查看更多（已显示 {{galleryItems.length}} / {{totalCount}} 件）</button>
   </view>
   <view class="footnote muted">内置商品仅作效果示例。本机录入不会同步到其他设备。</view>
 </view>
