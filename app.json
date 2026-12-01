@@ -2,7 +2,8 @@
   "pages": [
     "pages/catalog/index",
     "pages/detail/index",
-    "pages/editor/index"
+    "pages/editor/index",
+    "pages/model/index"
   ],
   "window": {
     "navigationBarTitleText": "窗帘展厅",

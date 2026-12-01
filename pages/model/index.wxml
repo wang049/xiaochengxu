@@ -1,0 +1,19 @@
+<view class="model-page">
+  <view class="tag">窗帘展厅 · 样板</view>
+  <view class="title">旋转查看 3D 窗帘</view>
+  <view class="note">卧室照片取色的双片打孔帘。褶皱由模板建模，非商品实拍，也不会随试搭方案变化。</view>
+  <view class="surface">
+    <canvas type="webgl" id="curtain" class="canvas" catchtouchstart="start" catchtouchmove="move" catchtouchend="end" catchtouchcancel="end" />
+    <view wx:if="{{status === 'loading'}}" class="message">正在载入 3D 样板…</view>
+    <view wx:elif="{{status === 'failed'}}" class="message">3D 样板无法载入，请返回继续查看试搭。</view>
+  </view>
+  <block wx:if="{{status === 'ready'}}">
+    <view class="hint">单指拖动旋转，也可点下方切换视角</view>
+    <view class="angles">
+      <button data-yaw="-0.70" bindtap="angle">左斜</button>
+      <button data-yaw="0" bindtap="angle">正面</button>
+      <button data-yaw="0.70" bindtap="angle">右斜</button>
+    </view>
+  </block>
+  <button class="return" bindtap="back">返回</button>
+</view>

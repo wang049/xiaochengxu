@@ -26,6 +26,7 @@ ap.add_argument('--photo');ap.add_argument('--crop',default='0.3,0.25,0.45,0.7')
 ap.add_argument('--width',type=float,default=2.434);ap.add_argument('--height',type=float,default=2.236)
 ap.add_argument('--folds',type=float,default=5.35)
 ap.add_argument('--rod-color',default='0.39,0.234,0.109')
+ap.add_argument('--lite',action='store_true',help='Export a smaller model for the mini program')
 ap.add_argument('--name',default='curtain');ap.add_argument('--preview',action='store_true')
 args=ap.parse_args(sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else sys.argv[1:])
 out=Path(args.out);out.mkdir(parents=True,exist_ok=True)
@@ -49,28 +50,29 @@ def mat(name,color,rough,metal=0):
     p.inputs['Metallic'].default_value=metal
     return m,p
 fabric,p=mat('Woven cloth',tuple((c/255)**2.2 for c in BASE),.88)
-p.inputs['Sheen Weight'].default_value=.22
-n=1024
-Y,X=np.mgrid[:n,:n]
-warp=np.cos(2*pi*X/16+.18*np.sin(2*pi*Y/128))
-weft=np.cos(2*pi*Y/16+.15*np.sin(2*pi*X/128))
-altern=np.cos(pi*(np.floor(X/16)+np.floor(Y/16)))
-fib=.44*warp*(1+.52*altern)+.40*weft*(1-.51*altern)+rng.normal(0,.07,(n,n))
-slub=.30*np.sin(2*pi*X/128)*np.sin(2*pi*Y/512)+.2*np.sin(2*pi*X/64+.6*np.sin(2*pi*Y/512))
-pix=np.clip(np.array(BASE)+((fib*11+slub*19)[...,None]),0,255).astype('uint8')
-gy,gx=np.gradient(fib)
-norm=np.stack([-gx*.70,gy*.70,np.ones_like(gx)],axis=-1)
-norm/=np.linalg.norm(norm,axis=-1,keepdims=True)
-nt=fabric.node_tree
-for name,data,colorspace in [('Flax color',pix,'sRGB'),('Flax normal',((norm*.5+.5)*255).astype('uint8'),'Non-Color')]:
-    f=Path(tempfile.gettempdir())/('curtain-'+name+'.png')
-    Image.fromarray(data).save(f)
-    img=bpy.data.images.load(str(f)); img.name=name; img.colorspace_settings.name=colorspace; img.pack()
-    node=nt.nodes.new('ShaderNodeTexImage');node.image=img
-    if colorspace=='sRGB':nt.links.new(node.outputs['Color'],p.inputs['Base Color'])
-    else:
-        nm=nt.nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.32
-        nt.links.new(node.outputs['Color'],nm.inputs['Color']);nt.links.new(nm.outputs[0],p.inputs['Normal'])
+p.inputs['Sheen Weight'].default_value=0 if args.lite else .22
+if not args.lite:
+    n=1024
+    Y,X=np.mgrid[:n,:n]
+    warp=np.cos(2*pi*X/16+.18*np.sin(2*pi*Y/128))
+    weft=np.cos(2*pi*Y/16+.15*np.sin(2*pi*X/128))
+    altern=np.cos(pi*(np.floor(X/16)+np.floor(Y/16)))
+    fib=.44*warp*(1+.52*altern)+.40*weft*(1-.51*altern)+rng.normal(0,.07,(n,n))
+    slub=.30*np.sin(2*pi*X/128)*np.sin(2*pi*Y/512)+.2*np.sin(2*pi*X/64+.6*np.sin(2*pi*Y/512))
+    pix=np.clip(np.array(BASE)+((fib*11+slub*19)[...,None]),0,255).astype('uint8')
+    gy,gx=np.gradient(fib)
+    norm=np.stack([-gx*.70,gy*.70,np.ones_like(gx)],axis=-1)
+    norm/=np.linalg.norm(norm,axis=-1,keepdims=True)
+    nt=fabric.node_tree
+    for name,data,colorspace in [('Flax color',pix,'sRGB'),('Flax normal',((norm*.5+.5)*255).astype('uint8'),'Non-Color')]:
+        f=Path(tempfile.gettempdir())/('curtain-'+name+'.png')
+        Image.fromarray(data).save(f)
+        img=bpy.data.images.load(str(f)); img.name=name; img.colorspace_settings.name=colorspace; img.pack()
+        node=nt.nodes.new('ShaderNodeTexImage');node.image=img
+        if colorspace=='sRGB':nt.links.new(node.outputs['Color'],p.inputs['Base Color'])
+        else:
+            nm=nt.nodes.new('ShaderNodeNormalMap');nm.inputs['Strength'].default_value=.32
+            nt.links.new(node.outputs['Color'],nm.inputs['Color']);nt.links.new(nm.outputs[0],p.inputs['Normal'])
 thread,_=mat('Tonal edge stitching',(.38,.28,.19),.93)
 track,_=mat('Rod metal',ROD,.31,.74)
 clip,_=mat('Dark bronze slider',(.12,.095,.074),.43,.62)
@@ -115,8 +117,8 @@ def line(name,points,r,m):
     return bpy.context.object
 product=[]
 for side,tag in [(-1,'L'),(1,'R')]:
-    us=np.linspace(0,1,281)
-    vs=np.r_[np.linspace(0,.044,66,endpoint=False),np.linspace(.044,1,115)]
+    us=np.linspace(0,1,121 if args.lite else 281)
+    vs=np.r_[np.linspace(0,.044,18 if args.lite else 66,endpoint=False),np.linspace(.044,1,16 if args.lite else 115)]
     rod_y=2.224
     gv=.024
     g=[]
@@ -150,15 +152,15 @@ for side,tag in [(-1,'L'),(1,'R')]:
     used=sorted({a for f in faces for a in f})
     remap={a:b for b,a in enumerate(used)}
     body=mesh('Flax drape '+tag,[verts[a] for a in used],
-              [tuple(remap[a] for a in f) for f in faces],fabric,[uv[a] for a in used])
+              [tuple(remap[a] for a in f) for f in faces],fabric,None if args.lite else [uv[a] for a in used])
     t=body.modifiers.new('Closed fabric thickness','SOLIDIFY');t.thickness=.0031;t.offset=0
     product.append(body)
-    for title,params in [('Hem',[(u,.978) for u in us]),('Inner seam',[(.012,v) for v in vs]),('Outer seam',[(.988,v) for v in vs])]:
+    for title,params in ([] if args.lite else [('Hem',[(u,.978) for u in us]),('Inner seam',[(.012,v) for v in vs]),('Outer seam',[(.988,v) for v in vs])]):
         pts=[Vector(shape(u,v,side))+normal(u,v,side)*.00164 for u,v in params]
         product.append(line(f'{tag} {title}',pts,.00060,thread))
     for i,(u,x,z) in enumerate(g):
         norm=normal(u,gv,side)
-        bpy.ops.mesh.primitive_torus_add(major_segments=36,minor_segments=12,
+        bpy.ops.mesh.primitive_torus_add(major_segments=24 if args.lite else 36,minor_segments=8 if args.lite else 12,
             location=(x,rod_y,z),major_radius=.026,minor_radius=.006,
             rotation=norm.to_track_quat('Z','Y').to_euler())
         o=bpy.context.object;o.name=f'{tag} brass eyelet {i+1}';o.data.materials.append(track)

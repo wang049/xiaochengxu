@@ -12,6 +12,10 @@
       <view class="pair-note muted">{{textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? '照片立体试搭 · 非原场景重建' : '效果示意，颜色和透光程度以实物为准。'}}</view>
     </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
+    <view class="panel model-entry">
+      <navigator class="secondary" url="/pages/model/index">查看可旋转的 3D 窗帘样板</navigator>
+      <view class="muted model-note">独立样板，不影响下方试搭。</view>
+    </view>
     <view class="panel pairing">
       <view class="pair-heading">布帘与窗纱试搭</view>
       <view class="control-label">显示层</view>

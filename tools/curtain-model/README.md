@@ -26,9 +26,10 @@ PYTHONPATH=<含 bpy 的目录> python3 tools/curtain-model/build_curtain_glb.py 
 | `--folds` | 5.35 | 每片帘布的褶皱数 |
 | `--rod-color` | 0.39,0.234,0.109 | 帘杆的线性 RGB 颜色 |
 | `--name` | curtain | 输出文件名，生成 `<name>.glb` |
+| `--lite` | 关闭 | 轻量 GLB：降低网格密度，移除织纹贴图与独立缝线，保留布面取色和三维褶皱 |
 | `--preview` | 关闭 | 同时渲染正面和斜面预览图 |
 
 ## 已知限制
 
-- 输出的 GLB 约 14 MB（主要是两张 1024 贴图和高面数布面），在小程序中加载前需要压缩。
+- 默认高精度 GLB 约 14 MB（主要是两张 1024 贴图和高面数布面）；小程序内置样板采用 `--lite`，约 834 KiB。
 - 运行时出现 Draco 或 MeshOptimizer 库缺失的 ERROR 不影响导出，只表示未做压缩。

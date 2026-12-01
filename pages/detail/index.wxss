@@ -75,3 +75,6 @@ page { background:#f3eee8; color:#322820; }
 .angle { margin:0; padding:0 22rpx; line-height:52rpx; font-size:23rpx; color:#594438; background:#f3ede4; }
 .angle.active { color:white; background:#594438; }
 .angle::after { border:0; }
+
+.model-entry { text-align: center; }
+.model-note { margin-top: 8rpx; font-size: 24rpx; }
