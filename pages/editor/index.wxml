@@ -1,11 +1,12 @@
-<view class="wrap">
+<view class="wrap editor-wrap" wx:if="{{!missing}}">
   <view class="editor panel">
     <view class="eyebrow muted">本机商品 · 不会发布给其他人</view>
     <view class="heading">{{editing ? '编辑窗帘' : '添加窗帘'}}</view>
     <view class="muted">选照片并保存后，会在详情生成立体窗帘试搭。视频只用于展示，除非另选布料近照。</view>
+    <view class="field">商品照片或视频 <text class="required">*</text></view>
     <view wx:if="{{preview}}" class="media-preview">
       <image wx:if="{{mediaType === 'image'}}" src="{{preview}}" mode="aspectFit" />
-      <video wx:else src="{{preview}}" controls object-fit="contain" />
+      <video wx:else src="{{preview}}" poster="{{posterPath}}" controls object-fit="contain" />
     </view>
     <view class="actions">
       <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image">选照片</button>
@@ -18,10 +19,12 @@
       <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image" data-slot="texture">{{fabricTexture ? '更换布料图' : '选布料图'}}</button>
       <button wx:if="{{fabricTexture}}" disabled="{{saving || picking}}" bindtap="clearTexture">移除布料图</button>
     </view>
-    <view class="field">商品名称</view>
+    <view class="field">商品名称 <text class="required">*</text></view>
     <input class="name-input" value="{{name}}" maxlength="40" placeholder="例如：卧室奶咖遮光帘" bindinput="onName" disabled="{{saving}}" />
+    <view class="counter muted">{{name.length}}/40</view>
     <view class="field">商品介绍（选填）</view>
     <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可以填写已确认的材质、尺寸或使用特点" bindinput="onDescription" disabled="{{saving}}" />
+    <view class="counter muted">{{description.length}}/180</view>
     <picker range="{{kinds}}" value="{{kind}}" data-field="kind" bindchange="onPicker" disabled="{{saving}}">
       <view class="pick"><text>产品分类</text><text>{{kinds[kind]}} ›</text></view>
     </picker>
@@ -33,5 +36,5 @@
     </picker>
     <button class="suggest" bindtap="resetSuggestions" disabled="{{saving}}">按名称重新推荐</button>
   </view>
-  <button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">保存到本机展厅</button>
+  <view class="editor-actions"><button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">保存到本机展厅</button></view>
 </view>

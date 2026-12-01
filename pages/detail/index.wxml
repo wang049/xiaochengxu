@@ -1,9 +1,16 @@
-<import src="../../templates/pair-scene.wxml" />
 <view class="detail-shell">
   <block wx:if="{{product}}">
-    <view class="preview-dock">
+    <view class="detail-tabs" aria-label="详情内容">
+      <button class="option {{tab === 'tryon' ? 'selected' : ''}}" data-tab="tryon" bindtap="onTab">试搭调色</button>
+      <button class="option {{tab === 'product' ? 'selected' : ''}}" data-tab="product" bindtap="onTab">商品信息与实拍</button>
+    </view>
+    <view class="preview-dock" wx:if="{{tab === 'tryon'}}">
       <view class="preview-title">{{product.name}} · 试搭</view>
-      <template is="pairScene" data="{{...scene}}" />
+      <photo-tryon-canvas id="photo-tryon" room="{{scene.room}}" fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
+        color="{{scene.color}}" pattern="{{scene.pattern}}" left="{{scene.left}}" right="{{scene.right}}"
+        opening="{{scheme.opening}}" sheer-color="{{scene.sheerColor}}" sheer-texture="{{scene.sheerTexture}}"
+        fabric-texture="{{scene.fabricTexture}}" view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
+        bind:textureerror="onTextureError" />
       <view wx:if="{{scene.photoActive}}" class="angle-options" aria-label="照片立体预览角度">
         <button class="angle {{photoAngle === 0 ? 'active' : ''}}" data-index="0" bindtap="choosePhotoAngle">左侧</button>
         <button class="angle {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正面</button>
@@ -12,6 +19,7 @@
       <view class="pair-note muted">{{textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? '照片立体试搭 · 非原场景重建' : '效果示意，颜色和透光程度以实物为准。'}}</view>
     </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
+    <block wx:if="{{tab === 'tryon'}}">
     <view class="panel model-entry">
       <navigator class="secondary" url="/pages/model/index">查看可旋转的 3D 窗帘样板</navigator>
       <view class="muted model-note">独立样板，不影响下方试搭。</view>
@@ -24,7 +32,7 @@
       </view>
       <view class="control-label">推荐搭配</view>
       <view class="options">
-        <button wx:for="{{combinations}}" wx:key="label" class="option preset" bindtap="useCombination" data-index="{{index}}">{{item.label}}</button>
+        <button wx:for="{{combinations}}" wx:key="label" class="option preset {{index === activePreset ? 'selected' : ''}}" bindtap="useCombination" data-index="{{index}}">{{item.label}}</button>
       </view>
       <view class="control-label">场景 · {{rooms[scheme.room].label}}</view>
       <view class="options">
@@ -34,7 +42,7 @@
         <view class="material-title">外层 · 布帘</view>
         <view class="control-label">颜色 · {{palette[scheme.tone].label}}</view>
         <view class="options">
-          <button wx:for="{{palette}}" wx:key="label" class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"></button>
+          <button wx:for="{{palette}}" wx:key="label" class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"><text wx:if="{{index === scheme.tone}}" class="swatch-check">✓</text></button>
           <button class="option" bindtap="nextTone">一键换色 ↻</button>
         </view>
         <view class="control-label">花样</view>
@@ -46,8 +54,8 @@
           <button wx:for="{{layouts}}" wx:key="*this" class="option {{index === scheme.layout ? 'selected' : ''}}" bindtap="choose" data-field="layout" data-index="{{index}}">{{item}}</button>
         </view>
         <block wx:if="{{scheme.layout !== 3}}">
-          <view class="control-label">开合 · {{scheme.opening}}%</view>
-          <slider value="{{scheme.opening}}" min="0" max="80" step="1" bindchanging="onOpening" bindchange="onOpening" activeColor="#695244" />
+          <view class="control-label">开合 · {{openingText}}%</view>
+          <slider value="{{scheme.opening}}" min="0" max="80" step="1" bindchanging="onOpeningChanging" bindchange="onOpening" activeColor="#695244" />
         </block>
       </view>
       <view wx:if="{{scene.sheer}}" class="material-controls">
@@ -63,9 +71,12 @@
       </view>
       <view class="tools">
         <button class="secondary" bindtap="reset">恢复默认</button>
-        <button class="secondary primary" bindtap="save">保存搭配</button>
+        <button class="secondary primary" disabled="{{!dirty}}" bindtap="save">{{dirty ? '保存搭配' : '已保存'}}</button>
+        <button class="secondary" bindtap="exportPreview">导出效果图</button>
       </view>
     </view>
+    </block>
+    <block wx:else>
     <view class="panel title-panel">
       <view class="eyebrow muted">{{product.category}} · {{product.room}}</view>
       <view class="title">{{product.name}}</view>
@@ -80,14 +91,17 @@
     </view>
     <view class="panel" wx:if="{{product.mediaPath}}">
       <view class="heading">商品实拍</view>
-      <image wx:if="{{product.mediaType === 'image'}}" class="source" src="{{product.mediaPath}}" mode="aspectFit" />
-      <video wx:else class="source" src="{{product.mediaPath}}" controls object-fit="contain" />
+      <image wx:if="{{!mediaError && product.mediaType === 'image'}}" class="source" src="{{product.mediaPath}}" data-src="{{product.mediaPath}}" binderror="onMediaError" mode="aspectFit" />
+      <video wx:elif="{{!mediaError}}" class="source" src="{{product.mediaPath}}" data-src="{{product.mediaPath}}" binderror="onMediaError" poster="{{product.posterPath}}" controls object-fit="contain" />
+      <view wx:else class="help muted">本地素材已失效，请重新编辑上传。</view>
       <view class="tools">
         <navigator class="secondary" url="/pages/editor/index?id={{product.id}}">编辑商品</navigator>
-        <button class="secondary" bindtap="remove">删除商品</button>
+        <button class="secondary danger" bindtap="remove">删除商品</button>
       </view>
     </view>
-    <button class="back" bindtap="goBack">返回窗帘展厅</button>
+    </block>
+    <button wx:if="{{showBack}}" class="back" bindtap="goBack">返回窗帘展厅</button>
+    <view class="detail-inset"></view>
     </scroll-view>
   </block>
   <view wx:else class="missing">

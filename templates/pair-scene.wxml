@@ -1,5 +1,5 @@
 <template name="photoCloth">
-  <view wx:for="{{facets}}" wx:key="x" class="photo-facet" style="left:{{item.x}}%;width:{{item.width}}%;transform:translateZ({{item.depth}}rpx) rotateY({{item.angle}}deg)">
+  <view wx:for="{{facets}}" wx:key="index" class="photo-facet" style="left:{{item.x}}%;width:{{item.width}}%;transform:translateZ({{item.depth}}rpx) rotateY({{item.angle}}deg)">
     <view class="photo-facet-clip">
       <image class="pair-swatch-image" src="{{src}}" mode="scaleToFill" style="left:{{item.imageLeft}}%;width:{{item.imageWidth}}%" data-src="{{src}}" binderror="onTextureError" />
       <view class="pair-swatch-tint" style="background-color:{{color}}"></view>

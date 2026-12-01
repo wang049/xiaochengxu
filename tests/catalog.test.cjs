@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
+const { setTimeout: wait } = require('node:timers/promises')
 const path = require('node:path')
 const { products, categories, allRooms, roomFilters, selectProducts, groupProducts } = require('../data/catalog')
 const { classify, sceneFor, pairSceneFor, normalizeScheme } = require('../data/curtains')
@@ -28,7 +29,7 @@ global.wx = {
   }),
   chooseMedia({ mediaType, success, complete }) {
     const type = mediaType[0]
-    success({ tempFiles: [{ tempFilePath: '/sample-' + type + (type === 'image' ? '.jpg' : '.mp4'), size: 1000 }] })
+    success({ tempFiles: [{ tempFilePath: '/sample-' + type + (type === 'image' ? '.jpg' : '.mp4'), size: 1000, thumbTempFilePath: type === 'video' ? '/sample-video-thumb.jpg' : undefined }] })
     complete()
   },
   redirectTo: ({ url }) => nav.push(url),
@@ -41,10 +42,15 @@ global.getCurrentPages = () => [{}, {}]
 let definition
 global.Page = config => { definition = config }
 function load(name, args = {}) {
-  const path = require.resolve('../pages/' + name + '/index')
+  const { setTimeout: wait } = require('node:timers/promises')
+const path = require.resolve('../pages/' + name + '/index')
   delete require.cache[path]
   require(path)
-  const page = { ...definition, data: structuredClone(definition.data), setData(patch) { Object.assign(this.data, patch) } }
+  const page = { ...definition, data: structuredClone(definition.data), setData(patch) { for (const [key, value] of Object.entries(patch)) {
+    const fields = key.split('.')
+    const target = fields.slice(0, -1).reduce((obj, field) => obj[field], this.data)
+    target[fields.at(-1)] = value
+  } } }
   if (page.onLoad) page.onLoad(args)
   if (page.onShow) page.onShow()
   return page
@@ -95,7 +101,7 @@ async function main() {
   const catalogMarkup = fs.readFileSync(path.join(miniRoot, 'pages/catalog/index.wxml'), 'utf8')
   assert.ok(catalogMarkup.indexOf('category-grid') < catalogMarkup.indexOf('class="grid"'))
   const detailMarkup = fs.readFileSync(path.join(miniRoot, 'pages/detail/index.wxml'), 'utf8')
-  assert.match(detailMarkup, /class="preview-dock"[\s\S]+<template is="pairScene"[\s\S]+<scroll-view[\s\S]+data-field="layout"[\s\S]+<\/scroll-view>/)
+  assert.match(detailMarkup, /class="preview-dock"[\s\S]+<photo-tryon-canvas[\s\S]+<scroll-view[\s\S]+data-field="layout"[\s\S]+<\/scroll-view>/)
   const sceneMarkup = fs.readFileSync(path.join(miniRoot, 'templates/pair-scene.wxml'), 'utf8')
   assert.equal((sceneMarkup.match(/binderror="onTextureError"/g) || []).length, 1)
   const editor = load('editor')
@@ -128,20 +134,21 @@ async function main() {
   assert.equal(files.size, 2)
 
   catalog.onShow()
-  assert.equal(catalog.data.items[0].id, photo.id)
+  assert.equal(catalog.items[0].id, photo.id)
   catalog.onSearch(event('卧室蓝色'))
   catalog.onMode(event(null, { mode: 'index' }))
   assert.equal(catalog.data.query, '卧室蓝色')
   assert.deepEqual(catalog.data.groups.map(g => g.category), ['遮光帘'])
   catalog.onCategory(event(null, { category: '纱帘' }))
-  assert.equal(catalog.data.items.length, 0)
+  assert.equal(catalog.items.length, 0)
   catalog.onRoom(event(null, { room: '客厅' }))
-  assert.equal(catalog.data.items.length, 0)
+  assert.equal(catalog.items.length, 0)
   catalog.clearFilters()
   assert.equal(catalog.data.room, allRooms)
   assert.equal(catalog.data.query, '')
   catalog.onSearch(event('卧室 商品介绍'))
-  assert.deepEqual(catalog.data.items.map(p => p.id), [photo.id])
+  await wait(170)
+  assert.deepEqual(catalog.items.map(p => p.id), [photo.id])
   catalog.clearFilters()
   assert.equal(catalog.data.mode, 'index')
 
@@ -158,7 +165,7 @@ async function main() {
   fallback.data.product.fabricTexture = ''
   fallback.apply(fallback.data.scheme)
   assert.equal(fallback.data.scene.fabricTexture, photo.image)
-  assert.ok(fallback.data.scene.leftFacets.length > 0)
+  assert.ok(clothFacets(fallback.data.scene.left).length > 0)
   assert.deepEqual(clothFacets(0), [])
   assert.ok(clothFacets(60).length > clothFacets(15).length)
   detail.choosePhotoAngle(event(null, { index: 2 }))
@@ -172,8 +179,8 @@ async function main() {
   detail.choose(event(null, { field: 'pattern', index: 3 }))
   detail.onOpening(event(70))
   assert.equal(detail.data.scene.left, 0)
-  assert.deepEqual(detail.data.scene.leftFacets, [])
-  assert.ok(detail.data.scene.rightFacets.length > 0)
+  assert.deepEqual(clothFacets(detail.data.scene.left), [])
+  assert.ok(clothFacets(detail.data.scene.right).length > 0)
   assert.equal(detail.data.scene.viewAngle, 18)
   assert.equal(detail.data.scene.pattern, 3)
   assert.equal(detail.data.scene.fabricTexture, photo.fabricTexture)
@@ -215,6 +222,8 @@ async function main() {
   assert.equal(pair.data.scheme.sheerTone, 2)
   assert.equal(pair.data.scene.sheerTexture, 'stripe')
   assert.equal(pair.data.scheme.opening, legacy.opening)
+  assert.equal(pair.data.activePreset, 1)
+  assert.equal(pair.data.dirty, true)
   pair.reset()
   assert.equal(pair.data.scheme.sheerTone, 0)
   assert.equal(pair.data.scheme.sheerStyle, 0)
@@ -234,15 +243,16 @@ async function main() {
   assert.equal(video.category, '纱帘')
   assert.equal(video.image, '')
   assert.equal(video.mediaType, 'video')
+  assert.match(video.posterPath, /^\/saved\/curtain-.*\.jpg$/)
   assert.match(video.mediaPath, /^\/saved\/curtain-.*\.mp4$/)
   assert.equal(video.fabricTexture, photo.fabricTexture)
-  assert.deepEqual(files, new Set([video.mediaPath, photo.fabricTexture]))
+  assert.deepEqual(files, new Set([video.posterPath, video.mediaPath, photo.fabricTexture]))
   const replaceTexture = load('editor', { id: video.id })
   replaceTexture.pickMedia(event(null, { type: 'image', slot: 'texture' }))
   await replaceTexture.save()
   const replacementTexture = readProducts()[0].fabricTexture
   assert.notEqual(replacementTexture, photo.fabricTexture)
-  assert.deepEqual(files, new Set([video.mediaPath, replacementTexture]))
+  assert.deepEqual(files, new Set([video.posterPath, video.mediaPath, replacementTexture]))
   detail.onShow()
   assert.equal(detail.data.textureError, false)
   assert.equal(detail.data.scene.fabricTexture, replacementTexture)
@@ -250,13 +260,13 @@ async function main() {
   clearTexture.clearTexture()
   await clearTexture.save()
   assert.equal(readProducts()[0].fabricTexture, '')
-  assert.deepEqual(files, new Set([video.mediaPath]))
+  assert.deepEqual(files, new Set([video.posterPath, video.mediaPath]))
   const finalTexture = load('editor', { id: video.id })
   finalTexture.pickMedia(event(null, { type: 'image', slot: 'texture' }))
   await finalTexture.save()
-  assert.equal(files.size, 2)
+  assert.equal(files.size, 3)
   catalog.onShow()
-  assert.equal(catalog.data.items.at(-1).id, photo.id)
+  assert.equal(catalog.items.at(-1).id, photo.id)
   detail.onShow()
   assert.equal(detail.data.product.mediaPath, video.mediaPath)
   detail.remove()
@@ -265,7 +275,7 @@ async function main() {
   assert.equal(getScheme(photo.id), null)
   assert.equal(load('detail', { id: 'unknown' }).data.product, null)
   catalog.onShow()
-  assert.equal(catalog.data.items.length, products.length)
+  assert.equal(catalog.items.length, products.length)
   // Populate a catalog large enough to span more than two gallery batches.
   const seed = products[0]
   const extra = Array.from({ length: 17 }, (_, i) => ({
@@ -274,7 +284,7 @@ async function main() {
   storage.set('curtain-showroom-products-v1', extra)
   const paged = load('catalog')
   const ids = list => list.map(p => p.id)
-  const expected = ids(paged.data.items)
+  const expected = ids(paged.items)
   const visible = () => ids(paged.data.galleryItems)
   assert.equal(expected.length, products.length + extra.length)
   assert.deepEqual(visible(), expected.slice(0, 8))
@@ -285,7 +295,7 @@ async function main() {
   paged.onMode(event(null, { mode: 'index' }))
   paged.onReachBottom()
   assert.equal(paged.data.groups.flatMap(g => g.products).length, expected.length)
-  assert.deepEqual(visible(), expected.slice(0, 16))
+  assert.deepEqual(visible(), [])
   paged.onMode(event(null, { mode: 'gallery' }))
   for (let i = 16; i < expected.length; i += 8) {
     paged.showMore()
@@ -294,6 +304,8 @@ async function main() {
   paged.onReachBottom()
   assert.deepEqual(visible(), expected)
   paged.onSearch(event('paging-test-16'))
+  assert.deepEqual(visible(), expected)
+  await wait(170)
   assert.deepEqual(visible(), ['paging-test-16'])
   paged.onRoom(event(null, { room: roomFilters.find(room => room !== allRooms && room !== seed.room) }))
   assert.deepEqual(visible(), [])

@@ -8,9 +8,10 @@ function photoSource(product) {
 function clothFacets(width) {
   if (!width) return []
   // Each ridge has a shaded face, a highlighted face and a face at the valley.
-  const count = Math.max(2, Math.round(width / 6)) * 3
+  const count = Math.min(4, Math.max(2, Math.round(width / 6))) * 3
   const round = n => Number(n.toFixed(4))
   return Array.from({ length: count }, (_, i) => ({
+    index: i,
     x: round(i * 100 / count),
     width: round(100 / count + 0.25),
     imageWidth: round(100 * count / (1 + count * 0.0025)),
