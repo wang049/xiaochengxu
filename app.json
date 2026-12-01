@@ -11,6 +11,5 @@
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f3eee8"
   },
-  "style": "v2",
-  "lazyCodeLoading": "requiredComponents"
+  "style": "v2"
 }

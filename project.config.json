@@ -2,7 +2,6 @@
   "appid": "touristappid",
   "projectname": "curtain-showroom",
   "compileType": "miniprogram",
-  "miniprogramRoot": "./",
   "setting": {
     "es6": true
   },
