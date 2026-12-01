@@ -1,4 +1,5 @@
 const { kinds, rooms, normalizeScheme } = require('./curtains.js')
+const { normalizeCropRect } = require('./fabric-crop.js')
 const productKey = 'curtain-showroom-products-v1'
 const schemeKey = 'curtain-showroom-schemes-v1'
 function readProducts(strict = false) {
@@ -19,15 +20,17 @@ function discardMedia(filePath) {
   if (!filePath) return
   try { wx.getFileSystemManager().unlink({ filePath, fail: () => {} }) } catch (_) {}
 }
-function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '') {
+function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '', fabricCrop = null) {
   const items = readProducts(true)
+  const cropRect = fabricCrop ? normalizeCropRect(fabricCrop) : (form && form.fabricCrop ? normalizeCropRect(form.fabricCrop) : null)
   const product = {
     id: existing ? existing.id : `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
     name: form.name.trim(), category: kinds[form.kind], room: rooms[form.room].label,
     kind: form.kind, roomIndex: form.room, position: form.position, summary: '本机新增 · ' + rooms[form.room].label,
     description: String(form.description || '').trim(),
     color: '#e2d6ca', mediaType: form.mediaType, mediaPath,
-    image: form.mediaType === 'image' ? mediaPath : '', fabricTexture, posterPath
+    image: form.mediaType === 'image' ? mediaPath : '', fabricTexture, posterPath,
+    fabricCrop: cropRect
   }
   const others = items.filter(p => p.id !== product.id)
   const ordered = existing && existing.position === product.position

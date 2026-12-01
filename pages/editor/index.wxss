@@ -19,3 +19,21 @@
 .editor-actions .primary { margin:0; min-height:88rpx; background:#594438; background:var(--brand-primary); }
 .counter { text-align:right; font-size:24rpx; }
 .required { color:#a63a2b; }
+.crop-panel { margin-top:20rpx; padding:18rpx; border-radius:16rpx; background:#f3ede4; }
+.crop-head { display:flex; align-items:center; justify-content:space-between; gap:12rpx; }
+.crop-title { font-weight:700; font-size:28rpx; color:#4d3d33; }
+.crop-auto-btn { margin:0; padding:0 20rpx; line-height:56rpx; border-radius:28rpx; background:#594438; color:#fffdf8; font-size:24rpx; }
+.crop-auto-btn::after { border:0; }
+.crop-hint { font-size:23rpx; margin-top:6rpx; }
+.crop-stage { position:relative; width:100%; height:340rpx; margin-top:14rpx; border-radius:14rpx; overflow:hidden; background:#2c241e; }
+.crop-source { width:100%; height:100%; display:block; }
+.crop-frame { position:absolute; box-sizing:border-box; border:4rpx solid #fffdf8; box-shadow:0 0 0 9999rpx rgba(26, 20, 16, 0.52); pointer-events:none; }
+.crop-badge { position:absolute; left:6rpx; top:6rpx; padding:4rpx 12rpx; border-radius:8rpx; background:rgba(89, 68, 56, 0.88); color:#fffdf8; font-size:20rpx; }
+.crop-presets { display:flex; flex-wrap:wrap; gap:8rpx; margin-top:14rpx; }
+.crop-chip { margin:0; padding:0 16rpx; line-height:56rpx; border-radius:12rpx; background:#fffcf8; color:#594438; font-size:23rpx; }
+.crop-chip::after { border:0; }
+.crop-chip.active { background:#594438; color:#fffdf8; font-weight:700; }
+.crop-sliders { margin-top:10rpx; }
+.crop-slider-row { display:flex; align-items:center; gap:12rpx; font-size:23rpx; color:#4d3d33; }
+.crop-slider-row text { width:126rpx; flex:none; }
+.crop-slider-row slider { flex:1; margin:8rpx 0; }

@@ -25,12 +25,14 @@
         <image wx:if="{{item.cover}}" class="product-image" mode="aspectFill" lazy-load="{{true}}" src="{{item.cover}}" data-id="{{item.id}}" data-src="{{item.cover}}" binderror="onCoverError" />
         <block wx:else><template is="curtainScene" data="{{...item.scene, compact: true}}" /></block>
         <text wx:if="{{item.mediaType === 'video'}}" class="video-cover">▶ 实拍视频</text>
+        <text wx:elif="{{item.hasRoomCover}}" class="scene-badge">实景主图 · 可试搭</text>
+        <text wx:elif="{{item.isLocal && item.hasTryon}}" class="scene-badge">实拍 · 可试搭</text>
       </view>
       <view class="info">
         <view class="eyebrow muted">{{item.category}} · {{item.room}}<text wx:if="{{item.isLocal}}" class="local-tag"> · 本机</text></view>
         <view class="name">{{item.name}}</view>
-        <view class="muted desc">{{item.isLocal ? (item.description || "本机录入") : "效果示例"}}</view>
-        <view class="cta">查看详情 ›</view>
+        <view class="muted desc">{{item.isLocal ? (item.description || "本机实拍 · 支持纯布料试搭") : "实景主图 + 真实布纹试搭"}}</view>
+        <view class="cta">实景与试搭 ›</view>
       </view>
     </navigator>
   </view>

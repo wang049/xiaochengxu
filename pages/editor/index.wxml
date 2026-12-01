@@ -13,11 +13,33 @@
       <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="video">选视频</button>
     </view>
     <view class="field">试搭布料图（选填）</view>
-    <view class="muted">优先使用布料近照试搭；不选则使用商品照片。建议拍满画面的平整布料，避免把窗框或家具贴进褶皱。</view>
+    <view class="muted">优先使用布料近照试搭；不选则自动从商品照片裁出纯布料区，过滤白墙、地板与货架。</view>
     <image wx:if="{{fabricTexture}}" class="texture-preview" src="{{fabricTexture}}" mode="aspectFill" />
     <view class="actions">
       <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image" data-slot="texture">{{fabricTexture ? '更换布料图' : '选布料图'}}</button>
       <button wx:if="{{fabricTexture}}" disabled="{{saving || picking}}" bindtap="clearTexture">移除布料图</button>
+    </view>
+    <view wx:if="{{fabricTexture || (mediaType === 'image' && preview)}}" class="crop-panel">
+      <view class="crop-head">
+        <text class="crop-title">纯布料裁剪区</text>
+        <button class="crop-auto-btn" size="mini" disabled="{{cropDetecting || saving}}" bindtap="onAutoCrop">{{cropDetecting ? '识别中…' : '自动识别纯布料'}}</button>
+      </view>
+      <view class="muted crop-hint">框内区域将用于 3D 实时试搭，可点快捷选区或拖动滑块避开墙面/货架。</view>
+      <view class="crop-stage">
+        <image class="crop-source" src="{{fabricTexture || preview}}" mode="scaleToFill" />
+        <view class="crop-frame" style="{{cropBoxStyle}}">
+          <view class="crop-badge">纯布料区</view>
+        </view>
+      </view>
+      <view class="crop-presets">
+        <button wx:for="{{cropPresets}}" wx:key="key" class="crop-chip {{cropPreset === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="onCropPreset">{{item.label}}</button>
+      </view>
+      <view class="crop-sliders">
+        <view class="crop-slider-row"><text>左右 {{cropX}}%</text><slider value="{{cropX}}" min="0" max="85" step="1" data-field="x" bindchange="onCropSlider" activeColor="#594438" /></view>
+        <view class="crop-slider-row"><text>上下 {{cropY}}%</text><slider value="{{cropY}}" min="0" max="85" step="1" data-field="y" bindchange="onCropSlider" activeColor="#594438" /></view>
+        <view class="crop-slider-row"><text>宽度 {{cropW}}%</text><slider value="{{cropW}}" min="15" max="100" step="1" data-field="w" bindchange="onCropSlider" activeColor="#594438" /></view>
+        <view class="crop-slider-row"><text>高度 {{cropH}}%</text><slider value="{{cropH}}" min="15" max="100" step="1" data-field="h" bindchange="onCropSlider" activeColor="#594438" /></view>
+      </view>
     </view>
     <view class="field">商品名称 <text class="required">*</text></view>
     <input class="name-input" value="{{name}}" maxlength="40" placeholder="例如：卧室奶咖遮光帘" bindinput="onName" disabled="{{saving}}" />

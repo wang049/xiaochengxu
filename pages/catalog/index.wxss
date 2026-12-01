@@ -29,4 +29,5 @@
 .index-row + .index-row { border-top:1rpx solid #ebe2d8; }
 .code { font-size:24rpx; overflow-wrap:anywhere; }
 .video-cover { position:absolute; left:8rpx; bottom:8rpx; color:white; padding:10rpx 18rpx; border-radius:30rpx; background:#322820cc; font-size:26rpx; }
+.scene-badge { position:absolute; left:10rpx; bottom:10rpx; color:#fffdf8; padding:6rpx 14rpx; border-radius:20rpx; background:rgba(50, 40, 32, 0.78); font-size:20rpx; letter-spacing:0.5rpx; }
 .more,.footnote { margin-top:20rpx; font-size:24rpx; }

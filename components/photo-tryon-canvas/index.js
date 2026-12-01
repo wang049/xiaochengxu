@@ -25,6 +25,8 @@ Component({
     sheerColor: { type: String, value: 'rgba(255,251,245,.71)' },
     sheerTexture: { type: String, value: 'plain' },
     fabricTexture: { type: String, value: '' },
+    fabricCrop: { type: Object, value: null },
+    tintStrength: { type: Number, value: 0 },
     viewAngle: { type: Number, value: 0 },
     forceFallback: { type: Boolean, value: false }
   },
@@ -36,10 +38,10 @@ Component({
     'room': function (room) {
       this._syncState({ room }, DIRTY_BG | DIRTY_SCENE)
     },
-    'fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture': function (
-      fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture
+    'fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength': function (
+      fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength
     ) {
-      this._syncState({ fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture }, DIRTY_SCENE)
+      this._syncState({ fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength }, DIRTY_SCENE)
     },
     'viewAngle': function (angle) {
       this.setViewAngle(angle)
@@ -64,6 +66,7 @@ Component({
         fabric: true, sheer: true, color: '#ded2bc', pattern: 0,
         left: 21.76, right: 21.76, opening: 36,
         sheerColor: 'rgba(255,251,245,.71)', sheerTexture: 'plain',
+        fabricCrop: null, tintStrength: 0,
         currentAngle: 0, targetAngle: 0,
         isDragging: false, animating: false,
         textureEntry: null
@@ -77,9 +80,9 @@ Component({
     },
     ready() {
       this._ready = true
-      const { room, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricTexture, viewAngle } = this.properties
+      const { room, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricTexture, fabricCrop, tintStrength, viewAngle } = this.properties
       Object.assign(this._state, { room, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture,
-        fabricTexture, currentAngle: viewAngle, targetAngle: viewAngle, animating: false })
+        fabricTexture, fabricCrop, tintStrength, currentAngle: viewAngle, targetAngle: viewAngle, animating: false })
       this._angleAnim = null
       this._tryInit()
     },
@@ -301,9 +304,10 @@ Component({
     },
 
     _fallbackScene() {
-      const { room, fabric, sheer, color, pattern, left, right, sheerColor, sheerTexture, fabricTexture, targetAngle } = this._state
+      const { room, fabric, sheer, color, pattern, left, right, sheerColor, sheerTexture, fabricTexture, tintStrength, targetAngle } = this._state
       const photoActive = !!(fabricTexture && fabric)
       return { room, fabric, sheer, color, pattern, left, right, sheerColor, sheerTexture, fabricTexture,
+        tintStrength: Number(tintStrength) > 0 ? Math.min(0.28, Number(tintStrength)) : 0,
         photoActive, viewAngle: photoActive ? targetAngle : 0,
         leftFacets: photoActive ? clothFacets(left) : [], rightFacets: photoActive ? clothFacets(right) : [] }
     },

@@ -2,8 +2,8 @@
   <view wx:for="{{facets}}" wx:key="index" class="photo-facet" style="left:{{item.x}}%;width:{{item.width}}%;transform:translateZ({{item.depth}}rpx) rotateY({{item.angle}}deg)">
     <view class="photo-facet-clip">
       <image class="pair-swatch-image" src="{{src}}" mode="scaleToFill" style="left:{{item.imageLeft}}%;width:{{item.imageWidth}}%" data-src="{{src}}" binderror="onTextureError" />
-      <view class="pair-swatch-tint" style="background-color:{{color}}"></view>
-      <view class="pair-cloth pair-pattern-{{pattern}}"></view>
+      <view wx:if="{{tintStrength > 0}}" class="pair-swatch-tint" style="background-color:{{color}};opacity:{{tintStrength}}"></view>
+      <view wx:if="{{pattern > 0}}" class="pair-cloth pair-pattern-{{pattern}}"></view>
       <view class="photo-shade photo-shade-{{item.shade}}"></view>
     </view>
   </view>
@@ -18,14 +18,14 @@
       <view class="pair-track"></view>
       <view wx:if="{{sheer}}" class="pair-sheer pair-sheer-{{sheerTexture}}" style="background-color:{{sheerColor}}"></view>
       <view wx:if="{{fabric && left}}" class="pair-fabric pair-left {{photoActive ? 'pair-fabric-photo' : ''}}" style="width:{{left}}%">
-        <template wx:if="{{photoActive}}" is="photoCloth" data="{{facets:leftFacets, src:fabricTexture, color:color, pattern:pattern}}" />
+        <template wx:if="{{photoActive}}" is="photoCloth" data="{{facets:leftFacets, src:fabricTexture, color:color, pattern:pattern, tintStrength:tintStrength}}" />
         <block wx:else>
           <view class="pair-cloth pair-pattern-{{pattern}}" style="background-color:{{color}}"></view>
           <view class="pair-folds"></view>
         </block>
       </view>
       <view wx:if="{{fabric && right}}" class="pair-fabric pair-right {{photoActive ? 'pair-fabric-photo' : ''}}" style="width:{{right}}%">
-        <template wx:if="{{photoActive}}" is="photoCloth" data="{{facets:rightFacets, src:fabricTexture, color:color, pattern:pattern}}" />
+        <template wx:if="{{photoActive}}" is="photoCloth" data="{{facets:rightFacets, src:fabricTexture, color:color, pattern:pattern, tintStrength:tintStrength}}" />
         <block wx:else>
           <view class="pair-cloth pair-pattern-{{pattern}}" style="background-color:{{color}}"></view>
           <view class="pair-folds"></view>
