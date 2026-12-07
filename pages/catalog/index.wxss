@@ -26,6 +26,11 @@
 .sync-pill { padding:6rpx 16rpx; border-radius:24rpx; font-size:21rpx; color:#685a50; background:#e9dfd3; }
 .sync-pill.cloud { color:#2f5e3e; background:#e1f0e5; font-weight:700; }
 
+.usage-switch-bar { display:flex; gap:8rpx; padding:8rpx; margin-bottom:18rpx; background:#ebe2d8; border-radius:36rpx; }
+.usage-pill { flex:1; width:auto; min-width:0; margin:0; padding:0 12rpx; min-height:66rpx; line-height:66rpx; border-radius:30rpx; font-size:25rpx; font-weight:700; color:#594438; background:transparent; }
+.usage-pill::after { border:0; }
+.usage-pill.active { background:#594438; color:#fffdf8; box-shadow:0 4rpx 12rpx rgba(50, 40, 32, 0.16); }
+
 .package-section { margin-bottom:18rpx; }
 .section-head-row { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10rpx; }
 .section-sub { font-size:22rpx; }

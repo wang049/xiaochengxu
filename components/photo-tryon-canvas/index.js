@@ -1,7 +1,8 @@
 const { TryonRenderer, DIRTY_BG, DIRTY_SCENE, DIRTY_ALL } = require('./renderer.js')
 const { TextureCache } = require('./texture-cache.js')
-const { easeOutCubic } = require('./geometry.js')
+const { easeOutCubic, computeGestureOpening } = require('./geometry.js')
 const { clothFacets } = require('../../data/photo-preview.js')
+const { sceneFor } = require('../../data/curtains.js')
 
 function compareVersion(v1 = '0.0.0', v2 = '2.9.0') {
   const a = String(v1).split('.').map(Number)
@@ -26,9 +27,16 @@ Component({
     opening: { type: Number, value: 36 },
     sheerColor: { type: String, value: 'rgba(255,251,245,.71)' },
     sheerTexture: { type: String, value: 'plain' },
+    sheerProductTexture: { type: String, value: '' },
     fabricTexture: { type: String, value: '' },
     fabricCrop: { type: Object, value: null },
     tintStrength: { type: Number, value: 0 },
+    mountStyle: { type: String, value: 'hidden_track' },
+    isRoller: { type: Boolean, value: false },
+    shadingRatio: { type: Number, value: 0.85 },
+    spliceMode: { type: String, value: 'solid' },
+    spliceColor: { type: String, value: '#6b5040' },
+    layout: { type: Number, value: 0 },
     customBgImage: { type: String, value: '' },
     customWindowRect: { type: Object, value: null },
     viewAngle: { type: Number, value: 0 },
@@ -48,10 +56,16 @@ Component({
     'customBgImage': function (src) {
       this._loadBgPhoto(src)
     },
-    'fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength': function (
-      fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength
+    'fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength, mountStyle, isRoller, shadingRatio, spliceMode, spliceColor, layout': function (
+      fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength, mountStyle, isRoller, shadingRatio, spliceMode, spliceColor, layout
     ) {
-      this._syncState({ fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength }, DIRTY_SCENE)
+      this._syncState({
+        fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture,
+        fabricCrop, tintStrength, mountStyle, isRoller, shadingRatio, spliceMode, spliceColor, layout
+      }, DIRTY_SCENE)
+    },
+    'sheerProductTexture': function (src) {
+      this._loadSheerTexture(src)
     },
     'viewAngle': function (angle) {
       this.setViewAngle(angle)
@@ -65,6 +79,7 @@ Component({
       else if (this._fallbackReason === 'force_fallback') {
         this._cache = new TextureCache(8)
         this._bgCache = new TextureCache(4)
+        this._sheerCache = new TextureCache(4)
         this._fallbackReason = null
         this.setData({ renderMode: 'canvas2d', fallbackScene: {} }, () => this._tryInit())
       }
@@ -79,7 +94,10 @@ Component({
         fabric: true, sheer: true, color: '#ded2bc', pattern: 0,
         left: 21.76, right: 21.76, opening: 36,
         sheerColor: 'rgba(255,251,245,.71)', sheerTexture: 'plain',
+        sheerProductTexture: '', sheerTextureEntry: null,
         fabricCrop: null, tintStrength: 0,
+        mountStyle: 'hidden_track', isRoller: false,
+        shadingRatio: 0.85, spliceMode: 'solid', spliceColor: '#6b5040', layout: 0,
         customBgImage: '', customWindowRect: null, bgPhotoEntry: null,
         currentAngle: 0, targetAngle: 0,
         isDragging: false, animating: false,
@@ -88,16 +106,27 @@ Component({
       this._dirtyFlags = DIRTY_ALL
       this._rafId = null
       this._angleAnim = null
+      this._gesture = null
       this._renderer = null
       this._cache = new TextureCache(8)
       this._bgCache = new TextureCache(4)
+      this._sheerCache = new TextureCache(4)
       this._destroyed = false
     },
     ready() {
       this._ready = true
-      const { room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricTexture, fabricCrop, tintStrength, customBgImage, customWindowRect, viewAngle } = this.properties
-      Object.assign(this._state, { room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture,
-        fabricTexture, fabricCrop, tintStrength, customBgImage, customWindowRect, currentAngle: viewAngle, targetAngle: viewAngle, animating: false })
+      const {
+        room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening,
+        sheerColor, sheerTexture, sheerProductTexture, fabricTexture, fabricCrop, tintStrength,
+        mountStyle, isRoller, shadingRatio, spliceMode, spliceColor, layout,
+        customBgImage, customWindowRect, viewAngle
+      } = this.properties
+      Object.assign(this._state, {
+        room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening,
+        sheerColor, sheerTexture, sheerProductTexture, fabricTexture, fabricCrop, tintStrength,
+        mountStyle, isRoller, shadingRatio, spliceMode, spliceColor, layout,
+        customBgImage, customWindowRect, currentAngle: viewAngle, targetAngle: viewAngle, animating: false
+      })
       this._angleAnim = null
       this._tryInit()
     },
@@ -224,6 +253,7 @@ Component({
 
           this._loadTexture(this.properties.fabricTexture)
           this._loadBgPhoto(this.properties.customBgImage)
+          this._loadSheerTexture(this.properties.sheerProductTexture)
           this._scheduleRender(DIRTY_ALL)
         } catch (_) { this._enterFallback('context_unavailable') }
       })
@@ -253,6 +283,94 @@ Component({
         this._state.bgPhotoEntry = null
         this._scheduleRender(DIRTY_BG | DIRTY_SCENE)
       })
+    },
+
+    _loadSheerTexture(src) {
+      if (!this._state || this._destroyed) return
+      const clean = typeof src === 'string' ? src.trim() : ''
+      this._state.sheerProductTexture = clean
+      if (!clean) {
+        this._state.sheerTextureEntry = null
+        if (this.data.renderMode === 'fallback') return this._syncFallback()
+        this._scheduleRender(DIRTY_SCENE)
+        return
+      }
+      if (this.data.renderMode === 'fallback') return this._syncFallback()
+      if (!this._canvas) return
+      this._state.sheerTextureEntry = null
+      this._scheduleRender(DIRTY_SCENE)
+      const cache = this._sheerCache
+      cache.load(this._canvas, clean).then(({ entry, stale }) => {
+        if (stale || this._destroyed || !this._renderer || this._sheerCache !== cache || this._state.sheerProductTexture !== clean) return
+        this._state.sheerTextureEntry = entry
+        this._scheduleRender(DIRTY_SCENE)
+      }).catch(() => {
+        if (this._destroyed || !this._renderer || this._sheerCache !== cache || this._state.sheerProductTexture !== clean) return
+        this._state.sheerTextureEntry = null
+        this._scheduleRender(DIRTY_SCENE)
+      })
+    },
+
+    onCanvasTouchStart(e) {
+      if (!this._state || this._destroyed || !this._state.fabric) return
+      const touch = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0])
+      if (!touch) return
+      const x = Number.isFinite(Number(touch.x)) ? Number(touch.x) : Number(touch.clientX || 0)
+      const y = Number.isFinite(Number(touch.y)) ? Number(touch.y) : Number(touch.clientY || 0)
+      this._gesture = {
+        startX: x,
+        startY: y,
+        startOpening: Number.isFinite(Number(this._state.opening)) ? Number(this._state.opening) : 36,
+        moved: false
+      }
+      this._state.isDragging = true
+    },
+
+    onCanvasTouchMove(e) {
+      if (!this._gesture || !this._state || this._destroyed) return
+      const touch = (e && e.touches && e.touches[0]) || (e && e.changedTouches && e.changedTouches[0])
+      if (!touch) return
+      const x = Number.isFinite(Number(touch.x)) ? Number(touch.x) : Number(touch.clientX || 0)
+      const y = Number.isFinite(Number(touch.y)) ? Number(touch.y) : Number(touch.clientY || 0)
+      const deltaX = x - this._gesture.startX
+      const deltaY = y - this._gesture.startY
+      if (Math.abs(deltaX) < 2 && Math.abs(deltaY) < 2) return
+      this._gesture.moved = true
+
+      const nextOpening = computeGestureOpening({
+        startOpening: this._gesture.startOpening,
+        deltaX,
+        deltaY,
+        width: this._width || 360,
+        height: this._height || 220,
+        isRoller: !!this._state.isRoller,
+        layout: this._state.layout || 0,
+        startX: this._gesture.startX
+      })
+      if (nextOpening === this._state.opening) return
+      this._state.opening = nextOpening
+      if (!this._state.isRoller) {
+        const { left, right } = sceneFor({ layout: this._state.layout || 0, opening: nextOpening })
+        this._state.left = left
+        this._state.right = right
+      }
+      this._scheduleRender(DIRTY_SCENE)
+      const now = Date.now()
+      if (now - (this._lastGestureEmit || 0) >= 60) {
+        this._lastGestureEmit = now
+        this.triggerEvent('openingchanging', { opening: nextOpening })
+      }
+    },
+
+    onCanvasTouchEnd() {
+      if (!this._gesture || !this._state || this._destroyed) return
+      const moved = this._gesture.moved
+      this._gesture = null
+      this._state.isDragging = false
+      this._scheduleRender(DIRTY_SCENE)
+      if (moved) {
+        this.triggerEvent('openingchange', { opening: this._state.opening })
+      }
     },
 
     _loadTexture(src) {
@@ -331,9 +449,11 @@ Component({
       this._renderer = this._canvas = null
       if (this._cache) this._cache.dispose()
       if (this._bgCache) this._bgCache.dispose()
+      if (this._sheerCache) this._sheerCache.dispose()
       if (this._state) {
         this._state.textureEntry = null
         this._state.bgPhotoEntry = null
+        this._state.sheerTextureEntry = null
         this._state.currentAngle = this._state.targetAngle
         this._state.animating = false
       }

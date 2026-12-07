@@ -173,4 +173,84 @@ function computeCurtainStrips({
   return strips
 }
 
-module.exports = { clamp, easeOutCubic, computeCustomWindowBounds, computeCurtainStrips }
+/**
+ * 画布手势滑动换算为开合度/升降比例 (0..80，纯函数)
+ * - 卷帘模式 (isRoller=true): 上滑 (deltaY<0) 收起卷帘 → opening 增大；下滑 (deltaY>0) 放低卷帘 → opening 减小
+ * - 布帘模式 (isRoller=false): 左右滑动拉合布帘；双开时根据起始半区方向直觉拉合
+ */
+function computeGestureOpening({
+  startOpening = 36,
+  deltaX = 0,
+  deltaY = 0,
+  width = 360,
+  height = 220,
+  isRoller = false,
+  layout = 0,
+  startX = null
+} = {}) {
+  const base = clamp(Number.isFinite(Number(startOpening)) ? Number(startOpening) : 36, 0, 80)
+  if (isRoller) {
+    const spanY = Math.max(80, (Number(height) || 220) * 0.65)
+    const deltaOpening = (-Number(deltaY || 0) / spanY) * 80
+    return Math.round(clamp(base + deltaOpening, 0, 80))
+  }
+  const safeW = Math.max(80, Number(width) || 360)
+  const spanX = safeW * 0.52
+  let dir = 1
+  if (layout === 1) {
+    // 靠左收拢：向左划收拢（opening 增大）
+    dir = -1
+  } else if (layout === 0 && Number.isFinite(Number(startX))) {
+    // 双开：在左半边向左划开、在右半边向右划开
+    dir = Number(startX) < safeW * 0.5 ? -1 : 1
+  }
+  const deltaOpening = (Number(deltaX || 0) * dir / spanX) * 80
+  return Math.round(clamp(base + deltaOpening, 0, 80))
+}
+
+/**
+ * 计算实时遮光率驱动的室内暗度与窗缝漏光系数（纯函数）
+ */
+function computeShadingAtmosphere({
+  shadingRatio = 0.85,
+  opening = 36,
+  fabric = true,
+  sheer = true,
+  isRoller = false,
+  layout = 0,
+  lightingId = 'daylight'
+} = {}) {
+  const safeShading = clamp(Number.isFinite(Number(shadingRatio)) ? Number(shadingRatio) : 0.85, 0.15, 0.98)
+  const safeOpening = clamp(Number.isFinite(Number(opening)) ? Number(opening) : 36, 0, 80)
+  let coverRatio = 0
+  if (!fabric) {
+    coverRatio = sheer ? 0.18 : 0
+  } else if (isRoller) {
+    coverRatio = clamp((100 - safeOpening) / 100, 0.14, 1)
+  } else if (layout === 3) {
+    coverRatio = 1
+  } else {
+    coverRatio = clamp((100 - safeOpening) / 100, 0.16, 1)
+  }
+  const effectiveShading = clamp(coverRatio * safeShading, 0, 0.98)
+  const lightMul = lightingId === 'afternoon' ? 0.62 : lightingId === 'night' ? 0.18 : 0.56
+  const roomDimAlpha = Number(clamp(effectiveShading * lightMul, 0, 0.58).toFixed(3))
+  const windowGlowScale = Number(clamp(1 - effectiveShading * 0.88, 0.08, 1).toFixed(3))
+  const edgeLeakAlpha = Number(clamp((1 - safeShading * 0.82) * coverRatio * (lightingId === 'night' ? 0.12 : 0.36), 0.02, 0.42).toFixed(3))
+  return {
+    coverRatio: Number(coverRatio.toFixed(3)),
+    effectiveShading: Number(effectiveShading.toFixed(3)),
+    roomDimAlpha,
+    windowGlowScale,
+    edgeLeakAlpha
+  }
+}
+
+module.exports = {
+  clamp,
+  easeOutCubic,
+  computeCustomWindowBounds,
+  computeCurtainStrips,
+  computeGestureOpening,
+  computeShadingAtmosphere
+}

@@ -25,9 +25,13 @@
     </view>
   </view>
 
+  <view class="usage-switch-bar" aria-label="务实居家与商务办公双场景切换">
+    <button wx:for="{{usageModes}}" wx:key="id" class="usage-pill {{usageMode === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="onUsageMode">{{item.label}}</button>
+  </view>
+
   <view wx:if="{{packages.length}}" class="package-section" aria-label="全屋搭配套餐推荐">
     <view class="section-head-row">
-      <view class="section-title">全屋搭配套餐</view>
+      <view class="section-title">{{usageMode === 'business' ? '商务工程推荐方案' : '全屋搭配套餐'}}</view>
       <text class="muted section-sub">点开看各房间款式</text>
     </view>
     <scroll-view class="package-scroll" scroll-x show-scrollbar="{{false}}">
