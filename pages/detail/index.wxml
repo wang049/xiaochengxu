@@ -17,13 +17,17 @@
       </view>
       <view wx:if="{{previewView === 'room'}}" class="room-stage">
         <image wx:if="{{roomCoverUrl && !roomCoverError}}" class="room-cover-image" src="{{roomCoverUrl}}" mode="aspectFill" binderror="onRoomCoverError" />
-        <view wx:else class="room-cover-empty muted">暂无实景主图，可切换到「交互试搭」或点击下方生成</view>
-        <view class="room-badge">{{roomCoverSource === 'ai' ? 'AI 实景预览' : roomCoverSource === 'room' ? '实景样板主图' : '门店实拍封面'}}</view>
-        <view class="room-ai-controls">
-          <view class="ai-tier-switch" aria-label="AI 实景模板切换">
-            <button wx:for="{{aiSceneTiers}}" wx:key="id" class="ai-tier-pill {{aiSceneTier === item.id ? 'active' : ''}}" data-tier="{{item.id}}" bindtap="chooseAiSceneTier">{{item.label}}</button>
-          </view>
-          <button class="room-ai-btn" size="mini" loading="{{aiGenerating}}" disabled="{{aiGenerating}}" bindtap="generateAiRoomCover">{{aiGenerating ? '生成中…' : 'AI 实景主图'}}</button>
+        <view wx:else class="room-cover-empty muted">暂无实景主图，可点击下方上传实拍主图或切换「交互试搭」</view>
+        <view class="room-badge">{{roomCoverSource === 'enhanced' ? '画册美化实景' : roomCoverSource === 'uploaded' ? '上传实景主图' : roomCoverSource === 'room' ? '实景样板主图' : '门店实拍封面'}}</view>
+        <view class="room-enhance-controls">
+          <button class="room-upload-btn" size="mini" bindtap="uploadRoomCover">更换实景图</button>
+          <button wx:if="{{roomCoverDirty}}" class="room-apply-btn" size="mini" loading="{{enhancingCover}}" disabled="{{enhancingCover}}" bindtap="applyEnhancedRoomCover">保存应用</button>
+        </view>
+      </view>
+      <view wx:if="{{previewView === 'room'}}" class="enhance-bar" aria-label="本地画册级图片美化">
+        <text class="capsule-tag">美化</text>
+        <view class="capsule-group">
+          <button wx:for="{{enhancePresets}}" wx:key="id" class="capsule-pill {{enhancePreset === item.id ? 'active' : ''}}" data-preset="{{item.id}}" disabled="{{enhancingCover}}" bindtap="selectEnhancePreset">{{item.label}}</button>
         </view>
       </view>
       <photo-tryon-canvas wx:if="{{previewView === 'tryon'}}" id="photo-tryon" room="{{scene.room}}" window-scene="{{scene.windowScene}}" lighting="{{scene.lighting}}"
@@ -84,7 +88,7 @@
         <button class="angle {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正面</button>
         <button class="angle {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右侧</button>
       </view>
-      <view class="pair-note muted">{{previewView === 'room' ? (aiStatusText || '实景主图展示 · 切到「交互试搭」可实时拖动开合与更换窗纱') : textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + (tintEnabled ? ' · 已开轻度叠色试染' : ' · 原布本色保留')) : (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + ' · 效果示意，颜色和透光以实物为准。')}}</view>
+      <view class="pair-note muted">{{previewView === 'room' ? (enhancingCover ? '正在本地优化实景主图质感…' : '实景主图本地一键美化 · 切到「交互试搭」可实时拉合与换色搭配') : textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + (scene.isOriginalTone ? ' · 原布本色保留' : (' · 保纹真换色：' + palette[scheme.tone].label))) : (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + ' · 效果示意，颜色和透光以实物为准。')}}</view>
     </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
     <block wx:if="{{tab === 'tryon'}}">
@@ -126,13 +130,12 @@
       </view>
       <view wx:if="{{scene.fabric}}" class="material-controls">
         <view class="material-title">外层 · 布帘</view>
-        <view wx:if="{{scene.photoActive}}" class="tint-row">
-          <text class="muted tint-hint">当前使用真实布料纹理</text>
-          <button class="option {{tintEnabled ? 'selected' : ''}}" bindtap="toggleTint">{{tintEnabled ? '已开叠色试染（点此还原原色）' : '原布本色 · 点此叠色试染'}}</button>
-        </view>
-        <view class="control-label">颜色 · {{palette[scheme.tone].label}}</view>
+        <view class="control-label">颜色 · {{palette[scheme.tone].label}}{{scene.photoActive && !scene.isOriginalTone ? '（保纹真染色）' : ''}}</view>
         <view class="options">
-          <button wx:for="{{palette}}" wx:key="label" class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"><text wx:if="{{index === scheme.tone}}" class="swatch-check">✓</text></button>
+          <block wx:for="{{palette}}" wx:key="label">
+            <button wx:if="{{item.isOriginal}}" class="option original-tone-btn {{index === scheme.tone ? 'selected' : ''}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}">{{item.label}}</button>
+            <button wx:else class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"><text wx:if="{{index === scheme.tone}}" class="swatch-check">✓</text></button>
+          </block>
           <button class="option" bindtap="nextTone">一键换色 ↻</button>
         </view>
         <view class="control-label">花样</view>
@@ -234,9 +237,13 @@
             <text class="est-line-amt">¥{{item.amount}}</text>
           </view>
         </view>
-        <view class="muted est-note">估算价仅供参考，实际按上门实测尺寸与选定配件核价。</view>
+        <view class="muted est-note">估算价仅供参考，点击下方客服咨询可一键发送当前选款与预算清单。</view>
       </view>
-      <button class="appoint-cta" bindtap="openAppointModal">预约免费上门量尺</button>
+      <button class="service-cta" bindtap="openServiceModal">客服咨询服务</button>
+    </view>
+    <view class="panel bottom-service-bar">
+      <button class="secondary" bindtap="copyConsultList">复制选款清单</button>
+      <button class="secondary primary" bindtap="openServiceModal">客服咨询服务</button>
     </view>
     </block>
     <block wx:else>
@@ -261,8 +268,8 @@
       </view>
       <view class="tools">
         <button class="secondary {{wishlisted ? 'primary' : ''}}" bindtap="toggleWishlist">{{wishlisted ? '♥ 已收藏' : '♡ 加入心愿单'}}</button>
-        <button class="secondary primary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">生成选款海报</button>
-        <button class="secondary" open-type="share">转发家人</button>
+        <button class="secondary primary" bindtap="openServiceModal">客服咨询服务</button>
+        <button class="secondary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">选款海报</button>
       </view>
     </view>
     <view class="panel" wx:if="{{product.casePhotos && product.casePhotos.length}}">
@@ -288,6 +295,7 @@
     </scroll-view>
 
     <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;" />
+    <canvas type="2d" id="room-enhance-canvas" class="poster-offscreen-canvas" style="width:960px;height:720px;" />
 
     <view wx:if="{{posterVisible}}" class="poster-modal-mask" catchtap="closePosterModal">
       <view class="poster-modal-card" catchtap="noop">
@@ -296,39 +304,33 @@
           <button class="poster-close-btn" bindtap="closePosterModal">关闭</button>
         </view>
         <image wx:if="{{posterImagePath}}" class="poster-preview-img" src="{{posterImagePath}}" mode="aspectFit" bindtap="previewPosterFull" />
-        <view class="muted poster-tip">已附带当前搭配参数与门店名片，可直接保存发给家人或预约量尺。</view>
+        <view class="muted poster-tip">已附带当前搭配参数与门店名片，可直接保存发给家人或发给在线客服咨询。</view>
         <view class="poster-modal-actions">
           <button class="secondary" bindtap="previewPosterFull">大图查看</button>
           <button class="secondary primary" loading="{{posterSaving}}" disabled="{{posterSaving}}" bindtap="savePosterToAlbum">保存到相册</button>
         </view>
       </view>
     </view>
-    <view wx:if="{{showAppointModal}}" class="poster-modal-mask" catchtap="closeAppointModal">
-      <view class="poster-modal-card appoint-modal-card" catchtap="noop">
+    <view wx:if="{{showServiceModal}}" class="poster-modal-mask" catchtap="closeServiceModal">
+      <view class="poster-modal-card service-modal-card" catchtap="noop">
         <view class="poster-modal-head">
-          <text class="poster-modal-title">预约免费上门量尺</text>
-          <button class="poster-close-btn" bindtap="closeAppointModal">关闭</button>
+          <text class="poster-modal-title">客服咨询服务</text>
+          <button class="poster-close-btn" bindtap="closeServiceModal">关闭</button>
         </view>
-        <view class="muted appoint-sub">意向款式：{{product.name}} · 参考预算 {{budget.rangeLabel}}</view>
-        <view class="appoint-field">
-          <text class="appoint-label">您的称呼 *</text>
-          <input class="appoint-input" value="{{appointForm.customerName}}" maxlength="20" placeholder="例如：林女士 / 陈先生" data-field="customerName" bindinput="onAppointInput" />
+        <view class="service-shop-meta">
+          <view class="service-shop-name">{{shopProfile.shopName}}</view>
+          <view class="muted service-hours">客服在线：{{shopProfile.businessHours}} · 微信：{{shopProfile.wechat}}</view>
+          <view class="muted service-hours">门店地址：{{shopProfile.address}}</view>
         </view>
-        <view class="appoint-field">
-          <text class="appoint-label">联系电话 / 微信号 *</text>
-          <input class="appoint-input" value="{{appointForm.contact}}" maxlength="32" placeholder="方便店主联系安排量尺时间" data-field="contact" bindinput="onAppointInput" />
+        <view class="service-summary-box">
+          <view class="service-summary-title">当前选款与预算清单</view>
+          <text class="service-summary-text">{{consultSummary}}</text>
         </view>
-        <view class="appoint-field">
-          <text class="appoint-label">小区名称（选填）</text>
-          <input class="appoint-input" value="{{appointForm.community}}" maxlength="48" placeholder="例如：阳光花园二期" data-field="community" bindinput="onAppointInput" />
-        </view>
-        <view class="appoint-field">
-          <text class="appoint-label">大致窗户数量（选填）</text>
-          <input class="appoint-input" value="{{appointForm.windowCount}}" maxlength="16" placeholder="例如：3室2厅共4扇窗" data-field="windowCount" bindinput="onAppointInput" />
-        </view>
+        <button class="service-contact-btn" open-type="contact" show-message-card="true" send-message-title="{{contactCard.title}}" send-message-path="{{contactCard.path}}" send-message-img="{{contactCard.img}}" session-from="{{contactCard.sessionFrom}}">微信在线客服（带当前商品卡片）</button>
+        <button class="service-copy-btn" bindtap="copyConsultList">一键复制搭配与预算清单</button>
         <view class="poster-modal-actions">
-          <button class="secondary" bindtap="closeAppointModal">取消</button>
-          <button class="secondary primary" loading="{{appointSubmitting}}" disabled="{{appointSubmitting}}" bindtap="submitAppointment">提交预约</button>
+          <button class="secondary" bindtap="callShop">一键拨号</button>
+          <button class="secondary" bindtap="copyWechat">复制客服微信</button>
         </view>
       </view>
     </view>

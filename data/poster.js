@@ -283,7 +283,7 @@ async function drawSelectionPoster(canvas, ctx, model, options = {}) {
   fillRoundRect(ctx, 36, footerY, width - 72, footerH, 24, '#3c2e26')
   ctx.fillStyle = '#fffdf8'
   ctx.font = 'bold 26px sans-serif'
-  drawClippedText(ctx, `${model.shop.shopName} · 预约量尺与实样咨询`, 64, footerY + 44, width - 128)
+  drawClippedText(ctx, `${model.shop.shopName} · 在线客服与实样咨询`, 64, footerY + 44, width - 128)
   ctx.fillStyle = '#e7d9cc'
   ctx.font = '22px sans-serif'
   drawClippedText(ctx, `电话：${model.shop.phone}    微信：${model.shop.wechat}`, 64, footerY + 84, width - 128)

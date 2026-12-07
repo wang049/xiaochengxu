@@ -1,5 +1,5 @@
 const { getProduct, describeProduct, withLocal } = require('../../data/catalog.js')
-const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
+const { readProducts, getScheme, saveScheme, removeProduct, persistMedia, getRoomCoverOverride, saveRoomCoverOverride } = require('../../data/local.js')
 const {
   rooms, WINDOW_SCENE_GROUPS, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect,
   lightingModes, defaultWindowSceneForRoom, defaultWindowSceneForProduct,
@@ -9,14 +9,14 @@ const {
 } = require('../../data/curtains.js')
 const { angles, photoSource } = require('../../data/photo-preview.js')
 const { normalizeCropRect } = require('../../data/fabric-crop.js')
-const { AI_SCENE_TIER_LIST, generateRoomPreview } = require('../../data/ai-room-preview.js')
-const { getShopProfile, isOwnerMode } = require('../../data/store.js')
-const { deleteProductFromCloud, saveAppointmentToCloud } = require('../../data/cloud.js')
+const { ENHANCE_PRESETS, getEnhancePreset, exportEnhancedImage } = require('../../data/image-enhance.js')
+const { getShopProfile, isOwnerMode, buildServiceConsultText, buildContactCardProps } = require('../../data/store.js')
+const { deleteProductFromCloud } = require('../../data/cloud.js')
 const { buildPosterModel, drawSelectionPoster, buildShareAppMessage } = require('../../data/poster.js')
 const { isWishlisted, toggleWishlist, readWishlistIds } = require('../../data/wishlist.js')
 const {
   WIDTH_PRESETS, HEIGHT_PRESETS, WINDOW_COUNT_PRESETS, ESTIMATE_MODES,
-  PLEAT_OPTIONS, HARDWARE_OPTIONS, estimateCurtainBudget, saveAppointment
+  PLEAT_OPTIONS, HARDWARE_OPTIONS, estimateCurtainBudget
 } = require('../../data/estimator.js')
 
 const CUSTOM_WINDOW_INDEX = windowScenes.findIndex(item => item.isCustomPhoto)
@@ -66,10 +66,11 @@ function isAlbumPermissionDenied(err) {
 Page({
   data: {
     product: null, mediaError: false, tab: 'tryon', previewView: 'tryon',
-    roomCoverUrl: '', roomCoverSource: 'room', roomCoverError: false,
-    aiGenerating: false, aiStatusText: '', tintEnabled: false,
-    aiSceneTiers: AI_SCENE_TIER_LIST,
-    aiSceneTier: 'practical',
+    roomCoverUrl: '', roomCoverRawUrl: '', roomCoverSource: 'room', roomCoverError: false,
+    enhancePresets: ENHANCE_PRESETS,
+    enhancePreset: 'original',
+    enhancingCover: false,
+    roomCoverDirty: false,
     ownerMode: false,
     shopProfile: getShopProfile(),
     posterGenerating: false,
@@ -108,9 +109,9 @@ Page({
     estIncludeSheer: true,
     estHardwareId: 'track',
     budget: estimateCurtainBudget({ width: 3.0, pleatRatio: 2.0, includeSheer: true, hardwareId: 'track' }),
-    showAppointModal: false,
-    appointSubmitting: false,
-    appointForm: { customerName: '', contact: '', community: '', windowCount: '' },
+    showServiceModal: false,
+    contactCard: buildContactCardProps(),
+    consultSummary: '',
     scheme: normalizeScheme(), scene: pairSceneFor()
   },
   onLoad(options) {
@@ -138,39 +139,134 @@ Page({
   onRoomCoverError() {
     this.setData({ roomCoverError: true })
   },
-  toggleTint() {
-    this.setData({ tintEnabled: !this.data.tintEnabled })
-    this.apply(this.data.scheme)
-  },
-  chooseAiSceneTier(e) {
-    const tier = e.currentTarget.dataset.tier
-    if (tier !== 'practical' && tier !== 'business') return
-    this.setData({ aiSceneTier: tier, aiStatusText: '' })
-  },
-  async generateAiRoomCover() {
-    const product = this.data.product
-    if (!product || this.data.aiGenerating) return
-    this.setData({ aiGenerating: true, aiStatusText: '正在请求 AI 实景主图…' })
-    try {
-      const win = windowScenes[this.data.scheme.windowScene]
-      const result = await generateRoomPreview({
-        product,
-        fabricImage: photoSource(product),
-        fabricCrop: product.fabricCrop,
-        room: (win && win.label) || rooms[this.data.scheme.room].label,
-        sceneTier: this.data.aiSceneTier,
-        opening: this.data.scheme.opening,
-        fallbackCover: resolveRoomCover(product)
+  _queryEnhanceCanvas() {
+    return new Promise((resolve, reject) => {
+      if (typeof wx === 'undefined' || !wx || typeof wx.createSelectorQuery !== 'function') {
+        reject(new Error('SelectorQuery unavailable'))
+        return
+      }
+      const query = wx.createSelectorQuery().in(this)
+      query.select('#room-enhance-canvas').fields({ node: true, size: true }).exec(res => {
+        const node = res && res[0] && res[0].node
+        if (!node) {
+          reject(new Error('Enhance canvas node not found'))
+          return
+        }
+        resolve(node)
       })
+    })
+  },
+  async selectEnhancePreset(e) {
+    const presetId = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.preset) || 'original')
+    const preset = getEnhancePreset(presetId)
+    const rawUrl = this.data.roomCoverRawUrl || resolveRoomCover(this.data.product)
+    if (!rawUrl) {
+      toast('请先上传或选择实景主图')
+      return
+    }
+    if (preset.id === 'original') {
       this.setData({
-        roomCoverUrl: result.imageUrl || resolveRoomCover(product),
-        roomCoverSource: result.source === 'ai' ? 'ai' : (product.roomCover ? 'room' : 'local'),
+        enhancePreset: 'original',
+        roomCoverUrl: rawUrl,
         roomCoverError: false,
-        aiStatusText: result.message || ''
+        roomCoverDirty: this.data.roomCoverSource === 'uploaded'
       })
-      if (result.message) toast(result.message)
+      return
+    }
+    if (this.data.enhancingCover) return
+    this.setData({ enhancingCover: true, enhancePreset: preset.id })
+    try {
+      const canvas = await this._queryEnhanceCanvas()
+      const ctx = canvas.getContext('2d')
+      const res = await exportEnhancedImage({
+        canvas,
+        ctx,
+        imagePath: rawUrl,
+        presetId: preset.id,
+        maxSize: 960,
+        quality: 0.92
+      })
+      if (res && res.tempFilePath) {
+        this.setData({
+          roomCoverUrl: res.tempFilePath,
+          roomCoverError: false,
+          roomCoverDirty: true
+        })
+      }
+    } catch (_) {
+      toast(`已选「${preset.label}」效果（真机预览实时生效）`)
     } finally {
-      this.setData({ aiGenerating: false })
+      this.setData({ enhancingCover: false })
+    }
+  },
+  uploadRoomCover() {
+    const onPicked = tempFilePath => {
+      if (!tempFilePath) { toast('未选取实景主图'); return }
+      this.setData({
+        previewView: 'room',
+        roomCoverRawUrl: tempFilePath,
+        roomCoverUrl: tempFilePath,
+        roomCoverSource: 'uploaded',
+        roomCoverError: false,
+        enhancePreset: 'original',
+        roomCoverDirty: true
+      })
+      toast('已替换实景主图，可一键美化并保存应用')
+    }
+    if (wx.chooseMedia) {
+      wx.chooseMedia({
+        count: 1,
+        mediaType: ['image'],
+        sourceType: ['album', 'camera'],
+        sizeType: ['compressed'],
+        success: res => {
+          const file = res && res.tempFiles && res.tempFiles[0]
+          onPicked(file && file.tempFilePath)
+        },
+        fail: err => {
+          if (!/cancel/i.test((err && err.errMsg) || '')) toast('无法选择照片，请检查相册/相机权限')
+        }
+      })
+      return
+    }
+    if (wx.chooseImage) {
+      wx.chooseImage({
+        count: 1,
+        sourceType: ['album', 'camera'],
+        sizeType: ['compressed'],
+        success: res => {
+          const path = res && res.tempFilePaths && res.tempFilePaths[0]
+          onPicked(path)
+        },
+        fail: err => {
+          if (!/cancel/i.test((err && err.errMsg) || '')) toast('无法选择照片，请检查相册/相机权限')
+        }
+      })
+      return
+    }
+    toast('当前环境暂不支持选择本地照片')
+  },
+  async applyEnhancedRoomCover() {
+    const product = this.data.product
+    const currentUrl = this.data.roomCoverUrl
+    if (!product || !product.id || !currentUrl) return
+    let finalPath = currentUrl
+    try {
+      if (!currentUrl.startsWith('/assets/') && !currentUrl.startsWith('cloud://') && typeof wx !== 'undefined' && wx.getFileSystemManager && wx.env && wx.env.USER_DATA_PATH) {
+        if (!currentUrl.startsWith(wx.env.USER_DATA_PATH)) {
+          finalPath = await persistMedia(currentUrl)
+        }
+      }
+      saveRoomCoverOverride(product.id, finalPath, this.data.enhancePreset)
+      this.setData({
+        roomCoverUrl: finalPath,
+        roomCoverRawUrl: this.data.enhancePreset === 'original' ? finalPath : this.data.roomCoverRawUrl,
+        roomCoverSource: this.data.enhancePreset !== 'original' ? 'enhanced' : 'uploaded',
+        roomCoverDirty: false
+      })
+      toast('已保存应用为商品实景主图')
+    } catch (_) {
+      toast('保存实景主图失败，请稍后重试')
     }
   },
   onMediaError(e) {
@@ -309,26 +405,31 @@ Page({
     let forceFallback = false
     try { forceFallback = wx.getStorageSync('curtain-tryon-force-fallback') === true } catch (_) {}
     if (!old || !product || old.mediaPath !== product.mediaPath) this.setData({ mediaError: false })
-    const roomCoverUrl = resolveRoomCover(product)
+    const savedCover = product ? getRoomCoverOverride(product.id) : null
+    const baseCoverUrl = resolveRoomCover(product)
+    const roomCoverUrl = (savedCover && savedCover.path) || baseCoverUrl
     const wishIds = readWishlistIds()
     const described = product ? describeProduct(product) : null
     const isBusinessProduct = !!(described && (described.usageMode === 'business' || (described.usageMode === 'both' && /卷帘|百叶/.test(described.category || ''))))
+    const shopProfile = getShopProfile()
     const nextPatch = {
       forceFallback,
       ownerMode: isOwnerMode(),
-      shopProfile: getShopProfile(),
+      shopProfile,
       product: described,
       sheerProducts: listSheerProducts(allProducts),
       wishlisted: !!(product && isWishlisted(product.id, wishIds)),
-      wishlistCount: wishIds.length
+      wishlistCount: wishIds.length,
+      contactCard: buildContactCardProps({ product: described, shopProfile, roomCoverUrl })
     }
     if (!old || !product || old.id !== product.id) {
       nextPatch.roomCoverUrl = roomCoverUrl
-      nextPatch.roomCoverSource = product && product.roomCover ? 'room' : 'local'
+      nextPatch.roomCoverRawUrl = roomCoverUrl
+      nextPatch.roomCoverSource = savedCover ? (savedCover.presetId && savedCover.presetId !== 'original' ? 'enhanced' : 'uploaded') : (product && product.roomCover ? 'room' : 'local')
+      nextPatch.enhancePreset = (savedCover && savedCover.presetId) || 'original'
+      nextPatch.roomCoverDirty = false
       nextPatch.roomCoverError = false
-      nextPatch.aiStatusText = ''
-      nextPatch.aiSceneTier = isBusinessProduct ? 'business' : 'practical'
-      nextPatch.previewView = product && product.roomCover ? 'room' : 'tryon'
+      nextPatch.previewView = roomCoverUrl ? 'room' : 'tryon'
       const defaultIncludeSheer = !(described && described.category === '纱帘')
       const defaultEstMode = isBusinessProduct ? 'business' : 'practical'
       nextPatch.estIncludeSheer = defaultIncludeSheer
@@ -345,6 +446,7 @@ Page({
       })
     } else if (roomCoverUrl && !this.data.roomCoverUrl) {
       nextPatch.roomCoverUrl = roomCoverUrl
+      nextPatch.roomCoverRawUrl = roomCoverUrl
     }
     this.setData(nextPatch)
     if (!product) return
@@ -361,11 +463,12 @@ Page({
   },
   initial(product) {
     const winIdx = defaultWindowSceneForProduct(product)
+    const hasPhoto = !!photoSource(product)
     const base = {
       room: product.roomIndex,
       windowScene: winIdx,
       lighting: 0,
-      tone: product.tone,
+      tone: hasPhoto ? 0 : (Number.isInteger(product.tone) ? product.tone : 1),
       layout: product.layout
     }
     if (/卷帘|百叶/.test(String(product.category || ''))) {
@@ -388,7 +491,8 @@ Page({
     const winObj = windowScenes[scheme.windowScene] || windowScenes[0]
     const winGroup = winObj && winObj.sceneGroup === 'business' ? 'business' : 'practical'
     const photoActive = !!(fabricTexture && scene.fabric)
-    const tintStrength = photoActive && this.data.tintEnabled ? 0.22 : 0
+    // 核心修复：点击任意色板颜色或推荐搭配（tone > 0）立即自动开启保纹真换色；选「原布本色」(tone === 0) 一键还原
+    const tintStrength = photoActive && !scene.isOriginalTone ? 1 : 0
     const key = schemeKey(scheme)
     const activePreset = combinations.findIndex(preset => Object.keys(preset).every(field => field === 'label' || scheme[field] === preset[field]) && scheme.layerMode === 0)
     this.setData({
@@ -598,43 +702,71 @@ Page({
     if (!id) return
     this._recalcBudget({ estHardwareId: id })
   },
-  openAppointModal() {
-    this.setData({ showAppointModal: true })
+  _buildConsultSummary() {
+    return buildServiceConsultText({
+      product: this.data.product,
+      scheme: this.data.scheme,
+      scene: this.data.scene,
+      budget: this.data.budget,
+      shopProfile: this.data.shopProfile || getShopProfile(),
+      palette,
+      windowScenes,
+      lightingModes,
+      mountStyles,
+      spliceModes,
+      spliceColors,
+      sheerTones
+    })
   },
-  closeAppointModal() {
-    this.setData({ showAppointModal: false })
+  openServiceModal() {
+    const shopProfile = getShopProfile()
+    this.setData({
+      shopProfile,
+      contactCard: buildContactCardProps({
+        product: this.data.product,
+        shopProfile,
+        roomCoverUrl: this.data.roomCoverUrl
+      }),
+      consultSummary: this._buildConsultSummary(),
+      showServiceModal: true
+    })
   },
-  onAppointInput(e) {
-    const field = e.currentTarget.dataset.field
-    if (!['customerName', 'contact', 'community', 'windowCount'].includes(field)) return
-    this.setData({ [`appointForm.${field}`]: e.detail.value })
+  closeServiceModal() {
+    this.setData({ showServiceModal: false })
   },
-  async submitAppointment() {
-    if (this.data.appointSubmitting) return
-    const product = this.data.product || {}
-    const budget = this.data.budget || {}
-    const form = {
-      ...this.data.appointForm,
-      productId: product.id || '',
-      productName: product.name || '',
-      budgetRange: budget.rangeLabel || '',
-      estimateSummary: budget.summaryText || ''
-    }
-    this.setData({ appointSubmitting: true })
-    try {
-      const saved = saveAppointment(form)
-      if (!saved.ok) {
-        toast(saved.message)
-        return
-      }
-      const cloudRes = await saveAppointmentToCloud(saved.item)
-      this.setData({
-        showAppointModal: false,
-        appointForm: { customerName: '', contact: '', community: '', windowCount: '' }
+  copyConsultList() {
+    const text = this._buildConsultSummary()
+    this.setData({ consultSummary: text })
+    if (wx.setClipboardData) {
+      wx.setClipboardData({
+        data: text,
+        success: () => toast('选款与预算清单已复制，可直接发给客服'),
+        fail: () => toast('复制失败，请稍后重试')
       })
-      toast(cloudRes && cloudRes.ok ? '预约成功，已同步至门店' : '预约成功，店主将尽快联系您')
-    } finally {
-      this.setData({ appointSubmitting: false })
+    } else {
+      toast('已生成选款与预算清单')
+    }
+  },
+  callShop() {
+    const phone = this.data.shopProfile && this.data.shopProfile.phone
+    if (!phone) { toast('暂未设置门店电话'); return }
+    if (wx.makePhoneCall) {
+      wx.makePhoneCall({ phoneNumber: phone, fail: () => {} })
+    } else {
+      toast(`门店电话：${phone}`)
+    }
+  },
+  copyWechat() {
+    const wechat = this.data.shopProfile && this.data.shopProfile.wechat
+    if (!wechat) { toast('暂未设置客服微信号'); return }
+    if (wx.setClipboardData) {
+      wx.setClipboardData({
+        data: wechat,
+        success: () => toast('客服微信号已复制，可去微信添加咨询'),
+        fail: () => toast('复制失败，请手动记录微信号')
+      })
+    } else {
+      toast(`客服微信：${wechat}`)
     }
   },
   previewCasePhoto(e) {

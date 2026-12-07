@@ -12,7 +12,7 @@ const DEFAULT_SHOP_PROFILE = Object.freeze({
   slogan: '严选垂感面料 · 实景先试搭再定制',
   address: '家居建材城 B区 2楼 208 室',
   businessHours: '09:30 - 19:30',
-  servicePromise: '免费上门量尺 · 48小时快装',
+  servicePromise: '专属软装顾问 · 实时搭配咨询',
   phone: '13800138000',
   wechat: 'nuanju_curtain'
 })
@@ -130,6 +130,89 @@ function updateOwnerPin(oldPin, newPin) {
   return { ok: true, message: '店主口令已更新' }
 }
 
+/**
+ * 构造「一键复制搭配与预算清单」的客服咨询文本
+ */
+function buildServiceConsultText({
+  product = null,
+  scheme = null,
+  scene = null,
+  budget = null,
+  shopProfile = null,
+  palette = [],
+  windowScenes = [],
+  lightingModes = [],
+  mountStyles = [],
+  spliceModes = [],
+  spliceColors = [],
+  sheerTones = []
+} = {}) {
+  const shop = normalizeShopProfile(shopProfile || getShopProfile())
+  const lines = [`【${shop.shopName} · 窗帘选款咨询清单】`]
+
+  if (product && product.name) {
+    const meta = [product.category, product.shadingRate, product.priceLabel].filter(Boolean).join(' · ')
+    lines.push(`意向款式：${product.name}${meta ? `（${meta}）` : ''}`)
+  } else {
+    lines.push('咨询意向：门店窗帘搭配与定制方案咨询')
+  }
+
+  if (scheme && typeof scheme === 'object') {
+    const toneObj = Array.isArray(palette) && palette[scheme.tone] ? palette[scheme.tone] : null
+    const winObj = Array.isArray(windowScenes) && windowScenes[scheme.windowScene] ? windowScenes[scheme.windowScene] : null
+    const lightObj = Array.isArray(lightingModes) && lightingModes[scheme.lighting] ? lightingModes[scheme.lighting] : null
+    const mountObj = Array.isArray(mountStyles) && mountStyles[scheme.mountStyle || 0] ? mountStyles[scheme.mountStyle || 0] : null
+    const spliceObj = Array.isArray(spliceModes) && spliceModes[scheme.spliceMode || 0] ? spliceModes[scheme.spliceMode || 0] : null
+    const spliceColObj = Array.isArray(spliceColors) && spliceColors[scheme.spliceColor !== undefined ? scheme.spliceColor : 1]
+      ? spliceColors[scheme.spliceColor !== undefined ? scheme.spliceColor : 1]
+      : null
+    const sheerToneObj = Array.isArray(sheerTones) && sheerTones[scheme.sheerTone] ? sheerTones[scheme.sheerTone] : null
+
+    const parts = []
+    if (toneObj) parts.push(`颜色：${toneObj.label}`)
+    if (mountObj) parts.push(`挂法：${mountObj.label}`)
+    if (spliceObj && (scheme.spliceMode || 0) > 0) {
+      parts.push(`拼色：${spliceObj.label}${spliceColObj ? `(${spliceColObj.label})` : ''}`)
+    }
+    if (scene && scene.sheerProductName) {
+      parts.push(`窗纱：${scene.sheerProductName}`)
+    } else if (sheerToneObj && (!scene || scene.sheer !== false)) {
+      parts.push(`窗纱：${sheerToneObj.label}柔纱`)
+    }
+    if (winObj) parts.push(`场景：${winObj.label}${lightObj ? `·${lightObj.label}` : ''}`)
+    if (parts.length) lines.push(`试搭参数：${parts.join(' / ')}`)
+  }
+
+  if (budget && typeof budget === 'object' && budget.rangeLabel) {
+    const dimText = budget.summaryText || (budget.width ? `窗宽约 ${budget.width}m` : '')
+    lines.push(`预算估算：${budget.rangeLabel}${dimText ? `（${dimText}）` : ''}`)
+  }
+
+  lines.push(`客服在线：${shop.businessHours} · 微信 ${shop.wechat}`)
+  return lines.join('\n')
+}
+
+/**
+ * 构造微信原生 <button open-type="contact"> 携带商品卡片参数
+ */
+function buildContactCardProps({ product = null, shopProfile = null, roomCoverUrl = '' } = {}) {
+  const shop = normalizeShopProfile(shopProfile || getShopProfile())
+  if (product && product.id) {
+    return {
+      title: `${product.name}${product.priceLabel ? ` · ${product.priceLabel}` : ''}`,
+      path: `/pages/detail/index?id=${encodeURIComponent(product.id)}`,
+      img: roomCoverUrl || product.roomCover || product.image || '',
+      sessionFrom: `curtain_product_${product.id}`
+    }
+  }
+  return {
+    title: `${shop.shopName} · 窗帘展厅咨询`,
+    path: '/pages/catalog/index',
+    img: '',
+    sessionFrom: 'curtain_catalog_home'
+  }
+}
+
 module.exports = {
   SHOP_PROFILE_KEY,
   OWNER_MODE_KEY,
@@ -150,5 +233,7 @@ module.exports = {
   setOwnerMode,
   unlockOwnerMode,
   lockOwnerMode,
-  updateOwnerPin
+  updateOwnerPin,
+  buildServiceConsultText,
+  buildContactCardProps
 }

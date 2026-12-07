@@ -68,8 +68,8 @@ function computeCurtainStrips({
   if (!widthPct || widthPct <= 0 || canvasW <= 0 || canvasH <= 0) return []
 
   const ridges = Math.max(2, Math.round(widthPct / 6))
-  const perRidge = highQuality ? 10 : 5
-  const maxStrips = highQuality ? 72 : 36
+  const perRidge = highQuality ? 12 : 6
+  const maxStrips = highQuality ? 96 : 44
   const count = Math.min(maxStrips, ridges * perRidge)
 
   // 对齐原 WXSS 水平范围，同时支持不同窗型与自家窗户矩形自适应

@@ -379,5 +379,6 @@ test('dual-scene system: catalog practical/business filter, 7 grouped window sce
   assert.equal(rollerDetail.data.windowSceneGroup, 'business')
   assert.equal(rollerDetail.data.scene.isRoller, true)
   assert.equal(rollerDetail.data.estMode, 'business')
-  assert.equal(rollerDetail.data.aiSceneTier, 'business')
+  assert.equal(rollerDetail.data.enhancePreset, 'original')
+  assert.equal(rollerDetail.data.aiSceneTier, undefined)
 })

@@ -123,10 +123,11 @@ test('TryonRenderer: disables 58% gray tint wash by default and strictly honors 
     assert.equal(sh, 72)
   }
 
-  // Optional tint mode works when explicitly enabled and is capped <= 0.28
+  // Explicit tintStrength now applies luminance-preserving composite dyeing (no flat 0.28/0.58 gray globalAlpha wash)
   alphaHistory.length = 0
-  renderer.render({ ...baseState, tintStrength: 0.9 })
-  assert.ok(alphaHistory.includes(0.28), 'explicit tintStrength should be capped at 0.28')
+  renderer.render({ ...baseState, tintStrength: 1 })
+  assert.ok(!alphaHistory.includes(0.58), 'must not use legacy 0.58 flat gray wash')
+  assert.ok(alphaHistory.every(a => a === 1), 'composite dyeing preserves globalAlpha=1 without gray wash')
 })
 
 test('ai-room-preview: builds contract, degrades cleanly without endpoint, and supports custom adapter', async () => {

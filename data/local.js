@@ -4,6 +4,7 @@ const { normalizeSellingTags, normalizeCasePhotos } = require('./catalog.js')
 
 const productKey = 'curtain-showroom-products-v1'
 const schemeKey = 'curtain-showroom-schemes-v1'
+const roomCoverKey = 'curtain-showroom-room-covers-v1'
 
 function normalizeLocalProduct(item) {
   if (!item || typeof item.id !== 'string') return null
@@ -90,6 +91,36 @@ function saveScheme(id, scheme) {
   wx.setStorageSync(schemeKey, { ...(wx.getStorageSync(schemeKey) || {}), [id]: normalizeScheme(scheme) })
 }
 
+function readRoomCoverOverrides() {
+  try {
+    const saved = wx.getStorageSync(roomCoverKey)
+    return saved && typeof saved === 'object' ? saved : {}
+  } catch (_) { return {} }
+}
+
+function getRoomCoverOverride(id) {
+  if (!id) return null
+  const map = readRoomCoverOverrides()
+  const item = map[id]
+  return item && typeof item.path === 'string' && item.path.trim() ? item : null
+}
+
+function saveRoomCoverOverride(id, filePath, presetId = 'original') {
+  if (!id || !filePath) return null
+  const map = readRoomCoverOverrides()
+  const prev = map[id]
+  const entry = {
+    path: String(filePath).trim(),
+    presetId: String(presetId || 'original'),
+    updatedAt: Date.now()
+  }
+  wx.setStorageSync(roomCoverKey, { ...map, [id]: entry })
+  if (prev && prev.path && prev.path !== entry.path && !prev.path.startsWith('/assets/')) {
+    discardMedia(prev.path)
+  }
+  return entry
+}
+
 module.exports = {
   readProducts,
   replaceProductsCache,
@@ -98,5 +129,8 @@ module.exports = {
   upsert,
   removeProduct,
   getScheme,
-  saveScheme
+  saveScheme,
+  readRoomCoverOverrides,
+  getRoomCoverOverride,
+  saveRoomCoverOverride
 }

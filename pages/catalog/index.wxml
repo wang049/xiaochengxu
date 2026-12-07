@@ -18,9 +18,9 @@
     <view class="shop-meta muted">地址：{{shopProfile.address}}</view>
     <view class="shop-meta muted">营业：{{shopProfile.businessHours}} · 微信：{{shopProfile.wechat}}</view>
     <view class="shop-actions">
-      <button class="shop-btn primary" bindtap="callShop">一键拨号</button>
+      <button class="shop-btn primary" bindtap="openServiceModal">客服咨询服务</button>
+      <button class="shop-btn" bindtap="callShop">一键拨号</button>
       <button class="shop-btn" bindtap="copyWechat">复制微信</button>
-      <button wx:if="{{ownerMode}}" class="shop-btn" bindtap="openAppointmentsModal">量尺预约({{appointmentCount}})</button>
       <navigator wx:if="{{ownerMode}}" class="shop-btn accent" url="/pages/editor/index">＋ 录入新款</navigator>
     </view>
   </view>
@@ -152,7 +152,7 @@
       <view class="form-row"><text class="form-label">服务承诺</text><input class="modal-input" value="{{shopDraft.servicePromise}}" data-field="servicePromise" bindinput="onShopField" maxlength="40" /></view>
       <view class="form-row"><text class="form-label">门店地址</text><input class="modal-input" value="{{shopDraft.address}}" data-field="address" bindinput="onShopField" maxlength="60" /></view>
       <view class="form-row"><text class="form-label">营业时间</text><input class="modal-input" value="{{shopDraft.businessHours}}" data-field="businessHours" bindinput="onShopField" maxlength="30" /></view>
-      <view class="form-row"><text class="form-label">预约电话</text><input class="modal-input" value="{{shopDraft.phone}}" data-field="phone" bindinput="onShopField" maxlength="24" /></view>
+      <view class="form-row"><text class="form-label">客服电话</text><input class="modal-input" value="{{shopDraft.phone}}" data-field="phone" bindinput="onShopField" maxlength="24" /></view>
       <view class="form-row"><text class="form-label">联系微信</text><input class="modal-input" value="{{shopDraft.wechat}}" data-field="wechat" bindinput="onShopField" maxlength="32" /></view>
       <view class="modal-actions">
         <button class="chip" bindtap="closeShopEditor">取消</button>
@@ -216,27 +216,22 @@
     </view>
   </view>
 
-  <view wx:if="{{showAppointmentsModal}}" class="modal-mask" catchtap="closeAppointmentsModal">
-    <view class="modal-card wide-modal" catchtap="noop">
+  <view wx:if="{{showServiceModal}}" class="modal-mask" catchtap="closeServiceModal">
+    <view class="modal-card service-modal" catchtap="noop">
       <view class="modal-head-row">
-        <view class="modal-title">免费量尺预约线索（{{appointments.length}}）</view>
-        <button class="mini-close" bindtap="closeAppointmentsModal">关闭</button>
+        <view class="modal-title">客服咨询服务</view>
+        <button class="mini-close" bindtap="closeServiceModal">关闭</button>
       </view>
-      <view wx:if="{{!appointments.length}}" class="muted modal-desc">暂无顾客预约记录。顾客在商品详情页使用预算估算器并提交预约后会展示在这里。</view>
-      <view wx:else class="apt-list">
-        <view wx:for="{{appointments}}" wx:key="id" class="apt-card {{item.status === 'contacted' ? 'done' : ''}}">
-          <view class="apt-head">
-            <text class="apt-name">{{item.customerName}} · {{item.contact}}</text>
-            <text class="apt-status {{item.status}}">{{item.status === 'contacted' ? '已联系' : '待联系'}}</text>
-          </view>
-          <view wx:if="{{item.productName}}" class="apt-meta">意向：{{item.productName}}<text wx:if="{{item.budgetRange}}"> · 预算 {{item.budgetRange}}</text></view>
-          <view wx:if="{{item.community || item.windowCount}}" class="apt-meta muted">{{item.community || '未填小区'}}<text wx:if="{{item.windowCount}}"> · {{item.windowCount}}</text></view>
-          <view class="apt-actions">
-            <button class="owner-mini-btn" data-contact="{{item.contact}}" bindtap="copyAppointmentContact">复制联系</button>
-            <button class="owner-mini-btn" data-id="{{item.id}}" data-status="{{item.status}}" bindtap="toggleAppointmentDone">{{item.status === 'contacted' ? '标待联系' : '标已联系'}}</button>
-            <button class="owner-mini-btn danger-mini" data-id="{{item.id}}" bindtap="removeAppointmentItem">删除</button>
-          </view>
-        </view>
+      <view class="service-meta-box">
+        <view class="service-shop-title">{{shopProfile.shopName}}</view>
+        <view class="muted service-meta-line">客服在线：{{shopProfile.businessHours}} · 微信：{{shopProfile.wechat}}</view>
+        <view class="muted service-meta-line">门店地址：{{shopProfile.address}}</view>
+      </view>
+      <button class="service-contact-btn" open-type="contact" show-message-card="true" send-message-title="{{contactCard.title}}" send-message-path="{{contactCard.path}}" session-from="{{contactCard.sessionFrom}}">微信在线客服</button>
+      <button class="service-copy-btn" bindtap="copyConsultInfo">一键复制门店咨询信息</button>
+      <view class="modal-actions">
+        <button class="chip" bindtap="callShop">一键拨号</button>
+        <button class="chip active" bindtap="copyWechat">复制客服微信</button>
       </view>
     </view>
   </view>

@@ -66,16 +66,16 @@ function normalizeSellingTags(raw) {
 }
 
 const products = [
-  ['linen', '鼠尾草绿棉麻帘', 3, 3, 2, 1, '/assets/samples/room-linen.jpg', '/assets/samples/fabric-linen.jpg',
+  ['linen', '鼠尾草绿棉麻帘', 3, 3, 3, 1, '/assets/samples/room-linen.jpg', '/assets/samples/fabric-linen.jpg',
     { shadingRate: '60% 半遮光', materialTag: '天然棉麻垂感', priceLabel: '¥78/米起', styleTags: ['原木风', '奶油风'] },
     ['/assets/samples/room-linen.jpg', '/assets/samples/room-sheer.jpg'], 'practical'],
-  ['blackout', '奶咖遮光帘', 0, 1, 1, 0, '/assets/samples/room-blackout.jpg', '/assets/samples/fabric-blackout.jpg',
+  ['blackout', '奶咖遮光帘', 0, 1, 2, 0, '/assets/samples/room-blackout.jpg', '/assets/samples/fabric-blackout.jpg',
     { shadingRate: '95% 全遮光', materialTag: '高精密雪尼尔', priceLabel: '¥68/米起', styleTags: ['奶油风', '现代轻奢'] },
     ['/assets/samples/room-blackout.jpg', '/assets/samples/room-linen.jpg'], 'practical'],
-  ['sheer', '燕麦白纱帘', 1, 0, 0, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg',
+  ['sheer', '燕麦白纱帘', 1, 0, 1, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg',
     { shadingRate: '透光窗纱', materialTag: '细腻柔纱', priceLabel: '¥38/米起', styleTags: ['奶油风', '法式复古'] },
     ['/assets/samples/room-sheer.jpg', '/assets/samples/room-blackout.jpg'], 'practical'],
-  ['roller', '雾霾蓝卷帘', 2, 2, 3, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
+  ['roller', '雾霾蓝卷帘', 2, 2, 4, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
     { shadingRate: '85% 高遮光', materialTag: '防水遮光涂层面料', priceLabel: '¥85/㎡起', styleTags: ['现代轻奢', '极简侘寂'] },
     ['/assets/samples/room-roller.jpg', '/assets/samples/room-linen.jpg'], 'both']
 ].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags, casePhotos, usageMode]) => ({

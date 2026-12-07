@@ -218,7 +218,7 @@ async function main() {
   assert.deepEqual(load('detail', { id: photo.id }).data.scheme, pair.data.scheme)
   pair.useCombination(event(null, { index: 1 }))
   assert.deepEqual(layerFlags(pair.data.scene), [true, true])
-  assert.equal(pair.data.scheme.tone, 3)
+  assert.equal(pair.data.scheme.tone, 4)
   assert.equal(pair.data.scheme.sheerTone, 2)
   assert.equal(pair.data.scene.sheerTexture, 'stripe')
   assert.equal(pair.data.scheme.opening, legacy.opening)
