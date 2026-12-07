@@ -1,14 +1,32 @@
 const { kinds, rooms, normalizeScheme } = require('./curtains.js')
 const { normalizeCropRect } = require('./fabric-crop.js')
+const { normalizeSellingTags } = require('./catalog.js')
+
 const productKey = 'curtain-showroom-products-v1'
 const schemeKey = 'curtain-showroom-schemes-v1'
+
+function normalizeLocalProduct(item) {
+  if (!item || typeof item.id !== 'string') return null
+  return {
+    ...item,
+    ...normalizeSellingTags(item)
+  }
+}
+
 function readProducts(strict = false) {
   try {
     const saved = wx.getStorageSync(productKey)
     if (!Array.isArray(saved)) return []
-    return saved.filter(item => item && typeof item.id === 'string')
+    return saved.map(normalizeLocalProduct).filter(Boolean)
   } catch (err) { if (strict) throw err; return [] }
 }
+
+function replaceProductsCache(items = []) {
+  const valid = (Array.isArray(items) ? items : []).map(normalizeLocalProduct).filter(Boolean)
+  wx.setStorageSync(productKey, valid)
+  return valid
+}
+
 function persistMedia(tempFilePath) {
   const ext = (tempFilePath.match(/\.[a-z0-9]{1,8}$/i) || ['.bin'])[0]
   const path = `${wx.env.USER_DATA_PATH}/curtain-${Date.now()}-${Math.random().toString(36).slice(2, 9)}${ext}`
@@ -16,21 +34,26 @@ function persistMedia(tempFilePath) {
     srcPath: tempFilePath, destPath: path, success: () => resolve(path), fail: reject
   }))
 }
+
 function discardMedia(filePath) {
-  if (!filePath) return
+  if (!filePath || typeof filePath !== 'string' || filePath.startsWith('cloud://')) return
   try { wx.getFileSystemManager().unlink({ filePath, fail: () => {} }) } catch (_) {}
 }
+
 function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '', fabricCrop = null) {
   const items = readProducts(true)
   const cropRect = fabricCrop ? normalizeCropRect(fabricCrop) : (form && form.fabricCrop ? normalizeCropRect(form.fabricCrop) : null)
+  const sellingTags = normalizeSellingTags(form)
   const product = {
     id: existing ? existing.id : `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
     name: form.name.trim(), category: kinds[form.kind], room: rooms[form.room].label,
-    kind: form.kind, roomIndex: form.room, position: form.position, summary: '本机新增 · ' + rooms[form.room].label,
+    kind: form.kind, roomIndex: form.room, position: form.position, summary: '门店上新 · ' + rooms[form.room].label,
     description: String(form.description || '').trim(),
+    ...sellingTags,
     color: '#e2d6ca', mediaType: form.mediaType, mediaPath,
     image: form.mediaType === 'image' ? mediaPath : '', fabricTexture, posterPath,
-    fabricCrop: cropRect
+    fabricCrop: cropRect,
+    cloudSynced: !!(form && form.cloudSynced)
   }
   const others = items.filter(p => p.id !== product.id)
   const ordered = existing && existing.position === product.position
@@ -39,6 +62,7 @@ function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '', 
   wx.setStorageSync(productKey, ordered)
   return product
 }
+
 function removeProduct(product) {
   wx.setStorageSync(productKey, readProducts(true).filter(p => p.id !== product.id))
   for (const path of new Set([product.mediaPath, product.fabricTexture, product.posterPath])) discardMedia(path)
@@ -50,13 +74,25 @@ function removeProduct(product) {
     }
   } catch (_) { /* Product deletion succeeded; scheme cleanup is best effort. */ }
 }
+
 function getScheme(id) {
   try {
     const saved = (wx.getStorageSync(schemeKey) || {})[id]
     return saved && typeof saved === 'object' ? normalizeScheme(saved) : null
   } catch (_) { return null }
 }
+
 function saveScheme(id, scheme) {
   wx.setStorageSync(schemeKey, { ...(wx.getStorageSync(schemeKey) || {}), [id]: normalizeScheme(scheme) })
 }
-module.exports = { readProducts, persistMedia, discardMedia, upsert, removeProduct, getScheme, saveScheme }
+
+module.exports = {
+  readProducts,
+  replaceProductsCache,
+  persistMedia,
+  discardMedia,
+  upsert,
+  removeProduct,
+  getScheme,
+  saveScheme
+}

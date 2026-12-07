@@ -1,19 +1,54 @@
 <import src="../../templates/scene.wxml" />
 <view class="wrap">
+  <view class="shop-card">
+    <view class="shop-head">
+      <view class="shop-title-area" bindlongpress="openOwnerEntry">
+        <view class="shop-name">{{shopProfile.shopName}}</view>
+        <view class="shop-promise">{{shopProfile.servicePromise}}</view>
+      </view>
+      <view class="shop-mode-entry">
+        <button wx:if="{{!ownerMode}}" class="owner-entry-btn" bindtap="openOwnerEntry">店主管理</button>
+        <view wx:else class="owner-badge-row">
+          <text class="owner-badge">老板模式</text>
+          <button class="owner-mini-btn" bindtap="openShopEditor">编辑名片</button>
+          <button class="owner-mini-btn ghost" bindtap="exitOwnerMode">退出</button>
+        </view>
+      </view>
+    </view>
+    <view class="shop-meta muted">地址：{{shopProfile.address}}</view>
+    <view class="shop-meta muted">营业：{{shopProfile.businessHours}} · 微信：{{shopProfile.wechat}}</view>
+    <view class="shop-actions">
+      <button class="shop-btn primary" bindtap="callShop">一键拨号</button>
+      <button class="shop-btn" bindtap="copyWechat">复制微信</button>
+      <navigator wx:if="{{ownerMode}}" class="shop-btn accent" url="/pages/editor/index">＋ 录入新款</navigator>
+    </view>
+  </view>
+
   <view class="catalog-header">
     <view class="title">窗帘展厅</view>
-    <navigator class="record-link" url="/pages/editor/index">＋ 录入</navigator>
+    <text class="sync-pill {{cloudMode === 'cloud' ? 'cloud' : ''}}">{{cloudMode === 'cloud' ? '云端同步已开启' : '本机展厅模式'}}</text>
   </view>
   <view class="category-grid" aria-label="按产品分类">
     <button wx:for="{{categories}}" wx:key="*this" class="chip {{category === item ? 'active' : ''}}" data-category="{{item}}" bindtap="onCategory">{{item}}</button>
   </view>
   <view class="search-tools">
-    <input class="search" type="text" value="{{query}}" aria-label="搜索产品" placeholder="搜索名称、编号、分类或房间" bindinput="onSearch" />
+    <input class="search" type="text" value="{{query}}" aria-label="搜索产品" placeholder="搜索款式、遮光率、材质、风格或房间" bindinput="onSearch" />
     <button wx:if="{{query}}" class="chip" bindtap="clearSearch" aria-label="清空搜索">清空</button>
-    <button class="chip {{showRooms || room !== roomFilters[0] ? 'active' : ''}}" bindtap="toggleRooms">{{room === roomFilters[0] ? '房间筛选' : '房间：' + room}}</button>
+    <button class="chip {{showRooms || room !== roomFilters[0] || shading !== shadingFilters[0] || style !== styleFilters[0] ? 'active' : ''}}" bindtap="toggleRooms">{{(room !== roomFilters[0] || shading !== shadingFilters[0] || style !== styleFilters[0]) ? '已筛选' : '多维筛选'}}</button>
   </view>
-  <view class="filters room-filters" wx:if="{{showRooms}}">
-    <button wx:for="{{roomFilters}}" wx:key="*this" class="chip {{room === item ? 'active' : ''}}" data-room="{{item}}" bindtap="onRoom">{{item}}</button>
+  <view class="filters-box" wx:if="{{showRooms}}">
+    <view class="filter-label muted">按空间</view>
+    <view class="room-filters">
+      <button wx:for="{{roomFilters}}" wx:key="*this" class="chip small {{room === item ? 'active' : ''}}" data-room="{{item}}" bindtap="onRoom">{{item}}</button>
+    </view>
+    <view class="filter-label muted">按遮光率</view>
+    <view class="room-filters">
+      <button wx:for="{{shadingFilters}}" wx:key="*this" class="chip small {{shading === item ? 'active' : ''}}" data-shading="{{item}}" bindtap="onShading">{{item}}</button>
+    </view>
+    <view class="filter-label muted">按装修风格</view>
+    <view class="room-filters">
+      <button wx:for="{{styleFilters}}" wx:key="*this" class="chip small {{style === item ? 'active' : ''}}" data-style="{{item}}" bindtap="onStyle">{{item}}</button>
+    </view>
   </view>
   <view class="catalog-bar">
     <view><text class="section-title">{{category === '全部' ? '全部产品' : category}}</text><text class="muted count">{{totalCount}} 件</text></view>
@@ -24,15 +59,23 @@
       <view class="poster" style="background-color:{{item.color}}">
         <image wx:if="{{item.cover}}" class="product-image" mode="aspectFill" lazy-load="{{true}}" src="{{item.cover}}" data-id="{{item.id}}" data-src="{{item.cover}}" binderror="onCoverError" />
         <block wx:else><template is="curtainScene" data="{{...item.scene, compact: true}}" /></block>
+        <text wx:if="{{item.shadingRate}}" class="shading-badge">{{item.shadingRate}}</text>
         <text wx:if="{{item.mediaType === 'video'}}" class="video-cover">▶ 实拍视频</text>
         <text wx:elif="{{item.hasRoomCover}}" class="scene-badge">实景主图 · 可试搭</text>
         <text wx:elif="{{item.isLocal && item.hasTryon}}" class="scene-badge">实拍 · 可试搭</text>
       </view>
       <view class="info">
-        <view class="eyebrow muted">{{item.category}} · {{item.room}}<text wx:if="{{item.isLocal}}" class="local-tag"> · 本机</text></view>
+        <view class="eyebrow muted">{{item.category}} · {{item.room}}<text wx:if="{{item.cloudSynced}}" class="local-tag"> · 云端</text><text wx:elif="{{item.isLocal}}" class="local-tag"> · 本机</text></view>
         <view class="name">{{item.name}}</view>
-        <view class="muted desc">{{item.isLocal ? (item.description || "本机实拍 · 支持纯布料试搭") : "实景主图 + 真实布纹试搭"}}</view>
-        <view class="cta">实景与试搭 ›</view>
+        <view wx:if="{{item.materialTag || item.styleTags.length}}" class="tag-list">
+          <text wx:if="{{item.materialTag}}" class="sell-tag">{{item.materialTag}}</text>
+          <text wx:for="{{item.styleTags}}" wx:for-item="st" wx:key="*this" class="sell-tag soft">{{st}}</text>
+        </view>
+        <view class="muted desc">{{item.isLocal ? (item.description || "门店实拍 · 支持纯布料试搭") : "实景主图 + 真实布纹试搭"}}</view>
+        <view class="card-foot">
+          <text class="price-text">{{item.priceLabel || '到店享定制价'}}</text>
+          <text class="cta">试搭 ›</text>
+        </view>
       </view>
     </navigator>
   </view>
@@ -44,7 +87,7 @@
       <navigator wx:for="{{group.products}}" wx:for-item="product" wx:key="id" class="index-row" url="/pages/detail/index?id={{product.id}}" hover-class="card-pressed">
         <view>
           <view class="name">{{product.name}}</view>
-          <view class="muted code">编号：{{product.id}}</view>
+          <view class="muted code">编号：{{product.id}}<text wx:if="{{product.shadingRate}}"> · {{product.shadingRate}}</text><text wx:if="{{product.priceLabel}}"> · {{product.priceLabel}}</text></view>
         </view>
         <text class="cta">详情 ›</text>
       </navigator>
@@ -57,5 +100,33 @@
   <view wx:if="{{mode === 'gallery' && totalCount > galleryItems.length}}" class="more">
     <button class="chip" bindtap="showMore">查看更多（已显示 {{galleryItems.length}} / {{totalCount}} 件）</button>
   </view>
-  <view class="footnote muted">内置商品仅作效果示例。本机录入不会同步到其他设备。</view>
+  <view class="footnote muted">{{cloudMode === 'cloud' ? '已连接微信云开发，老板上新与门店名片将自动同步给扫码顾客。' : '当前为本机展厅模式（按 CLOUD_SETUP.md 填入 cloudEnvId 即可开启全店云同步）。'}}</view>
+
+  <view wx:if="{{showPinModal}}" class="modal-mask" catchtap="closePinModal">
+    <view class="modal-card" catchtap="noop">
+      <view class="modal-title">进入老板管理模式</view>
+      <view class="muted modal-desc">输入店主口令以解锁上新、编辑、删除与修改门店名片（默认口令 8888）。</view>
+      <input class="modal-input" password="{{true}}" value="{{pinInput}}" maxlength="16" placeholder="请输入店主口令" bindinput="onPinInput" />
+      <view class="modal-actions">
+        <button class="chip" bindtap="closePinModal">取消</button>
+        <button class="chip active" bindtap="submitOwnerPin">确认解锁</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showShopEditor}}" class="modal-mask" catchtap="closeShopEditor">
+    <view class="modal-card shop-editor-card" catchtap="noop">
+      <view class="modal-title">编辑门店名片</view>
+      <view class="form-row"><text class="form-label">门店名称</text><input class="modal-input" value="{{shopDraft.shopName}}" data-field="shopName" bindinput="onShopField" maxlength="28" /></view>
+      <view class="form-row"><text class="form-label">服务承诺</text><input class="modal-input" value="{{shopDraft.servicePromise}}" data-field="servicePromise" bindinput="onShopField" maxlength="40" /></view>
+      <view class="form-row"><text class="form-label">门店地址</text><input class="modal-input" value="{{shopDraft.address}}" data-field="address" bindinput="onShopField" maxlength="60" /></view>
+      <view class="form-row"><text class="form-label">营业时间</text><input class="modal-input" value="{{shopDraft.businessHours}}" data-field="businessHours" bindinput="onShopField" maxlength="30" /></view>
+      <view class="form-row"><text class="form-label">预约电话</text><input class="modal-input" value="{{shopDraft.phone}}" data-field="phone" bindinput="onShopField" maxlength="24" /></view>
+      <view class="form-row"><text class="form-label">联系微信</text><input class="modal-input" value="{{shopDraft.wechat}}" data-field="wechat" bindinput="onShopField" maxlength="32" /></view>
+      <view class="modal-actions">
+        <button class="chip" bindtap="closeShopEditor">取消</button>
+        <button class="chip active" loading="{{savingShop}}" disabled="{{savingShop}}" bindtap="saveShopEditor">保存名片</button>
+      </view>
+    </view>
+  </view>
 </view>

@@ -14,6 +14,15 @@
 
 .texture-preview { display:block; width:144rpx; height:144rpx; border-radius:12rpx; margin-top:12rpx; }
 
+.selling-panel { margin-top:20rpx; padding:20rpx; border-radius:16rpx; background:#f7f1e9; }
+.selling-title { font-size:27rpx; font-weight:800; color:#4d3d33; }
+.sub-field { margin-top:16rpx; font-size:24rpx; font-weight:700; color:#594438; }
+.preset-row { display:flex; flex-wrap:wrap; gap:10rpx; margin-top:10rpx; }
+.preset-chip { margin:0; padding:0 18rpx; min-height:60rpx; line-height:60rpx; border-radius:30rpx; background:#fffcf8; color:#594438; font-size:23rpx; border:1rpx solid #dfd2c3; box-sizing:border-box; }
+.preset-chip::after { border:0; }
+.preset-chip.active { background:#594438; color:#fffdf8; border-color:#594438; font-weight:700; }
+.tag-input { margin-top:12rpx; background:#fffcf8; border-radius:12rpx; height:76rpx; padding:0 18rpx; font-size:25rpx; }
+
 .editor-wrap { padding-bottom:140rpx; padding-bottom:calc(140rpx + env(safe-area-inset-bottom)); }
 .editor-actions { position:fixed; z-index:2; left:0; bottom:0; right:0; padding:12rpx 24rpx; padding-bottom:calc(12rpx + constant(safe-area-inset-bottom)); padding-bottom:calc(12rpx + env(safe-area-inset-bottom)); background:#fffcf8; background:var(--bg-surface); }
 .editor-actions .primary { margin:0; min-height:88rpx; background:#594438; background:var(--brand-primary); }
