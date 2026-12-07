@@ -19,21 +19,38 @@
         <image wx:if="{{roomCoverUrl && !roomCoverError}}" class="room-cover-image" src="{{roomCoverUrl}}" mode="aspectFill" binderror="onRoomCoverError" />
         <view wx:else class="room-cover-empty muted">暂无实景主图，可切换到「交互试搭」或点击下方生成</view>
         <view class="room-badge">{{roomCoverSource === 'ai' ? 'AI 实景预览' : roomCoverSource === 'room' ? '实景样板主图' : '门店实拍封面'}}</view>
-        <button class="room-ai-btn" size="mini" loading="{{aiGenerating}}" disabled="{{aiGenerating}}" bindtap="generateAiRoomCover">{{aiGenerating ? '生成中…' : 'AI 实景主图'}}</button>
+        <view class="room-ai-controls">
+          <view class="ai-tier-switch" aria-label="AI 实景模板切换">
+            <button wx:for="{{aiSceneTiers}}" wx:key="id" class="ai-tier-pill {{aiSceneTier === item.id ? 'active' : ''}}" data-tier="{{item.id}}" bindtap="chooseAiSceneTier">{{item.label}}</button>
+          </view>
+          <button class="room-ai-btn" size="mini" loading="{{aiGenerating}}" disabled="{{aiGenerating}}" bindtap="generateAiRoomCover">{{aiGenerating ? '生成中…' : 'AI 实景主图'}}</button>
+        </view>
       </view>
       <photo-tryon-canvas wx:if="{{previewView === 'tryon'}}" id="photo-tryon" room="{{scene.room}}" window-scene="{{scene.windowScene}}" lighting="{{scene.lighting}}"
         fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
         color="{{scene.color}}" pattern="{{scene.pattern}}" left="{{scene.left}}" right="{{scene.right}}"
         opening="{{scheme.opening}}" sheer-color="{{scene.sheerColor}}" sheer-texture="{{scene.sheerTexture}}"
+        sheer-product-texture="{{scene.sheerProductTexture}}"
         fabric-texture="{{scene.fabricTexture}}" fabric-crop="{{scene.fabricCrop}}" tint-strength="{{scene.tintStrength}}"
+        mount-style="{{scene.mountStyle}}" is-roller="{{scene.isRoller}}"
+        shading-ratio="{{scene.shadingRatio}}" splice-mode="{{scene.spliceMode}}" splice-color="{{scene.spliceColor}}"
+        layout="{{scheme.layout}}"
         custom-bg-image="{{customBgImage}}" custom-window-rect="{{customWindowRect}}"
         view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
+        bind:openingchanging="onCanvasOpeningChanging"
+        bind:openingchange="onCanvasOpeningChange"
         bind:textureerror="onTextureError" />
       <view wx:if="{{previewView === 'tryon'}}" class="tryon-quick-bars" aria-label="窗型与光照快捷切换">
+        <view class="capsule-row" aria-label="务实居家与商务办公场景分组">
+          <text class="capsule-tag">场景</text>
+          <view class="capsule-group">
+            <button wx:for="{{windowSceneGroups}}" wx:key="id" class="capsule-pill {{windowSceneGroup === item.id ? 'active' : ''}}" data-group="{{item.id}}" bindtap="chooseWindowSceneGroup">{{item.label}}</button>
+          </view>
+        </view>
         <view class="capsule-row" aria-label="窗型场景切换">
           <text class="capsule-tag">窗型</text>
           <view class="capsule-group">
-            <button wx:for="{{windowScenes}}" wx:key="id" class="capsule-pill {{index === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{index}}">{{item.shortLabel || item.label}}</button>
+            <button wx:for="{{groupWindowScenes}}" wx:key="id" class="capsule-pill {{item.sceneIndex === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.shortLabel || item.label}}</button>
           </view>
         </view>
         <view class="capsule-row" aria-label="光照氛围切换">
@@ -91,8 +108,13 @@
         <button wx:for="{{combinations}}" wx:key="label" class="option preset {{index === activePreset ? 'selected' : ''}}" bindtap="useCombination" data-index="{{index}}">{{item.label}}</button>
       </view>
       <view class="control-label">窗型场景 · {{windowScenes[scheme.windowScene].label}}</view>
+      <view class="scene-sub-label muted">务实居家</view>
       <view class="options">
-        <button wx:for="{{windowScenes}}" wx:key="id" class="option {{index === scheme.windowScene ? 'selected' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{index}}">{{item.label}}</button>
+        <button wx:for="{{practicalWindowScenes}}" wx:key="id" class="option {{item.sceneIndex === scheme.windowScene ? 'selected' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.label}}</button>
+      </view>
+      <view class="scene-sub-label muted">商务办公</view>
+      <view class="options">
+        <button wx:for="{{businessWindowScenes}}" wx:key="id" class="option {{item.sceneIndex === scheme.windowScene ? 'selected' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.label}}</button>
       </view>
       <view class="control-label">光照氛围 · {{lightingModes[scheme.lighting].label}}</view>
       <view class="options">
@@ -117,17 +139,40 @@
         <view class="options">
           <button wx:for="{{patterns}}" wx:key="*this" class="option {{index === scheme.pattern ? 'selected' : ''}}" bindtap="choose" data-field="pattern" data-index="{{index}}">{{item}}</button>
         </view>
-        <view class="control-label">款式 / 挂法</view>
+        <view class="control-label">顶部挂法 · {{scene.mountStyleLabel}}</view>
         <view class="options">
-          <button wx:for="{{layouts}}" wx:key="*this" class="option {{index === scheme.layout ? 'selected' : ''}}" bindtap="choose" data-field="layout" data-index="{{index}}">{{item}}</button>
+          <button wx:for="{{mountStyles}}" wx:key="id" class="option {{(scheme.mountStyle || 0) === index ? 'selected' : ''}}" bindtap="choose" data-field="mountStyle" data-index="{{index}}">{{item.label}}</button>
         </view>
-        <block wx:if="{{scheme.layout !== 3}}">
-          <view class="control-label">开合 · {{openingText}}%</view>
+        <view class="control-label">拼接样式</view>
+        <view class="options">
+          <button wx:for="{{spliceModes}}" wx:key="id" class="option {{(scheme.spliceMode || 0) === index ? 'selected' : ''}}" bindtap="choose" data-field="spliceMode" data-index="{{index}}">{{item.label}}</button>
+        </view>
+        <block wx:if="{{(scheme.spliceMode || 0) > 0}}">
+          <view class="control-label">拼色搭色条 · {{spliceColors[scheme.spliceColor !== undefined ? scheme.spliceColor : 1].label}}</view>
+          <view class="options">
+            <button wx:for="{{spliceColors}}" wx:key="label" class="swatch {{(scheme.spliceColor !== undefined ? scheme.spliceColor : 1) === index ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="spliceColor" data-index="{{index}}"><text wx:if="{{(scheme.spliceColor !== undefined ? scheme.spliceColor : 1) === index}}" class="swatch-check">✓</text></button>
+          </view>
+        </block>
+        <block wx:if="{{!scene.isRoller}}">
+          <view class="control-label">款式 / 开合方向</view>
+          <view class="options">
+            <button wx:for="{{layouts}}" wx:key="*this" class="option {{index === scheme.layout ? 'selected' : ''}}" bindtap="choose" data-field="layout" data-index="{{index}}">{{item}}</button>
+          </view>
+        </block>
+        <block wx:if="{{scene.isRoller || scheme.layout !== 3}}">
+          <view class="control-label">{{scene.isRoller ? ('卷帘收起 · ' + openingText + '%') : ('开合 · ' + openingText + '%')}}</view>
           <slider value="{{scheme.opening}}" min="0" max="80" step="1" bindchanging="onOpeningChanging" bindchange="onOpening" activeColor="#695244" />
         </block>
       </view>
-      <view wx:if="{{scene.sheer}}" class="material-controls">
+      <view wx:if="{{scene.sheer && !scene.isRoller}}" class="material-controls">
         <view class="material-title">内层 · 窗纱</view>
+        <block wx:if="{{sheerProducts.length}}">
+          <view class="control-label">搭配店内纱帘</view>
+          <view class="options">
+            <button class="option {{!scheme.sheerProductId ? 'selected' : ''}}" data-id="" bindtap="chooseSheerProduct">默认柔纱</button>
+            <button wx:for="{{sheerProducts}}" wx:key="id" class="option {{scheme.sheerProductId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="chooseSheerProduct">{{item.name}}</button>
+          </view>
+        </block>
         <view class="control-label">纱色</view>
         <view class="options">
           <button wx:for="{{sheerTones}}" wx:key="label" class="option {{index === scheme.sheerTone ? 'selected' : ''}}" bindtap="choose" data-field="sheerTone" data-index="{{index}}">{{item.label}}</button>
@@ -149,12 +194,25 @@
         <view class="est-title">窗帘预算估算</view>
         <text class="est-unit muted">{{budget.unitType === 'sqm' ? ('参考 ¥' + budget.unitPrice + '/㎡') : ('参考 ¥' + budget.unitPrice + '/米')}}</text>
       </view>
-      <view class="control-label">窗宽 · {{estWidth}} 米</view>
+      <view class="est-mode-bar" aria-label="估算口径切换">
+        <button wx:for="{{estimateModes}}" wx:key="id" class="est-mode-pill {{estMode === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="pickEstMode">{{item.label}}</button>
+      </view>
+      <view class="control-label">{{estMode === 'business' ? ('单窗宽度 · ' + estWidth + ' 米') : ('窗宽 · ' + estWidth + ' 米')}}</view>
       <view class="options compact-options">
         <button wx:for="{{widthPresets}}" wx:key="*this" class="option {{estWidth === item ? 'selected' : ''}}" data-width="{{item}}" bindtap="pickEstWidth">{{item}}m</button>
       </view>
       <slider value="{{estWidthSlider}}" min="15" max="60" step="1" bindchange="onEstWidthSlider" activeColor="#695244" />
-      <block wx:if="{{budget.unitType !== 'sqm'}}">
+      <block wx:if="{{estMode === 'business'}}">
+        <view class="control-label">单窗高度 · {{estHeight}} 米</view>
+        <view class="options compact-options">
+          <button wx:for="{{heightPresets}}" wx:key="*this" class="option {{estHeight === item ? 'selected' : ''}}" data-height="{{item}}" bindtap="pickEstHeight">{{item}}m</button>
+        </view>
+        <view class="control-label">窗户套数 · {{estWindowCount}} 套（合计 {{budget.totalArea}}㎡）</view>
+        <view class="options compact-options">
+          <button wx:for="{{windowCountPresets}}" wx:key="*this" class="option {{estWindowCount === item ? 'selected' : ''}}" data-count="{{item}}" bindtap="pickEstWindowCount">{{item}}套</button>
+        </view>
+      </block>
+      <block wx:elif="{{budget.unitType !== 'sqm'}}">
         <view class="control-label">褶皱倍数</view>
         <view class="options compact-options">
           <button wx:for="{{pleatOptions}}" wx:key="value" class="option {{estPleat === item.value ? 'selected' : ''}}" data-pleat="{{item.value}}" bindtap="pickEstPleat">{{item.label}}</button>

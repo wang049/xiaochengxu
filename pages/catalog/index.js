@@ -8,6 +8,7 @@ const {
   allStyles,
   shadingFilters,
   styleFilters,
+  USAGE_MODES,
   normalizeSellingTags,
   resolvePackages,
   selectProducts,
@@ -52,6 +53,8 @@ Page({
     roomFilters,
     shadingFilters,
     styleFilters,
+    usageModes: USAGE_MODES,
+    usageMode: 'all',
     category: '全部',
     room: allRooms,
     shading: allShading,
@@ -94,7 +97,7 @@ Page({
       wishlistIds,
       wishlistCount: wishlistIds.length,
       compareItems: buildCompareItems(wishlistIds, this.source),
-      packages: resolvePackages(this.source),
+      packages: resolvePackages(this.source, this.data.usageMode),
       appointments,
       appointmentCount: appointments.length
     })
@@ -116,7 +119,7 @@ Page({
       if (prodRes && prodRes.ok) {
         this.source = withLocal(prodRes.items)
         this.setData({
-          packages: resolvePackages(this.source),
+          packages: resolvePackages(this.source, this.data.usageMode),
           compareItems: buildCompareItems(this.data.wishlistIds, this.source)
         })
         this.update({}, this.visibleCount)
@@ -132,8 +135,8 @@ Page({
   onHide() { clearTimeout(this.searchTimer) },
   onUnload() { this.onHide() },
   update(next = {}, visibleCount = PAGE_SIZE) {
-    const { category, room, shading, style, query, mode } = { ...this.data, ...next }
-    this.items = selectProducts(category, query, this.source || products, room, { shading, style })
+    const { category, room, shading, style, usageMode, query, mode } = { ...this.data, ...next }
+    this.items = selectProducts(category, query, this.source || products, room, { shading, style, usageMode })
     this.visibleCount = Math.max(PAGE_SIZE, visibleCount)
     const groupRows = items => groupProducts(items).map(g => ({
       ...g,
@@ -144,8 +147,10 @@ Page({
       room,
       shading,
       style,
+      usageMode,
       query,
       mode,
+      packages: resolvePackages(this.source || products, usageMode),
       totalCount: this.items.length,
       groups: mode === 'index' ? groupRows(this.items) : [],
       galleryItems: mode === 'gallery' ? this.gallery() : []
@@ -193,6 +198,11 @@ Page({
   },
   clearSearch() { clearTimeout(this.searchTimer); this.update({ query: '' }) },
   onCategory(e) { this.update({ category: e.currentTarget.dataset.category }) },
+  onUsageMode(e) {
+    const mode = e.currentTarget.dataset.mode
+    if (!['all', 'practical', 'business'].includes(mode)) return
+    this.update({ usageMode: mode })
+  },
   toggleRooms() { this.setData({ showRooms: !this.data.showRooms }) },
   onRoom(e) { this.update({ room: e.currentTarget.dataset.room }) },
   onShading(e) { this.update({ shading: e.currentTarget.dataset.shading }) },
@@ -205,7 +215,7 @@ Page({
   },
   clearFilters() {
     clearTimeout(this.searchTimer)
-    this.update({ category: '全部', room: allRooms, shading: allShading, style: allStyles, query: '' })
+    this.update({ usageMode: 'all', category: '全部', room: allRooms, shading: allShading, style: allStyles, query: '' })
   },
   callShop() {
     const phone = this.data.shopProfile && this.data.shopProfile.phone

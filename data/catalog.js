@@ -5,6 +5,25 @@ const MATERIAL_OPTIONS = ['高精密雪尼尔', '天然棉麻垂感', '细腻柔
 const STYLE_OPTIONS = ['奶油风', '原木风', '现代轻奢', '极简侘寂', '法式复古']
 const PRICE_PRESETS = ['¥38/米起', '¥68/米起', '¥78/米起', '¥98/米起', '¥128/米起']
 
+const USAGE_MODES = Object.freeze([
+  { id: 'all', label: '全部' },
+  { id: 'practical', label: '务实居家' },
+  { id: 'business', label: '商务办公' }
+])
+
+function normalizeUsageMode(raw) {
+  const v = String(raw || '').trim().toLowerCase()
+  if (v === 'business' || v === 'both' || v === 'practical') return v
+  return 'practical'
+}
+
+function matchesUsageMode(itemMode, filterMode = 'all') {
+  const filter = String(filterMode || 'all').trim().toLowerCase()
+  if (!filter || filter === 'all') return true
+  const mode = normalizeUsageMode(itemMode)
+  return mode === 'both' || mode === filter
+}
+
 const allShading = '不限遮光'
 const allStyles = '不限风格'
 const shadingFilters = [allShading, ...SHADING_OPTIONS]
@@ -49,21 +68,22 @@ function normalizeSellingTags(raw) {
 const products = [
   ['linen', '鼠尾草绿棉麻帘', 3, 3, 2, 1, '/assets/samples/room-linen.jpg', '/assets/samples/fabric-linen.jpg',
     { shadingRate: '60% 半遮光', materialTag: '天然棉麻垂感', priceLabel: '¥78/米起', styleTags: ['原木风', '奶油风'] },
-    ['/assets/samples/room-linen.jpg', '/assets/samples/room-sheer.jpg']],
+    ['/assets/samples/room-linen.jpg', '/assets/samples/room-sheer.jpg'], 'practical'],
   ['blackout', '奶咖遮光帘', 0, 1, 1, 0, '/assets/samples/room-blackout.jpg', '/assets/samples/fabric-blackout.jpg',
     { shadingRate: '95% 全遮光', materialTag: '高精密雪尼尔', priceLabel: '¥68/米起', styleTags: ['奶油风', '现代轻奢'] },
-    ['/assets/samples/room-blackout.jpg', '/assets/samples/room-linen.jpg']],
+    ['/assets/samples/room-blackout.jpg', '/assets/samples/room-linen.jpg'], 'practical'],
   ['sheer', '燕麦白纱帘', 1, 0, 0, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg',
     { shadingRate: '透光窗纱', materialTag: '细腻柔纱', priceLabel: '¥38/米起', styleTags: ['奶油风', '法式复古'] },
-    ['/assets/samples/room-sheer.jpg', '/assets/samples/room-blackout.jpg']],
+    ['/assets/samples/room-sheer.jpg', '/assets/samples/room-blackout.jpg'], 'practical'],
   ['roller', '雾霾蓝卷帘', 2, 2, 3, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
     { shadingRate: '85% 高遮光', materialTag: '防水遮光涂层面料', priceLabel: '¥85/㎡起', styleTags: ['现代轻奢', '极简侘寂'] },
-    ['/assets/samples/room-roller.jpg', '/assets/samples/room-linen.jpg']]
-].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags, casePhotos]) => ({
+    ['/assets/samples/room-roller.jpg', '/assets/samples/room-linen.jpg'], 'both']
+].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags, casePhotos, usageMode]) => ({
   id, name, roomIndex, room: rooms[roomIndex].label, category: kinds[kind],
   tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color,
   image: roomCover, roomCover, fabricTexture,
   fabricCrop: { x: 0, y: 0, w: 1, h: 1 },
+  usageMode: normalizeUsageMode(usageMode),
   casePhotos: normalizeCasePhotos(casePhotos),
   ...normalizeSellingTags(tags),
   summary: '实景样板 · ' + rooms[roomIndex].label
@@ -75,6 +95,7 @@ const WHOLE_HOUSE_PACKAGES = Object.freeze([
     title: '三室两厅奶油风整屋方案',
     subtitle: '客厅柔纱采光 + 主次卧高遮光安睡',
     styleTag: '奶油风',
+    usageMode: 'practical',
     priceRange: '¥3,280 起',
     highlight: '立省约 ¥360 · 含全屋双轨与免费安装',
     cover: '/assets/samples/room-sheer.jpg',
@@ -89,6 +110,7 @@ const WHOLE_HOUSE_PACKAGES = Object.freeze([
     title: '温馨原木高遮光组合',
     subtitle: '棉麻肌理 + 书房干练卷帘，质感统一',
     styleTag: '原木风',
+    usageMode: 'practical',
     priceRange: '¥2,680 起',
     highlight: '适合 90-120㎡ 三居 · 48小时快装',
     cover: '/assets/samples/room-linen.jpg',
@@ -103,6 +125,7 @@ const WHOLE_HOUSE_PACKAGES = Object.freeze([
     title: '精致两居轻盈透光方案',
     subtitle: '小户型显大秘诀 · 暖系浅调不压抑',
     styleTag: '极简轻奢',
+    usageMode: 'practical',
     priceRange: '¥1,890 起',
     highlight: '含静音铝合金轨 · 免费上门量尺',
     cover: '/assets/samples/room-blackout.jpg',
@@ -111,27 +134,45 @@ const WHOLE_HOUSE_PACKAGES = Object.freeze([
       { room: '主卧', productId: 'blackout', note: '奶咖高精密遮光，夜灯下温润柔和' },
       { room: '书房 / 飘窗', productId: 'roller', note: '防水防尘易打理，利落显大' }
     ]
+  },
+  {
+    id: 'office-antiglare',
+    title: '商务办公 / 会议室防眩光方案',
+    subtitle: '玻璃幕墙防眩光卷帘 + 会议室全遮光投影配套',
+    styleTag: '商务工程',
+    usageMode: 'business',
+    priceRange: '¥4,580 起',
+    highlight: '按㎡工程核价 · 支持电动卷帘与夜间施工安装',
+    cover: '/assets/samples/room-roller.jpg',
+    rooms: [
+      { room: '高层幕墙办公区', productId: 'roller', note: '85% 高遮光防水卷帘，阻隔强光反光不占通道' },
+      { room: '商务会议室', productId: 'blackout', note: '95% 全遮光垂感布帘，投影演示清晰不反光' },
+      { room: '酒店 / 接待厅', productId: 'sheer', note: '挑高柔纱柔和采光，兼顾商务隐私与通透感' }
+    ]
   }
 ])
 
-function resolvePackages(allProducts = products) {
+function resolvePackages(allProducts = products, usageMode = 'all') {
   const byId = new Map()
   for (const p of (Array.isArray(allProducts) ? allProducts : [])) {
     if (p && p.id) byId.set(p.id, p)
   }
-  return WHOLE_HOUSE_PACKAGES.map(pkg => ({
-    ...pkg,
-    rooms: pkg.rooms.map(r => {
-      const p = byId.get(r.productId) || null
-      return {
-        ...r,
-        productName: p ? p.name : '推荐款式',
-        productPrice: p ? (p.priceLabel || '到店享定制价') : '',
-        productCover: p ? (p.roomCover || p.image || '') : pkg.cover,
-        productShading: p ? (p.shadingRate || '') : ''
-      }
-    })
-  }))
+  return WHOLE_HOUSE_PACKAGES
+    .filter(pkg => matchesUsageMode(pkg.usageMode, usageMode))
+    .map(pkg => ({
+      ...pkg,
+      usageMode: normalizeUsageMode(pkg.usageMode),
+      rooms: pkg.rooms.map(r => {
+        const p = byId.get(r.productId) || null
+        return {
+          ...r,
+          productName: p ? p.name : '推荐款式',
+          productPrice: p ? (p.priceLabel || '到店享定制价') : '',
+          productCover: p ? (p.roomCover || p.image || '') : pkg.cover,
+          productShading: p ? (p.shadingRate || '') : ''
+        }
+      })
+    }))
 }
 
 const categories = ['全部', ...kinds]
@@ -151,6 +192,7 @@ function describeProduct(product) {
     ...normalizeSellingTags(product),
     ...product,
     ...normalizeSellingTags(product),
+    usageMode: normalizeUsageMode(product.usageMode),
     casePhotos: normalizeCasePhotos(product.casePhotos),
     guide: guides[kind] || guides[4]
   }
@@ -160,6 +202,7 @@ function withLocal(local = []) {
   const normalized = (Array.isArray(local) ? local : []).map(item => ({
     ...item,
     ...normalizeSellingTags(item),
+    usageMode: normalizeUsageMode(item.usageMode),
     casePhotos: normalizeCasePhotos(item.casePhotos)
   }))
   return [...normalized.filter(p => p.position !== 1), ...products, ...normalized.filter(p => p.position === 1)]
@@ -169,7 +212,9 @@ function selectProducts(category, query, items = products, room = allRooms, extr
   const terms = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean)
   const shading = extra && extra.shading ? extra.shading : allShading
   const style = extra && extra.style ? extra.style : allStyles
+  const usageMode = extra && extra.usageMode ? extra.usageMode : 'all'
   return items.filter(p => {
+    if (!matchesUsageMode(p.usageMode, usageMode)) return false
     if ((category !== '全部' && p.category !== category) || (room !== allRooms && p.room !== room)) return false
     const tags = normalizeSellingTags(p)
     if (shading !== allShading && tags.shadingRate !== shading) return false
@@ -201,11 +246,14 @@ module.exports = {
   MATERIAL_OPTIONS,
   STYLE_OPTIONS,
   PRICE_PRESETS,
+  USAGE_MODES,
   WHOLE_HOUSE_PACKAGES,
   allShading,
   allStyles,
   shadingFilters,
   styleFilters,
+  normalizeUsageMode,
+  matchesUsageMode,
   normalizeCasePhotos,
   normalizeStyleTags,
   normalizeSellingTags,

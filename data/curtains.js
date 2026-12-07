@@ -5,11 +5,18 @@ const rooms = [
   { label: '书房', wall: '#ccdacf', floor: '#aaac91' },
   { label: '阳台', wall: '#eadfc5', floor: '#d2bd97' }
 ]
+const WINDOW_SCENE_GROUPS = Object.freeze([
+  { id: 'practical', label: '务实居家' },
+  { id: 'business', label: '商务办公' }
+])
+
 const windowScenes = [
   {
     id: 'living_floor',
     label: '客厅落地窗',
     shortLabel: '落地窗',
+    sceneGroup: 'practical',
+    sceneVariant: 'living',
     roomIndex: 0,
     wall: '#ebe0d0',
     wallAccent: '#dfd1bc',
@@ -34,6 +41,8 @@ const windowScenes = [
     id: 'bedroom_bay',
     label: '卧室飘窗',
     shortLabel: '飘窗',
+    sceneGroup: 'practical',
+    sceneVariant: 'bedroom',
     roomIndex: 1,
     wall: '#e8dce0',
     wallAccent: '#dacad0',
@@ -60,6 +69,8 @@ const windowScenes = [
     id: 'study_casement',
     label: '书房平窗',
     shortLabel: '平窗',
+    sceneGroup: 'practical',
+    sceneVariant: 'study',
     roomIndex: 2,
     wall: '#d3dfd5',
     wallAccent: '#c3d2c6',
@@ -86,6 +97,8 @@ const windowScenes = [
     id: 'custom_photo',
     label: '自家窗户',
     shortLabel: '自家窗',
+    sceneGroup: 'practical',
+    sceneVariant: 'custom',
     roomIndex: 0,
     isCustomPhoto: true,
     wall: '#ebe0d0',
@@ -106,6 +119,86 @@ const windowScenes = [
     hasSill: false,
     isBay: false,
     mullionRatios: [0.5]
+  },
+  {
+    id: 'office_curtainwall',
+    label: '高层幕墙办公室',
+    shortLabel: '幕墙办公',
+    sceneGroup: 'business',
+    sceneVariant: 'office',
+    roomIndex: 2,
+    wall: '#dfe4ea',
+    wallAccent: '#cfd6df',
+    floor: '#8e96a0',
+    floorAccent: '#767f8a',
+    frameColor: '#48525e',
+    mullionColor: '#5c6673',
+    sillColor: '#c9d0d8',
+    sillSideColor: '#aeb7c2',
+    windowRect: { x: 0.16, y: 0.12, w: 0.68, h: 0.68 },
+    floorY: 0.80,
+    curtainTop: 0.095,
+    curtainBottom: 0.82,
+    sheerTop: 0.105,
+    sheerBottom: 0.80,
+    trackY: 0.082,
+    hasSill: false,
+    isBay: false,
+    mullionRatios: [0.22, 0.44, 0.66, 0.84]
+  },
+  {
+    id: 'meeting_room',
+    label: '商务会议室',
+    shortLabel: '会议室',
+    sceneGroup: 'business',
+    sceneVariant: 'meeting',
+    roomIndex: 2,
+    wall: '#e4e7eb',
+    wallAccent: '#d4d9e0',
+    floor: '#9a9690',
+    floorAccent: '#827e78',
+    frameColor: '#545b64',
+    mullionColor: '#69717c',
+    sillColor: '#d7dbe0',
+    sillSideColor: '#bfc5cd',
+    windowRect: { x: 0.18, y: 0.14, w: 0.64, h: 0.48 },
+    floorY: 0.78,
+    sillTopY: 0.62,
+    sillBottomY: 0.655,
+    curtainTop: 0.10,
+    curtainBottom: 0.74,
+    sheerTop: 0.11,
+    sheerBottom: 0.64,
+    trackY: 0.088,
+    hasSill: true,
+    isBay: false,
+    mullionRatios: [0.33, 0.67]
+  },
+  {
+    id: 'hotel_lobby',
+    label: '酒店接待厅',
+    shortLabel: '接待厅',
+    sceneGroup: 'business',
+    sceneVariant: 'hotel',
+    roomIndex: 0,
+    wall: '#e3ddd4',
+    wallAccent: '#d3cabf',
+    floor: '#b5aca0',
+    floorAccent: '#9b9184',
+    frameColor: '#63594f',
+    mullionColor: '#7a6f64',
+    sillColor: '#d8d0c4',
+    sillSideColor: '#bfb5a7',
+    windowRect: { x: 0.17, y: 0.11, w: 0.66, h: 0.71 },
+    floorY: 0.82,
+    curtainTop: 0.088,
+    curtainBottom: 0.86,
+    sheerTop: 0.098,
+    sheerBottom: 0.84,
+    trackY: 0.076,
+    hasSill: false,
+    isBay: false,
+    mullionRatios: [0.25, 0.5, 0.75]
   }
 ]
 
@@ -196,6 +289,52 @@ function defaultWindowSceneForRoom(roomIndex) {
   if (roomIndex === 2) return 2
   return 0
 }
+function defaultWindowSceneForProduct(product) {
+  if (product && (product.usageMode === 'business' || (product.usageMode === 'both' && /卷帘|百叶/.test(String(product.category || ''))))) {
+    const idx = windowScenes.findIndex(item => item.sceneGroup === 'business')
+    if (idx >= 0) return idx
+  }
+  return defaultWindowSceneForRoom(product ? product.roomIndex : 0)
+}
+const mountStyles = [
+  { id: 'hidden_track', label: '暗轨韩褶', shortLabel: '暗轨韩褶', isRoller: false },
+  { id: 'roman_rod', label: '罗马杆打孔', shortLabel: '罗马杆', isRoller: false },
+  { id: 'electric_roller', label: '电动卷帘盒', shortLabel: '电动卷帘', isRoller: true }
+]
+const spliceModes = [
+  { id: 'solid', label: '纯色整布' },
+  { id: 'top_bottom', label: '上下拼色' },
+  { id: 'left_right', label: '左右拼边' }
+]
+const spliceColors = [
+  { label: '暖米白', color: '#ede5d8' },
+  { label: '深咖棕', color: '#6b5040' },
+  { label: '雾灰蓝', color: '#5c7285' },
+  { label: '墨炭灰', color: '#3e4249' },
+  { label: '橄榄灰', color: '#6c7968' }
+]
+function parseShadingRate(shadingRate, category = '') {
+  const raw = String(shadingRate || '').trim()
+  const match = raw.match(/(\d{1,3})\s*%/)
+  if (match) {
+    const pct = Number(match[1])
+    if (Number.isFinite(pct) && pct > 0) {
+      return Number(Math.min(0.98, Math.max(0.15, pct / 100)).toFixed(2))
+    }
+  }
+  if (/全遮/.test(raw)) return 0.95
+  if (/高遮/.test(raw)) return 0.85
+  if (/半遮/.test(raw)) return 0.60
+  if (/纱|透光/.test(raw) || String(category || '') === '纱帘') return 0.25
+  return 0.85
+}
+function isRollerMode({ category = '', mountStyle = 0 } = {}) {
+  const ms = typeof mountStyle === 'string'
+    ? mountStyles.find(item => item.id === mountStyle)
+    : mountStyles[Number(mountStyle) || 0]
+  if (ms && ms.isRoller) return true
+  return /卷帘|百叶/.test(String(category || ''))
+}
 const palette = [
   { label: '燕麦白', color: '#ded2bc' }, { label: '奶咖', color: '#a8785a' },
   { label: '鼠尾草绿', color: '#77917d' }, { label: '雾霾蓝', color: '#6a859e' },
@@ -239,7 +378,7 @@ function normalizeScheme(value = {}) {
   const index = (n, list, fallback = 0) => Number.isInteger(n) && n >= 0 && n < list.length ? n : fallback
   const room = index(value.room, rooms)
   const fallbackWindowScene = value.windowScene === undefined ? defaultWindowSceneForRoom(room) : 0
-  return {
+  const out = {
     room,
     windowScene: index(value.windowScene, windowScenes, fallbackWindowScene),
     lighting: index(value.lighting, lightingModes, 0),
@@ -249,17 +388,33 @@ function normalizeScheme(value = {}) {
     sheerTone: index(value.sheerTone, sheerTones), sheerStyle: index(value.sheerStyle, sheerStyles),
     opening: Number.isInteger(value.opening) ? Math.min(80, Math.max(0, value.opening)) : 36
   }
+  if (value.mountStyle !== undefined) out.mountStyle = index(value.mountStyle, mountStyles, 0)
+  if (value.spliceMode !== undefined) out.spliceMode = index(value.spliceMode, spliceModes, 0)
+  if (value.spliceColor !== undefined) out.spliceColor = index(value.spliceColor, spliceColors, 1)
+  if (typeof value.sheerProductId === 'string' && value.sheerProductId.trim()) {
+    out.sheerProductId = value.sheerProductId.trim().slice(0, 48)
+  }
+  return out
 }
 function pairSceneFor(value) {
   const scheme = normalizeScheme(value)
   const mode = layerModes[scheme.layerMode]
+  const mount = mountStyles[scheme.mountStyle || 0] || mountStyles[0]
+  const splice = spliceModes[scheme.spliceMode || 0] || spliceModes[0]
+  const spliceCol = spliceColors[scheme.spliceColor !== undefined ? scheme.spliceColor : 1] || spliceColors[1]
   return {
     ...sceneFor(scheme),
     windowScene: windowScenes[scheme.windowScene],
     lighting: lightingModes[scheme.lighting],
     fabric: mode.fabric, sheer: mode.sheer,
     sheerColor: sheerTones[scheme.sheerTone].color,
-    sheerTexture: sheerStyles[scheme.sheerStyle].texture
+    sheerTexture: sheerStyles[scheme.sheerStyle].texture,
+    sheerProductId: scheme.sheerProductId || '',
+    mountStyle: mount.id,
+    mountStyleLabel: mount.label,
+    spliceMode: splice.id,
+    spliceColor: spliceCol.color,
+    layout: scheme.layout
   }
 }
 function sceneFor(value) {
@@ -269,4 +424,10 @@ function sceneFor(value) {
     left: s.layout === 0 ? width / 2 : s.layout === 2 ? 0 : s.layout === 3 ? 68 : width,
     right: s.layout === 0 ? width / 2 : s.layout === 2 ? width : 0 }
 }
-module.exports = { kinds, rooms, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect, lightingModes, defaultWindowSceneForRoom, palette, patterns, layouts, positions, layerModes, sheerTones, sheerStyles, combinations, classify, normalizeScheme, sceneFor, pairSceneFor }
+module.exports = {
+  kinds, rooms, WINDOW_SCENE_GROUPS, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect,
+  lightingModes, defaultWindowSceneForRoom, defaultWindowSceneForProduct,
+  mountStyles, spliceModes, spliceColors, parseShadingRate, isRollerMode,
+  palette, patterns, layouts, positions, layerModes, sheerTones, sheerStyles, combinations,
+  classify, normalizeScheme, sceneFor, pairSceneFor
+}

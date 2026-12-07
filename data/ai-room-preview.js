@@ -4,6 +4,38 @@
 const CONFIG_STORAGE_KEY = 'curtain-ai-room-preview-config-v1'
 const DEFAULT_TIMEOUT_MS = 30000
 
+const AI_SCENE_TIERS = Object.freeze({
+  practical: Object.freeze({
+    id: 'practical',
+    label: '务实居家',
+    styleDefault: '自然真实家庭装修实景',
+    promptPreset: 'practical_home_v1',
+    lightingTone: '自然日光与温馨居家色温，无过度精修滤镜',
+    promptTemplate: '真实中国家庭居住空间实景摄影，自然窗户采光，保留布料真实织物肌理与自然垂感，突出实用遮光效果与温馨日常氛围，无过度棚拍滤镜。',
+    negativePrompt: '过度精修, 夸张豪宅样板间, 失真塑料质感, 改变原布料颜色与纹理',
+    renderParams: { guidanceScale: 7.2, textureFidelity: 0.92, lightingStyle: 'natural_home' }
+  }),
+  business: Object.freeze({
+    id: 'business',
+    label: '商务办公',
+    styleDefault: '高层写字楼 / 会议室 / 酒店工程实景',
+    promptPreset: 'business_commercial_v1',
+    lightingTone: '冷静克制中性色温，防眩光建筑级采光',
+    promptTemplate: '现代高层写字楼玻璃幕墙办公室或商务会议室/酒店接待厅实景，克制大气的灰白建筑空间，突出防眩光遮光性能与利落工程垂感，严格保持原面料色彩与质感。',
+    negativePrompt: '杂乱居家杂物, 卡通渲染, 过度暖黄滤镜, 扭曲窗框透视',
+    renderParams: { guidanceScale: 7.8, textureFidelity: 0.94, lightingStyle: 'architectural_neutral' }
+  })
+})
+
+const AI_SCENE_TIER_LIST = Object.freeze([
+  { id: 'practical', label: '务实居家' },
+  { id: 'business', label: '商务办公' }
+])
+
+function normalizeSceneTier(raw) {
+  return String(raw || '').trim().toLowerCase() === 'business' ? 'business' : 'practical'
+}
+
 const DEFAULT_CONFIG = Object.freeze({
   provider: 'custom',
   endpoint: '',
@@ -55,22 +87,44 @@ function buildRoomPreviewRequest({
   fabricImage = '',
   fabricCrop = null,
   room = '客厅',
-  style = '自然采光现代实景',
+  style = '',
+  sceneTier = 'practical',
+  promptPreset = '',
   opening = 36,
   config = null
 } = {}) {
   const cfg = sanitizeConfig(config || getAiPreviewConfig())
+  const tierId = normalizeSceneTier(sceneTier)
+  const tier = AI_SCENE_TIERS[tierId]
+  const resolvedStyle = (typeof style === 'string' && style.trim()) ? style.trim() : tier.styleDefault
+  const resolvedPreset = (typeof promptPreset === 'string' && promptPreset.trim()) ? promptPreset.trim() : tier.promptPreset
+  const safeOpening = Number.isFinite(Number(opening)) ? Number(opening) : 36
+  const category = product.category || '遮光帘'
+  const shading = product.shadingRate || ''
+  const prompt = [
+    `空间：${room}（${tier.label}）`,
+    `窗帘品类：${category}${shading ? ` · ${shading}` : ''}`,
+    `开合状态：开合度 ${safeOpening}%`,
+    `视觉要求：${resolvedStyle}；${tier.promptTemplate}`
+  ].join('；')
+
   return {
     version: '1.0',
     model: cfg.model,
     productId: product.id || '',
     productName: product.name || '',
-    category: product.category || '遮光帘',
+    category,
     scene: {
       room,
-      style,
-      opening: Number.isFinite(Number(opening)) ? Number(opening) : 36
+      style: resolvedStyle,
+      sceneTier: tierId,
+      sceneTierLabel: tier.label,
+      promptPreset: resolvedPreset,
+      opening: safeOpening
     },
+    prompt,
+    negativePrompt: tier.negativePrompt,
+    renderParams: { ...tier.renderParams },
     fabric: {
       sourceImage: fabricImage || product.fabricTexture || product.mediaPath || '',
       crop: fabricCrop || product.fabricCrop || { x: 0, y: 0, w: 1, h: 1 }
@@ -159,9 +213,11 @@ async function generateRoomPreview(params = {}) {
       degraded: true,
       source: 'fallback',
       reason: 'AI_ENDPOINT_NOT_CONFIGURED',
+      sceneTier: requestPayload.scene.sceneTier,
+      sceneTierLabel: requestPayload.scene.sceneTierLabel,
       imageUrl: resolvedFallback,
       request: requestPayload,
-      message: '未配置 AI 生图接口，已展示本地实景/实拍封面'
+      message: `未配置 AI 生图接口，已展示本地实景封面（已就绪「${requestPayload.scene.sceneTierLabel}」模板）`
     }
   }
 
@@ -190,6 +246,9 @@ async function generateRoomPreview(params = {}) {
 module.exports = {
   CONFIG_STORAGE_KEY,
   DEFAULT_CONFIG,
+  AI_SCENE_TIERS,
+  AI_SCENE_TIER_LIST,
+  normalizeSceneTier,
   getAiPreviewConfig,
   setAiPreviewConfig,
   registerAiPreviewAdapter,

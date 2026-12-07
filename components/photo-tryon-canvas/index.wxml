@@ -5,10 +5,15 @@
     id="tryon-canvas"
     type="2d"
     class="tryon-canvas"
+    bindtouchstart="onCanvasTouchStart"
+    bindtouchmove="onCanvasTouchMove"
+    bindtouchend="onCanvasTouchEnd"
+    bindtouchcancel="onCanvasTouchEnd"
   />
   <template
     wx:else
     is="pairScene"
     data="{{...fallbackScene}}"
   />
+  <view wx:if="{{renderMode === 'canvas2d' && fabric}}" class="gesture-hint">{{isRoller ? '↕ 上下滑动升降卷帘' : '↔ 左右滑动拉合布帘'}}</view>
 </view>

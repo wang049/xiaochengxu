@@ -1,16 +1,42 @@
-const { getProduct, describeProduct } = require('../../data/catalog.js')
+const { getProduct, describeProduct, withLocal } = require('../../data/catalog.js')
 const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
-const { rooms, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect, lightingModes, defaultWindowSceneForRoom, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, normalizeScheme, sceneFor, pairSceneFor } = require('../../data/curtains.js')
+const {
+  rooms, WINDOW_SCENE_GROUPS, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect,
+  lightingModes, defaultWindowSceneForRoom, defaultWindowSceneForProduct,
+  mountStyles, spliceModes, spliceColors, parseShadingRate, isRollerMode,
+  palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations,
+  normalizeScheme, sceneFor, pairSceneFor
+} = require('../../data/curtains.js')
 const { angles, photoSource } = require('../../data/photo-preview.js')
 const { normalizeCropRect } = require('../../data/fabric-crop.js')
-const { generateRoomPreview } = require('../../data/ai-room-preview.js')
+const { AI_SCENE_TIER_LIST, generateRoomPreview } = require('../../data/ai-room-preview.js')
 const { getShopProfile, isOwnerMode } = require('../../data/store.js')
 const { deleteProductFromCloud, saveAppointmentToCloud } = require('../../data/cloud.js')
 const { buildPosterModel, drawSelectionPoster, buildShareAppMessage } = require('../../data/poster.js')
 const { isWishlisted, toggleWishlist, readWishlistIds } = require('../../data/wishlist.js')
-const { WIDTH_PRESETS, PLEAT_OPTIONS, HARDWARE_OPTIONS, estimateCurtainBudget, saveAppointment } = require('../../data/estimator.js')
+const {
+  WIDTH_PRESETS, HEIGHT_PRESETS, WINDOW_COUNT_PRESETS, ESTIMATE_MODES,
+  PLEAT_OPTIONS, HARDWARE_OPTIONS, estimateCurtainBudget, saveAppointment
+} = require('../../data/estimator.js')
 
 const CUSTOM_WINDOW_INDEX = windowScenes.findIndex(item => item.isCustomPhoto)
+const PRACTICAL_SCENES = windowScenes.map((item, idx) => ({ ...item, sceneIndex: idx })).filter(item => item.sceneGroup !== 'business')
+const BUSINESS_SCENES = windowScenes.map((item, idx) => ({ ...item, sceneIndex: idx })).filter(item => item.sceneGroup === 'business')
+
+function scenesForGroup(group) {
+  return group === 'business' ? BUSINESS_SCENES : PRACTICAL_SCENES
+}
+
+function listSheerProducts(allProducts = []) {
+  return (Array.isArray(allProducts) ? allProducts : [])
+    .filter(p => p && p.category === '纱帘')
+    .map(p => ({
+      id: p.id,
+      name: p.name,
+      texture: photoSource(p) || p.fabricTexture || p.roomCover || p.image || ''
+    }))
+    .filter(p => p.texture)
+}
 
 function customRectSliders(rect) {
   const r = normalizeWindowRect(rect)
@@ -42,6 +68,8 @@ Page({
     product: null, mediaError: false, tab: 'tryon', previewView: 'tryon',
     roomCoverUrl: '', roomCoverSource: 'room', roomCoverError: false,
     aiGenerating: false, aiStatusText: '', tintEnabled: false,
+    aiSceneTiers: AI_SCENE_TIER_LIST,
+    aiSceneTier: 'practical',
     ownerMode: false,
     shopProfile: getShopProfile(),
     posterGenerating: false,
@@ -49,7 +77,15 @@ Page({
     posterImagePath: '',
     posterSaving: false,
     showBack: false, forceFallback: false, activePreset: -1, ...openingStatus(36, false),
-    textureError: false, photoAngle: 1, rooms, windowScenes, lightingModes, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations,
+    textureError: false, photoAngle: 1,
+    rooms, windowScenes, windowSceneGroups: WINDOW_SCENE_GROUPS,
+    windowSceneGroup: 'practical',
+    groupWindowScenes: PRACTICAL_SCENES,
+    practicalWindowScenes: PRACTICAL_SCENES,
+    businessWindowScenes: BUSINESS_SCENES,
+    lightingModes, mountStyles, spliceModes, spliceColors,
+    sheerProducts: [],
+    palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations,
     customBgImage: '',
     customWindowPresets: CUSTOM_WINDOW_PRESETS,
     customWindowPreset: 'floor',
@@ -57,10 +93,16 @@ Page({
     ...customRectSliders(CUSTOM_WINDOW_PRESETS[0].rect),
     wishlisted: false,
     wishlistCount: 0,
+    estimateModes: ESTIMATE_MODES,
+    estMode: 'practical',
     widthPresets: WIDTH_PRESETS,
+    heightPresets: HEIGHT_PRESETS,
+    windowCountPresets: WINDOW_COUNT_PRESETS,
     pleatOptions: PLEAT_OPTIONS,
     hardwareOptions: HARDWARE_OPTIONS,
     estWidth: 3.0,
+    estHeight: 2.8,
+    estWindowCount: 2,
     estWidthSlider: 30,
     estPleat: 2.0,
     estIncludeSheer: true,
@@ -100,16 +142,23 @@ Page({
     this.setData({ tintEnabled: !this.data.tintEnabled })
     this.apply(this.data.scheme)
   },
+  chooseAiSceneTier(e) {
+    const tier = e.currentTarget.dataset.tier
+    if (tier !== 'practical' && tier !== 'business') return
+    this.setData({ aiSceneTier: tier, aiStatusText: '' })
+  },
   async generateAiRoomCover() {
     const product = this.data.product
     if (!product || this.data.aiGenerating) return
     this.setData({ aiGenerating: true, aiStatusText: '正在请求 AI 实景主图…' })
     try {
+      const win = windowScenes[this.data.scheme.windowScene]
       const result = await generateRoomPreview({
         product,
         fabricImage: photoSource(product),
         fabricCrop: product.fabricCrop,
-        room: rooms[this.data.scheme.room].label,
+        room: (win && win.label) || rooms[this.data.scheme.room].label,
+        sceneTier: this.data.aiSceneTier,
         opening: this.data.scheme.opening,
         fallbackCover: resolveRoomCover(product)
       })
@@ -253,7 +302,9 @@ Page({
     })
   },
   onShow() {
-    const product = getProduct(this.id, readProducts())
+    const localList = readProducts()
+    const allProducts = withLocal(localList)
+    const product = getProduct(this.id, localList)
     const old = this.data.product
     let forceFallback = false
     try { forceFallback = wx.getStorageSync('curtain-tryon-force-fallback') === true } catch (_) {}
@@ -261,11 +312,13 @@ Page({
     const roomCoverUrl = resolveRoomCover(product)
     const wishIds = readWishlistIds()
     const described = product ? describeProduct(product) : null
+    const isBusinessProduct = !!(described && (described.usageMode === 'business' || (described.usageMode === 'both' && /卷帘|百叶/.test(described.category || ''))))
     const nextPatch = {
       forceFallback,
       ownerMode: isOwnerMode(),
       shopProfile: getShopProfile(),
       product: described,
+      sheerProducts: listSheerProducts(allProducts),
       wishlisted: !!(product && isWishlisted(product.id, wishIds)),
       wishlistCount: wishIds.length
     }
@@ -274,12 +327,18 @@ Page({
       nextPatch.roomCoverSource = product && product.roomCover ? 'room' : 'local'
       nextPatch.roomCoverError = false
       nextPatch.aiStatusText = ''
+      nextPatch.aiSceneTier = isBusinessProduct ? 'business' : 'practical'
       nextPatch.previewView = product && product.roomCover ? 'room' : 'tryon'
       const defaultIncludeSheer = !(described && described.category === '纱帘')
+      const defaultEstMode = isBusinessProduct ? 'business' : 'practical'
       nextPatch.estIncludeSheer = defaultIncludeSheer
+      nextPatch.estMode = defaultEstMode
       nextPatch.budget = estimateCurtainBudget({
         product: described,
+        estimateMode: defaultEstMode,
         width: this.data.estWidth,
+        height: this.data.estHeight,
+        windowCount: this.data.estWindowCount,
         pleatRatio: this.data.estPleat,
         includeSheer: defaultIncludeSheer,
         hardwareId: this.data.estHardwareId
@@ -301,13 +360,18 @@ Page({
     }
   },
   initial(product) {
-    return {
+    const winIdx = defaultWindowSceneForProduct(product)
+    const base = {
       room: product.roomIndex,
-      windowScene: defaultWindowSceneForRoom(product.roomIndex),
+      windowScene: winIdx,
       lighting: 0,
       tone: product.tone,
       layout: product.layout
     }
+    if (/卷帘|百叶/.test(String(product.category || ''))) {
+      base.mountStyle = 2
+    }
+    return base
   },
   apply(value) {
     const scheme = normalizeScheme(value)
@@ -315,12 +379,37 @@ Page({
     const fabricTexture = this.data.textureError ? '' : photoSource(product)
     const fabricCrop = product && product.fabricCrop ? normalizeCropRect(product.fabricCrop) : null
     const scene = pairSceneFor(scheme)
+    const rollerActive = isRollerMode({ category: product && product.category, mountStyle: scheme.mountStyle || 0 })
+    const shadingRatio = parseShadingRate(product && product.shadingRate, product && product.category)
+    const sheerItem = scheme.sheerProductId
+      ? (this.data.sheerProducts || []).find(item => item.id === scheme.sheerProductId)
+      : null
+    const sheerProductTexture = sheerItem ? sheerItem.texture : ''
+    const winObj = windowScenes[scheme.windowScene] || windowScenes[0]
+    const winGroup = winObj && winObj.sceneGroup === 'business' ? 'business' : 'practical'
     const photoActive = !!(fabricTexture && scene.fabric)
     const tintStrength = photoActive && this.data.tintEnabled ? 0.22 : 0
     const key = schemeKey(scheme)
     const activePreset = combinations.findIndex(preset => Object.keys(preset).every(field => field === 'label' || scheme[field] === preset[field]) && scheme.layerMode === 0)
-    this.setData({ scheme, activePreset, ...openingStatus(scheme.opening, key !== this.savedKey),
-      scene: { ...scene, fabricTexture: scene.fabric ? fabricTexture : '', fabricCrop, tintStrength, photoActive, viewAngle: photoActive ? angles[this.data.photoAngle] : 0 } })
+    this.setData({
+      scheme,
+      activePreset,
+      windowSceneGroup: winGroup,
+      groupWindowScenes: scenesForGroup(winGroup),
+      ...openingStatus(scheme.opening, key !== this.savedKey),
+      scene: {
+        ...scene,
+        isRoller: rollerActive,
+        shadingRatio,
+        sheerProductTexture,
+        sheerProductName: sheerItem ? sheerItem.name : '',
+        fabricTexture: scene.fabric ? fabricTexture : '',
+        fabricCrop,
+        tintStrength,
+        photoActive,
+        viewAngle: photoActive ? angles[this.data.photoAngle] : 0
+      }
+    })
   },
   choosePhotoAngle(e) {
     const angle = Number(e.currentTarget.dataset.index)
@@ -333,6 +422,27 @@ Page({
     this.setData({ textureError: true })
     this.apply(this.data.scheme)
   },
+  chooseWindowSceneGroup(e) {
+    const group = e.currentTarget.dataset.group
+    if (group !== 'practical' && group !== 'business') return
+    const list = scenesForGroup(group)
+    const current = windowScenes[this.data.scheme.windowScene]
+    if (current && current.sceneGroup === group) {
+      this.setData({ windowSceneGroup: group, groupWindowScenes: list })
+      return
+    }
+    const first = list[0]
+    if (first) {
+      this.apply({ ...this.data.scheme, windowScene: first.sceneIndex, room: first.roomIndex })
+    }
+  },
+  chooseSheerProduct(e) {
+    const id = String((e.currentTarget.dataset && e.currentTarget.dataset.id) || '').trim()
+    const next = { ...this.data.scheme }
+    if (id) next.sheerProductId = id
+    else delete next.sheerProductId
+    this.apply(next)
+  },
   choose(e) {
     const { field, index } = e.currentTarget.dataset
     const idx = Number(index)
@@ -344,7 +454,7 @@ Page({
       this.apply({ ...this.data.scheme, room: idx, windowScene: defaultWindowSceneForRoom(idx) })
       return
     }
-    if (['lighting', 'tone', 'pattern', 'layout', 'layerMode', 'sheerTone', 'sheerStyle'].includes(field)) {
+    if (['lighting', 'tone', 'pattern', 'layout', 'layerMode', 'sheerTone', 'sheerStyle', 'mountStyle', 'spliceMode', 'spliceColor'].includes(field)) {
       this.apply({ ...this.data.scheme, [field]: idx })
     }
   },
@@ -426,14 +536,20 @@ Page({
   },
   _recalcBudget(patch = {}) {
     const next = {
+      estMode: patch.estMode !== undefined ? patch.estMode : this.data.estMode,
       estWidth: patch.estWidth !== undefined ? patch.estWidth : this.data.estWidth,
+      estHeight: patch.estHeight !== undefined ? patch.estHeight : this.data.estHeight,
+      estWindowCount: patch.estWindowCount !== undefined ? patch.estWindowCount : this.data.estWindowCount,
       estPleat: patch.estPleat !== undefined ? patch.estPleat : this.data.estPleat,
       estIncludeSheer: patch.estIncludeSheer !== undefined ? patch.estIncludeSheer : this.data.estIncludeSheer,
       estHardwareId: patch.estHardwareId !== undefined ? patch.estHardwareId : this.data.estHardwareId
     }
     const budget = estimateCurtainBudget({
       product: this.data.product,
+      estimateMode: next.estMode,
       width: next.estWidth,
+      height: next.estHeight,
+      windowCount: next.estWindowCount,
       pleatRatio: next.estPleat,
       includeSheer: next.estIncludeSheer,
       hardwareId: next.estHardwareId
@@ -443,6 +559,21 @@ Page({
       estWidthSlider: Math.round(budget.width * 10),
       budget
     })
+  },
+  pickEstMode(e) {
+    const mode = e.currentTarget.dataset.mode
+    if (mode !== 'practical' && mode !== 'business') return
+    this._recalcBudget({ estMode: mode })
+  },
+  pickEstHeight(e) {
+    const height = Number(e.currentTarget.dataset.height)
+    if (!Number.isFinite(height)) return
+    this._recalcBudget({ estHeight: height })
+  },
+  pickEstWindowCount(e) {
+    const count = Number(e.currentTarget.dataset.count)
+    if (!Number.isFinite(count)) return
+    this._recalcBudget({ estWindowCount: count })
   },
   pickEstWidth(e) {
     const width = Number(e.currentTarget.dataset.width)
@@ -522,6 +653,16 @@ Page({
   },
   nextTone() {
     this.apply({ ...this.data.scheme, tone: (this.data.scheme.tone + 1) % palette.length })
+  },
+  onCanvasOpeningChanging(e) {
+    const opening = Number(e && e.detail && e.detail.opening)
+    if (!Number.isFinite(opening)) return
+    this.setData({ openingText: opening })
+  },
+  onCanvasOpeningChange(e) {
+    const opening = Number(e && e.detail && e.detail.opening)
+    if (!Number.isFinite(opening)) return
+    this.apply({ ...this.data.scheme, opening })
   },
   onOpeningChanging(e) {
     const opening = Number(e.detail.value)

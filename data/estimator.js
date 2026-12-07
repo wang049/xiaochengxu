@@ -1,6 +1,12 @@
 const APPOINTMENTS_KEY = 'curtain-showroom-appointments-v1'
 
 const WIDTH_PRESETS = Object.freeze([2.0, 2.5, 3.0, 3.5, 4.0])
+const HEIGHT_PRESETS = Object.freeze([2.4, 2.8, 3.2, 3.6])
+const WINDOW_COUNT_PRESETS = Object.freeze([1, 2, 4, 6, 10])
+const ESTIMATE_MODES = Object.freeze([
+  { id: 'practical', label: '家庭按窗宽' },
+  { id: 'business', label: '商务按面积(㎡)' }
+])
 const PLEAT_OPTIONS = Object.freeze([
   { label: '1.8倍简约', shortLabel: '1.8倍', value: 1.8 },
   { label: '2.0倍标准', shortLabel: '2.0倍', value: 2.0 },
@@ -74,27 +80,35 @@ function estimateCurtainBudget(options = {}) {
   const product = options.product || {}
   const category = product.category || options.category || ''
   const priceLabel = product.priceLabel !== undefined ? product.priceLabel : (options.priceLabel || '')
+  const estimateMode = String(options.estimateMode || 'practical').trim().toLowerCase() === 'business' ? 'business' : 'practical'
   const width = Number(clamp(options.width !== undefined ? options.width : 3.0, 1.5, 6.0).toFixed(1))
-  const height = Number(clamp(options.height !== undefined ? options.height : DEFAULT_WINDOW_HEIGHT, 1.2, 4.0).toFixed(1))
+  const height = Number(clamp(options.height !== undefined ? options.height : DEFAULT_WINDOW_HEIGHT, 1.2, 4.5).toFixed(1))
+  const windowCount = Math.round(clamp(options.windowCount !== undefined ? options.windowCount : 1, 1, 50))
   const pleatRatio = clamp(options.pleatRatio !== undefined ? options.pleatRatio : 2.0, 1.5, 3.0)
   const includeSheer = options.includeSheer !== undefined ? !!options.includeSheer : (category !== '纱帘')
   const hardware = HARDWARE_OPTIONS.find(h => h.id === options.hardwareId) || HARDWARE_OPTIONS[1]
   const sheerUnitPrice = clamp(options.sheerUnitPrice !== undefined ? options.sheerUnitPrice : DEFAULT_SHEER_UNIT_PRICE, 15, 500)
 
   const { unitPrice, unitType, parsed } = parseUnitPrice(priceLabel, category)
-  const isSqm = unitType === 'sqm'
+  const isBusinessMode = estimateMode === 'business'
+  const isSqm = isBusinessMode || unitType === 'sqm'
 
-  const fabricQuantity = isSqm
-    ? Number((width * height).toFixed(1))
-    : Number((width * pleatRatio).toFixed(1))
+  const singleArea = Number((width * height).toFixed(2))
+  const totalArea = Number((singleArea * windowCount).toFixed(1))
+  const fabricQuantity = isBusinessMode
+    ? totalArea
+    : (isSqm ? Number((width * height).toFixed(1)) : Number((width * pleatRatio).toFixed(1)))
   const fabricCost = Math.round(fabricQuantity * unitPrice)
 
-  const sheerQuantity = includeSheer ? Number((width * pleatRatio).toFixed(1)) : 0
+  const sheerQuantity = includeSheer
+    ? (isBusinessMode ? totalArea : Number((width * pleatRatio).toFixed(1)))
+    : 0
   const sheerCost = includeSheer ? Math.round(sheerQuantity * sheerUnitPrice) : 0
 
-  const trackMultiplier = hardware.unitPrice > 0 ? (includeSheer ? 1.6 : 1.0) : 0
+  const trackMultiplier = hardware.unitPrice > 0 ? (includeSheer ? (isBusinessMode ? 1.5 : 1.6) : 1.0) : 0
+  const totalTrackMeters = isBusinessMode ? Number((width * windowCount).toFixed(1)) : width
   const hardwareCost = hardware.unitPrice > 0
-    ? Math.round(width * hardware.unitPrice * trackMultiplier)
+    ? Math.round(totalTrackMeters * hardware.unitPrice * trackMultiplier)
     : 0
 
   const baseTotal = fabricCost + sheerCost + hardwareCost
@@ -102,25 +116,33 @@ function estimateCurtainBudget(options = {}) {
   const maxTotal = Math.max(minTotal + 20, Math.round((baseTotal * 1.12) / 10) * 10)
   const rangeLabel = `¥${minTotal} ~ ¥${maxTotal}`
 
-  const fabricDesc = isSqm
-    ? `按 ${width}m × ${height}m = ${fabricQuantity}㎡ × ¥${unitPrice}/㎡`
-    : `按 ${width}m × ${pleatRatio}倍 = ${fabricQuantity}米 × ¥${unitPrice}/米`
+  const fabricDesc = isBusinessMode
+    ? `工程按面积 ${width}m × ${height}m × ${windowCount}套 = ${fabricQuantity}㎡ × ¥${unitPrice}/㎡`
+    : (isSqm
+      ? `按 ${width}m × ${height}m = ${fabricQuantity}㎡ × ¥${unitPrice}/㎡`
+      : `按 ${width}m × ${pleatRatio}倍 = ${fabricQuantity}米 × ¥${unitPrice}/米`)
   const sheerDesc = includeSheer
-    ? `加配窗纱 ${sheerQuantity}米 × ¥${sheerUnitPrice}/米`
+    ? (isBusinessMode
+      ? `加配工程纱帘 ${sheerQuantity}㎡ × ¥${sheerUnitPrice}/㎡`
+      : `加配窗纱 ${sheerQuantity}米 × ¥${sheerUnitPrice}/米`)
     : '不含窗纱'
   const hardwareDesc = hardware.unitPrice > 0
-    ? `${hardware.label}（${includeSheer ? '双轨' : '单轨'} ${width}m）`
+    ? `${hardware.label}（${includeSheer ? '双轨' : '单轨'} ${totalTrackMeters}m）`
     : '自备轨道，不计辅料费'
 
   return {
+    estimateMode,
     width,
     height,
+    windowCount,
+    singleArea,
+    totalArea,
     pleatRatio,
     includeSheer,
     hardwareId: hardware.id,
     hardwareLabel: hardware.label,
     unitPrice,
-    unitType,
+    unitType: isBusinessMode ? 'sqm' : unitType,
     priceParsed: parsed,
     fabricQuantity,
     fabricCost,
@@ -132,11 +154,13 @@ function estimateCurtainBudget(options = {}) {
     maxTotal,
     rangeLabel,
     breakdown: [
-      { label: '布帘用料', amount: fabricCost, detail: fabricDesc },
+      { label: isBusinessMode ? '工程面积主材' : '布帘用料', amount: fabricCost, detail: fabricDesc },
       { label: '窗纱配搭', amount: sheerCost, detail: sheerDesc },
       { label: '轨道辅料', amount: hardwareCost, detail: hardwareDesc }
     ],
-    summaryText: `窗宽 ${width}m · ${isSqm ? '按面积计价' : `${pleatRatio}倍褶`} · ${includeSheer ? '含窗纱' : '单布帘'} · ${hardware.label}`
+    summaryText: isBusinessMode
+      ? `商务工程 ${width}m×${height}m × ${windowCount}套（${totalArea}㎡）· ${includeSheer ? '含窗纱' : '单主帘'} · ${hardware.label}`
+      : `窗宽 ${width}m · ${isSqm ? '按面积计价' : `${pleatRatio}倍褶`} · ${includeSheer ? '含窗纱' : '单布帘'} · ${hardware.label}`
   }
 }
 
@@ -259,6 +283,9 @@ function deleteAppointment(id) {
 module.exports = {
   APPOINTMENTS_KEY,
   WIDTH_PRESETS,
+  HEIGHT_PRESETS,
+  WINDOW_COUNT_PRESETS,
+  ESTIMATE_MODES,
   PLEAT_OPTIONS,
   HARDWARE_OPTIONS,
   DEFAULT_UNIT_PRICES,
