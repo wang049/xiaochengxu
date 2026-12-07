@@ -203,7 +203,7 @@ async function main() {
   const legacy = { tone: 4, layout: 1, opening: 55, pattern: 2, room: 1 }
   storage.set('curtain-showroom-schemes-v1', { [photo.id]: legacy })
   const pair = load('detail', { id: photo.id })
-  assert.deepEqual(pair.data.scheme, { ...legacy, layerMode: 0, sheerTone: 0, sheerStyle: 0 })
+  assert.deepEqual(pair.data.scheme, { ...legacy, windowScene: 1, lighting: 0, layerMode: 0, sheerTone: 0, sheerStyle: 0 })
   const fabricColor = pair.data.scene.color
   const originalSheerColor = pair.data.scene.sheerColor
   pair.choose(event(null, { field: 'sheerStyle', index: 2 }))

@@ -1,6 +1,6 @@
 <view class="wrap editor-wrap" wx:if="{{!missing}}">
   <view class="editor panel">
-    <view class="eyebrow muted">本机商品 · 不会发布给其他人</view>
+    <view class="eyebrow muted">{{cloudReady ? '云端同步模式 · 保存后扫码顾客即可看到' : '本机商品模式 · 配置云开发后可全店同步'}}</view>
     <view class="heading">{{editing ? '编辑窗帘' : '添加窗帘'}}</view>
     <view class="muted">选照片并保存后，会在详情生成立体窗帘试搭。视频只用于展示，除非另选布料近照。</view>
     <view class="field">商品照片或视频 <text class="required">*</text></view>
@@ -44,6 +44,29 @@
     <view class="field">商品名称 <text class="required">*</text></view>
     <input class="name-input" value="{{name}}" maxlength="40" placeholder="例如：卧室奶咖遮光帘" bindinput="onName" disabled="{{saving}}" />
     <view class="counter muted">{{name.length}}/40</view>
+
+    <view class="selling-panel">
+      <view class="selling-title">生活化卖点标签（点选即可，降低打字成本）</view>
+      <view class="sub-field">遮光率</view>
+      <view class="preset-row">
+        <button wx:for="{{shadingOptions}}" wx:key="*this" class="preset-chip {{shadingRate === item ? 'active' : ''}}" data-field="shadingRate" data-value="{{item}}" bindtap="pickTagPreset" disabled="{{saving}}">{{item}}</button>
+      </view>
+      <view class="sub-field">面料卖点</view>
+      <view class="preset-row">
+        <button wx:for="{{materialOptions}}" wx:key="*this" class="preset-chip {{materialTag === item ? 'active' : ''}}" data-field="materialTag" data-value="{{item}}" bindtap="pickTagPreset" disabled="{{saving}}">{{item}}</button>
+      </view>
+      <input class="tag-input" value="{{materialTag}}" maxlength="24" placeholder="或手动输入材质卖点，如：高精密雪尼尔" data-field="materialTag" bindinput="onTagInput" disabled="{{saving}}" />
+      <view class="sub-field">参考价格</view>
+      <view class="preset-row">
+        <button wx:for="{{pricePresets}}" wx:key="*this" class="preset-chip {{priceLabel === item ? 'active' : ''}}" data-field="priceLabel" data-value="{{item}}" bindtap="pickTagPreset" disabled="{{saving}}">{{item}}</button>
+      </view>
+      <input class="tag-input" value="{{priceLabel}}" maxlength="20" placeholder="或手动输入参考价，如：¥68/米起" data-field="priceLabel" bindinput="onTagInput" disabled="{{saving}}" />
+      <view class="sub-field">装修风格（可多选，最多 4 项）</view>
+      <view class="preset-row">
+        <button wx:for="{{styleOptions}}" wx:key="*this" class="preset-chip {{styleTags.indexOf(item) >= 0 ? 'active' : ''}}" data-value="{{item}}" bindtap="toggleStyleTag" disabled="{{saving}}">{{item}}</button>
+      </view>
+    </view>
+
     <view class="field">商品介绍（选填）</view>
     <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可以填写已确认的材质、尺寸或使用特点" bindinput="onDescription" disabled="{{saving}}" />
     <view class="counter muted">{{description.length}}/180</view>
@@ -58,5 +81,5 @@
     </picker>
     <button class="suggest" bindtap="resetSuggestions" disabled="{{saving}}">按名称重新推荐</button>
   </view>
-  <view class="editor-actions"><button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">保存到本机展厅</button></view>
+  <view class="editor-actions"><button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">{{cloudReady ? '保存并同步到全店' : '保存到本机展厅'}}</button></view>
 </view>

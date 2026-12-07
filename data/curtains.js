@@ -5,6 +5,151 @@ const rooms = [
   { label: '书房', wall: '#ccdacf', floor: '#aaac91' },
   { label: '阳台', wall: '#eadfc5', floor: '#d2bd97' }
 ]
+const windowScenes = [
+  {
+    id: 'living_floor',
+    label: '客厅落地窗',
+    shortLabel: '落地窗',
+    roomIndex: 0,
+    wall: '#ebe0d0',
+    wallAccent: '#dfd1bc',
+    floor: '#c8ab8a',
+    floorAccent: '#b2916e',
+    frameColor: '#f7f1e8',
+    mullionColor: '#efe6d8',
+    sillColor: '#e6d8c5',
+    sillSideColor: '#cfbda7',
+    windowRect: { x: 0.21, y: 0.13, w: 0.58, h: 0.67 },
+    floorY: 0.80,
+    curtainTop: 0.10,
+    curtainBottom: 0.85,
+    sheerTop: 0.11,
+    sheerBottom: 0.825,
+    trackY: 0.088,
+    hasSill: false,
+    isBay: false,
+    mullionRatios: [0.33, 0.67]
+  },
+  {
+    id: 'bedroom_bay',
+    label: '卧室飘窗',
+    shortLabel: '飘窗',
+    roomIndex: 1,
+    wall: '#e8dce0',
+    wallAccent: '#dacad0',
+    floor: '#bca5ab',
+    floorAccent: '#a58c93',
+    frameColor: '#faf5ef',
+    mullionColor: '#f0e7dc',
+    sillColor: '#efe7dd',
+    sillSideColor: '#d4c6b8',
+    windowRect: { x: 0.23, y: 0.14, w: 0.54, h: 0.48 },
+    floorY: 0.81,
+    sillTopY: 0.62,
+    sillBottomY: 0.71,
+    curtainTop: 0.105,
+    curtainBottom: 0.68,
+    sheerTop: 0.115,
+    sheerBottom: 0.66,
+    trackY: 0.092,
+    hasSill: true,
+    isBay: true,
+    mullionRatios: [0.24, 0.76]
+  },
+  {
+    id: 'study_casement',
+    label: '书房平窗',
+    shortLabel: '平窗',
+    roomIndex: 2,
+    wall: '#d3dfd5',
+    wallAccent: '#c3d2c6',
+    floor: '#b1b098',
+    floorAccent: '#99987e',
+    frameColor: '#f6f2ea',
+    mullionColor: '#e9e2d6',
+    sillColor: '#e4dacb',
+    sillSideColor: '#c9bca9',
+    windowRect: { x: 0.27, y: 0.15, w: 0.46, h: 0.43 },
+    floorY: 0.82,
+    sillTopY: 0.58,
+    sillBottomY: 0.625,
+    curtainTop: 0.105,
+    curtainBottom: 0.72,
+    sheerTop: 0.115,
+    sheerBottom: 0.615,
+    trackY: 0.092,
+    hasSill: true,
+    isBay: false,
+    mullionRatios: [0.5]
+  }
+]
+const lightingModes = [
+  {
+    id: 'daylight',
+    label: '自然日光',
+    shortLabel: '日光',
+    skyStops: ['#b9cfdc', '#ecf2ea', '#a8b79b'],
+    windowGlow: 'rgba(255, 253, 245, 0.72)',
+    wallShade: 'rgba(64, 49, 37, 0.16)',
+    ambientWash: 'rgba(248, 251, 255, 0.05)',
+    sunbeamColor: 'rgba(255, 252, 240, 0.14)',
+    lightDir: { x: 0.52, z: 0.85 },
+    curtainBrightTint: [255, 250, 238],
+    curtainBrightScale: 0.16,
+    curtainShadowTint: [24, 18, 14],
+    curtainShadowScale: 0.34,
+    curtainAmbientDarken: 0,
+    sheerBacklight: 'rgba(255, 254, 248, 0.52)',
+    sheerOpacityScale: 1,
+    castShadowAlpha: 0.24,
+    lampGlow: 0
+  },
+  {
+    id: 'afternoon',
+    label: '暖阳午后',
+    shortLabel: '午后',
+    skyStops: ['#e7be89', '#fae2b8', '#c79c6d'],
+    windowGlow: 'rgba(255, 224, 168, 0.78)',
+    wallShade: 'rgba(84, 52, 30, 0.22)',
+    ambientWash: 'rgba(255, 196, 118, 0.13)',
+    sunbeamColor: 'rgba(255, 214, 142, 0.24)',
+    lightDir: { x: 0.74, z: 0.67 },
+    curtainBrightTint: [255, 228, 178],
+    curtainBrightScale: 0.24,
+    curtainShadowTint: [52, 30, 18],
+    curtainShadowScale: 0.40,
+    curtainAmbientDarken: 0.04,
+    sheerBacklight: 'rgba(255, 234, 186, 0.64)',
+    sheerOpacityScale: 1.05,
+    castShadowAlpha: 0.31,
+    lampGlow: 0
+  },
+  {
+    id: 'night',
+    label: '夜间开灯',
+    shortLabel: '夜间',
+    skyStops: ['#182235', '#25344f', '#1c2538'],
+    windowGlow: 'rgba(255, 214, 150, 0.34)',
+    wallShade: 'rgba(24, 20, 26, 0.44)',
+    ambientWash: 'rgba(255, 198, 120, 0.09)',
+    sunbeamColor: 'rgba(255, 212, 148, 0)',
+    lightDir: { x: -0.18, z: 0.98 },
+    curtainBrightTint: [255, 222, 168],
+    curtainBrightScale: 0.15,
+    curtainShadowTint: [18, 14, 22],
+    curtainShadowScale: 0.50,
+    curtainAmbientDarken: 0.22,
+    sheerBacklight: 'rgba(72, 92, 128, 0.16)',
+    sheerOpacityScale: 0.78,
+    castShadowAlpha: 0.36,
+    lampGlow: 0.68
+  }
+]
+function defaultWindowSceneForRoom(roomIndex) {
+  if (roomIndex === 1) return 1
+  if (roomIndex === 2) return 2
+  return 0
+}
 const palette = [
   { label: '燕麦白', color: '#ded2bc' }, { label: '奶咖', color: '#a8785a' },
   { label: '鼠尾草绿', color: '#77917d' }, { label: '雾霾蓝', color: '#6a859e' },
@@ -45,9 +190,14 @@ function classify(name) {
 }
 function normalizeScheme(value = {}) {
   value = value || {}
-  const index = (n, list) => Number.isInteger(n) && n >= 0 && n < list.length ? n : 0
+  const index = (n, list, fallback = 0) => Number.isInteger(n) && n >= 0 && n < list.length ? n : fallback
+  const room = index(value.room, rooms)
+  const fallbackWindowScene = value.windowScene === undefined ? defaultWindowSceneForRoom(room) : 0
   return {
-    room: index(value.room, rooms), tone: index(value.tone, palette),
+    room,
+    windowScene: index(value.windowScene, windowScenes, fallbackWindowScene),
+    lighting: index(value.lighting, lightingModes, 0),
+    tone: index(value.tone, palette),
     pattern: index(value.pattern, patterns), layout: index(value.layout, layouts),
     layerMode: index(value.layerMode, layerModes),
     sheerTone: index(value.sheerTone, sheerTones), sheerStyle: index(value.sheerStyle, sheerStyles),
@@ -58,7 +208,10 @@ function pairSceneFor(value) {
   const scheme = normalizeScheme(value)
   const mode = layerModes[scheme.layerMode]
   return {
-    ...sceneFor(scheme), fabric: mode.fabric, sheer: mode.sheer,
+    ...sceneFor(scheme),
+    windowScene: windowScenes[scheme.windowScene],
+    lighting: lightingModes[scheme.lighting],
+    fabric: mode.fabric, sheer: mode.sheer,
     sheerColor: sheerTones[scheme.sheerTone].color,
     sheerTexture: sheerStyles[scheme.sheerStyle].texture
   }
@@ -70,4 +223,4 @@ function sceneFor(value) {
     left: s.layout === 0 ? width / 2 : s.layout === 2 ? 0 : s.layout === 3 ? 68 : width,
     right: s.layout === 0 ? width / 2 : s.layout === 2 ? width : 0 }
 }
-module.exports = { kinds, rooms, palette, patterns, layouts, positions, layerModes, sheerTones, sheerStyles, combinations, classify, normalizeScheme, sceneFor, pairSceneFor }
+module.exports = { kinds, rooms, windowScenes, lightingModes, defaultWindowSceneForRoom, palette, patterns, layouts, positions, layerModes, sheerTones, sheerStyles, combinations, classify, normalizeScheme, sceneFor, pairSceneFor }

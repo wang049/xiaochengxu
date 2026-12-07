@@ -6,7 +6,10 @@
     </view>
     <view class="preview-dock" wx:if="{{tab === 'tryon'}}">
       <view class="preview-head">
-        <view class="preview-title">{{product.name}}</view>
+        <view class="preview-title-wrap">
+          <view class="preview-title">{{product.name}}</view>
+          <text wx:if="{{product.priceLabel}}" class="preview-price">{{product.priceLabel}}</text>
+        </view>
         <view class="view-switch" aria-label="实景与试搭双视图切换">
           <button class="view-pill {{previewView === 'room' ? 'active' : ''}}" data-view="room" bindtap="onPreviewView">实景主图</button>
           <button class="view-pill {{previewView === 'tryon' ? 'active' : ''}}" data-view="tryon" bindtap="onPreviewView">交互试搭</button>
@@ -18,21 +21,40 @@
         <view class="room-badge">{{roomCoverSource === 'ai' ? 'AI 实景预览' : roomCoverSource === 'room' ? '实景样板主图' : '门店实拍封面'}}</view>
         <button class="room-ai-btn" size="mini" loading="{{aiGenerating}}" disabled="{{aiGenerating}}" bindtap="generateAiRoomCover">{{aiGenerating ? '生成中…' : 'AI 实景主图'}}</button>
       </view>
-      <photo-tryon-canvas wx:if="{{previewView === 'tryon'}}" id="photo-tryon" room="{{scene.room}}" fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
+      <photo-tryon-canvas wx:if="{{previewView === 'tryon'}}" id="photo-tryon" room="{{scene.room}}" window-scene="{{scene.windowScene}}" lighting="{{scene.lighting}}"
+        fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
         color="{{scene.color}}" pattern="{{scene.pattern}}" left="{{scene.left}}" right="{{scene.right}}"
         opening="{{scheme.opening}}" sheer-color="{{scene.sheerColor}}" sheer-texture="{{scene.sheerTexture}}"
         fabric-texture="{{scene.fabricTexture}}" fabric-crop="{{scene.fabricCrop}}" tint-strength="{{scene.tintStrength}}"
         view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
         bind:textureerror="onTextureError" />
+      <view wx:if="{{previewView === 'tryon'}}" class="tryon-quick-bars" aria-label="窗型与光照快捷切换">
+        <view class="capsule-row" aria-label="窗型场景切换">
+          <text class="capsule-tag">窗型</text>
+          <view class="capsule-group">
+            <button wx:for="{{windowScenes}}" wx:key="id" class="capsule-pill {{index === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{index}}">{{item.label}}</button>
+          </view>
+        </view>
+        <view class="capsule-row" aria-label="光照氛围切换">
+          <text class="capsule-tag">光线</text>
+          <view class="capsule-group">
+            <button wx:for="{{lightingModes}}" wx:key="id" class="capsule-pill {{index === scheme.lighting ? 'active' : ''}}" bindtap="choose" data-field="lighting" data-index="{{index}}">{{item.label}}</button>
+          </view>
+        </view>
+      </view>
       <view wx:if="{{previewView === 'tryon' && scene.photoActive}}" class="angle-options" aria-label="照片立体预览角度">
         <button class="angle {{photoAngle === 0 ? 'active' : ''}}" data-index="0" bindtap="choosePhotoAngle">左侧</button>
         <button class="angle {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正面</button>
         <button class="angle {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右侧</button>
       </view>
-      <view class="pair-note muted">{{previewView === 'room' ? (aiStatusText || '实景主图展示 · 切到「交互试搭」可实时拖动开合与更换窗纱') : textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? (tintEnabled ? '真实布纹立体试搭 · 已开启轻度叠色试染' : '真实布纹立体试搭 · 原布本色保留（拖动滑块实时开合）') : '效果示意，颜色和透光程度以实物为准。'}}</view>
+      <view class="pair-note muted">{{previewView === 'room' ? (aiStatusText || '实景主图展示 · 切到「交互试搭」可实时拖动开合与更换窗纱') : textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + (tintEnabled ? ' · 已开轻度叠色试染' : ' · 原布本色保留')) : (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + ' · 效果示意，颜色和透光以实物为准。')}}</view>
     </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
     <block wx:if="{{tab === 'tryon'}}">
+    <view class="panel share-strip">
+      <button class="share-action primary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">{{posterGenerating ? '海报生成中…' : '生成选款海报'}}</button>
+      <button class="share-action" open-type="share">转发给家人</button>
+    </view>
     <view class="panel model-entry">
       <navigator class="secondary" url="/pages/model/index">查看可旋转的 3D 窗帘样板</navigator>
       <view class="muted model-note">独立样板，不影响下方试搭。</view>
@@ -47,7 +69,15 @@
       <view class="options">
         <button wx:for="{{combinations}}" wx:key="label" class="option preset {{index === activePreset ? 'selected' : ''}}" bindtap="useCombination" data-index="{{index}}">{{item.label}}</button>
       </view>
-      <view class="control-label">场景 · {{rooms[scheme.room].label}}</view>
+      <view class="control-label">窗型场景 · {{windowScenes[scheme.windowScene].label}}</view>
+      <view class="options">
+        <button wx:for="{{windowScenes}}" wx:key="id" class="option {{index === scheme.windowScene ? 'selected' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{index}}">{{item.label}}</button>
+      </view>
+      <view class="control-label">光照氛围 · {{lightingModes[scheme.lighting].label}}</view>
+      <view class="options">
+        <button wx:for="{{lightingModes}}" wx:key="id" class="option {{index === scheme.lighting ? 'selected' : ''}}" bindtap="choose" data-field="lighting" data-index="{{index}}">{{item.label}}</button>
+      </view>
+      <view class="control-label">空间墙色 · {{rooms[scheme.room].label}}</view>
       <view class="options">
         <button wx:for="{{rooms}}" wx:key="label" class="option {{index === scheme.room ? 'selected' : ''}}" bindtap="choose" data-field="room" data-index="{{index}}">{{item.label}}</button>
       </view>
@@ -96,8 +126,16 @@
     <block wx:else>
     <view class="panel title-panel">
       <view class="eyebrow muted">{{product.category}} · {{product.room}}</view>
-      <view class="title">{{product.name}}</view>
-      <view class="muted">编号 {{product.id}} · {{product.mediaPath ? '本机商品' : '样板间示例'}}</view>
+      <view class="title-row">
+        <view class="title">{{product.name}}</view>
+        <text wx:if="{{product.priceLabel}}" class="detail-price">{{product.priceLabel}}</text>
+      </view>
+      <view wx:if="{{product.shadingRate || product.materialTag || product.styleTags.length}}" class="detail-tags">
+        <text wx:if="{{product.shadingRate}}" class="detail-tag strong">{{product.shadingRate}}</text>
+        <text wx:if="{{product.materialTag}}" class="detail-tag">{{product.materialTag}}</text>
+        <text wx:for="{{product.styleTags}}" wx:for-item="st" wx:key="*this" class="detail-tag soft">{{st}}</text>
+      </view>
+      <view class="muted">编号 {{product.id}} · {{product.mediaPath ? (product.cloudSynced ? '云端同步商品' : '门店实拍商品') : '样板间示例'}}</view>
       <view wx:if="{{product.description}}" class="product-description">{{product.description}}</view>
       <view wx:elif="{{product.mediaPath}}" class="muted help">暂未填写商品介绍</view>
       <view wx:else class="muted help">示例款式，不代表在售商品或实测性能。</view>
@@ -105,13 +143,17 @@
         <view class="guide-label">选购提示 · 按类型</view>
         <view>{{product.guide}}</view>
       </view>
+      <view class="tools">
+        <button class="secondary primary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">生成选款海报</button>
+        <button class="secondary" open-type="share">转发给家人</button>
+      </view>
     </view>
     <view class="panel" wx:if="{{product.mediaPath}}">
       <view class="heading">商品实拍</view>
       <image wx:if="{{!mediaError && product.mediaType === 'image'}}" class="source" src="{{product.mediaPath}}" data-src="{{product.mediaPath}}" binderror="onMediaError" mode="aspectFit" />
       <video wx:elif="{{!mediaError}}" class="source" src="{{product.mediaPath}}" data-src="{{product.mediaPath}}" binderror="onMediaError" poster="{{product.posterPath}}" controls object-fit="contain" />
       <view wx:else class="help muted">本地素材已失效，请重新编辑上传。</view>
-      <view class="tools">
+      <view wx:if="{{ownerMode}}" class="tools">
         <navigator class="secondary" url="/pages/editor/index?id={{product.id}}">编辑商品</navigator>
         <button class="secondary danger" bindtap="remove">删除商品</button>
       </view>
@@ -120,6 +162,23 @@
     <button wx:if="{{showBack}}" class="back" bindtap="goBack">返回窗帘展厅</button>
     <view class="detail-inset"></view>
     </scroll-view>
+
+    <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;" />
+
+    <view wx:if="{{posterVisible}}" class="poster-modal-mask" catchtap="closePosterModal">
+      <view class="poster-modal-card" catchtap="noop">
+        <view class="poster-modal-head">
+          <text class="poster-modal-title">专属选款方案海报</text>
+          <button class="poster-close-btn" bindtap="closePosterModal">关闭</button>
+        </view>
+        <image wx:if="{{posterImagePath}}" class="poster-preview-img" src="{{posterImagePath}}" mode="aspectFit" bindtap="previewPosterFull" />
+        <view class="muted poster-tip">已附带当前搭配参数与门店名片，可直接保存发给家人或预约量尺。</view>
+        <view class="poster-modal-actions">
+          <button class="secondary" bindtap="previewPosterFull">大图查看</button>
+          <button class="secondary primary" loading="{{posterSaving}}" disabled="{{posterSaving}}" bindtap="savePosterToAlbum">保存到相册</button>
+        </view>
+      </view>
+    </view>
   </block>
   <view wx:else class="missing">
     <view class="panel">没有找到这个商品，可能已从目录移除。</view>

@@ -1,6 +1,15 @@
 const { kinds, rooms, positions, classify } = require('../../data/curtains.js')
+const {
+  SHADING_OPTIONS,
+  MATERIAL_OPTIONS,
+  STYLE_OPTIONS,
+  PRICE_PRESETS,
+  normalizeSellingTags
+} = require('../../data/catalog.js')
 const { readProducts, persistMedia, discardMedia, upsert } = require('../../data/local.js')
 const { DEFAULT_AUTO_CROP, CROP_PRESETS, normalizeCropRect, autoDetectCropFromImage } = require('../../data/fabric-crop.js')
+const { getCloudStatus, uploadMediaIfCloud, saveProductToCloud } = require('../../data/cloud.js')
+
 const toast = title => wx.showToast({ title, icon: 'none' })
 
 function cropViewStyle(rect) {
@@ -16,14 +25,41 @@ function cropViewStyle(rect) {
 
 Page({
   data: {
-    name: '', description: '', kind: 4, room: 0, position: 0, kinds, rooms: rooms.map(r => r.label),
-    positions, mediaType: '', preview: '', fabricTexture: '', posterPath: '',
-    fabricCrop: { ...DEFAULT_AUTO_CROP }, cropPresets: CROP_PRESETS, cropPreset: 'auto', cropDetecting: false,
+    name: '',
+    description: '',
+    shadingRate: '',
+    materialTag: '',
+    priceLabel: '',
+    styleTags: [],
+    shadingOptions: SHADING_OPTIONS,
+    materialOptions: MATERIAL_OPTIONS,
+    styleOptions: STYLE_OPTIONS,
+    pricePresets: PRICE_PRESETS,
+    kind: 4,
+    room: 0,
+    position: 0,
+    kinds,
+    rooms: rooms.map(r => r.label),
+    positions,
+    mediaType: '',
+    preview: '',
+    fabricTexture: '',
+    posterPath: '',
+    fabricCrop: { ...DEFAULT_AUTO_CROP },
+    cropPresets: CROP_PRESETS,
+    cropPreset: 'auto',
+    cropDetecting: false,
     ...cropViewStyle(DEFAULT_AUTO_CROP),
-    missing: false, editing: false, saving: false, picking: false
+    cloudReady: false,
+    missing: false,
+    editing: false,
+    saving: false,
+    picking: false
   },
   onLoad({ id } = {}) {
     this.overrides = {}
+    const cloudStatus = getCloudStatus()
+    this.setData({ cloudReady: !!cloudStatus.ready })
     if (!id) return
     this.existing = readProducts().find(item => item.id === id)
     if (!this.existing) {
@@ -34,12 +70,25 @@ Page({
     }
     const { name, kind, roomIndex, position, mediaType, mediaPath } = this.existing
     const crop = normalizeCropRect(this.existing.fabricCrop || DEFAULT_AUTO_CROP)
+    const tags = normalizeSellingTags(this.existing)
     this.overrides = { kind: true, room: true }
     this.setData({
-      name, description: this.existing.description || '', kind, room: roomIndex, position,
-      mediaType, preview: mediaPath, posterPath: this.existing.posterPath || '',
+      name,
+      description: this.existing.description || '',
+      shadingRate: tags.shadingRate,
+      materialTag: tags.materialTag,
+      priceLabel: tags.priceLabel,
+      styleTags: tags.styleTags,
+      kind,
+      room: roomIndex,
+      position,
+      mediaType,
+      preview: mediaPath,
+      posterPath: this.existing.posterPath || '',
       fabricTexture: this.existing.fabricTexture || '',
-      fabricCrop: crop, cropPreset: 'custom', ...cropViewStyle(crop),
+      fabricCrop: crop,
+      cropPreset: 'custom',
+      ...cropViewStyle(crop),
       editing: true
     })
   },
@@ -53,6 +102,33 @@ Page({
   },
   onDescription(e) {
     this.setData({ description: e.detail.value })
+  },
+  onTagInput(e) {
+    const field = e.currentTarget.dataset.field
+    if (!['shadingRate', 'materialTag', 'priceLabel'].includes(field)) return
+    this.setData({ [field]: e.detail.value })
+  },
+  pickTagPreset(e) {
+    const { field, value } = e.currentTarget.dataset
+    if (!['shadingRate', 'materialTag', 'priceLabel'].includes(field)) return
+    const next = this.data[field] === value ? '' : value
+    this.setData({ [field]: next })
+  },
+  toggleStyleTag(e) {
+    const { value } = e.currentTarget.dataset
+    if (!value) return
+    const current = Array.isArray(this.data.styleTags) ? [...this.data.styleTags] : []
+    const idx = current.indexOf(value)
+    if (idx >= 0) {
+      current.splice(idx, 1)
+    } else {
+      if (current.length >= 4) {
+        toast('最多选择 4 个风格标签')
+        return
+      }
+      current.push(value)
+    }
+    this.setData({ styleTags: current })
   },
   onPicker(e) {
     const field = e.currentTarget.dataset.field
@@ -142,7 +218,8 @@ Page({
     if (!form.name.trim()) { toast('请填写窗帘名称'); return }
     if (!form.preview) { toast('请先选择照片或视频'); return }
     this.setData({ saving: true })
-    if (wx.showLoading) wx.showLoading({ title: '正在保存素材…', mask: true })
+    const cloudReady = getCloudStatus().ready
+    if (wx.showLoading) wx.showLoading({ title: cloudReady ? '正在同步到云端…' : '正在保存素材…', mask: true })
     let newPoster
     let newPath
     let newTexture
@@ -153,8 +230,28 @@ Page({
       if (this.posterTemp) {
         try { newPoster = await persistMedia(this.posterTemp) } catch (_) { /* Video remains playable without a poster. */ }
       }
-      product = upsert(form, this.existing, newPath || form.preview, newTexture || form.fabricTexture,
-        this.temp ? (newPoster || '') : form.posterPath, form.fabricCrop)
+      let finalMediaPath = newPath || form.preview
+      let finalTexturePath = newTexture || form.fabricTexture
+      let finalPosterPath = this.temp ? (newPoster || '') : form.posterPath
+      let cloudSynced = false
+
+      if (cloudReady) {
+        const upMedia = await uploadMediaIfCloud(finalMediaPath, 'curtains/media')
+        const upTexture = finalTexturePath ? await uploadMediaIfCloud(finalTexturePath, 'curtains/textures') : { path: '', uploaded: false }
+        const upPoster = finalPosterPath ? await uploadMediaIfCloud(finalPosterPath, 'curtains/posters') : { path: '', uploaded: false }
+        finalMediaPath = upMedia.path
+        finalTexturePath = upTexture.path
+        finalPosterPath = upPoster.path
+      }
+
+      product = upsert({ ...form, cloudSynced }, this.existing, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
+
+      if (cloudReady) {
+        const syncRes = await saveProductToCloud(product)
+        if (syncRes && syncRes.ok) {
+          product = upsert({ ...form, cloudSynced: true }, product, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
+        }
+      }
     } catch (_) {
       discardMedia(newPoster)
       discardMedia(newPath)
