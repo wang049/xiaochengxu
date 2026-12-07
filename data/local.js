@@ -1,6 +1,6 @@
 const { kinds, rooms, normalizeScheme } = require('./curtains.js')
 const { normalizeCropRect } = require('./fabric-crop.js')
-const { normalizeSellingTags } = require('./catalog.js')
+const { normalizeSellingTags, normalizeCasePhotos } = require('./catalog.js')
 
 const productKey = 'curtain-showroom-products-v1'
 const schemeKey = 'curtain-showroom-schemes-v1'
@@ -9,7 +9,8 @@ function normalizeLocalProduct(item) {
   if (!item || typeof item.id !== 'string') return null
   return {
     ...item,
-    ...normalizeSellingTags(item)
+    ...normalizeSellingTags(item),
+    casePhotos: normalizeCasePhotos(item.casePhotos)
   }
 }
 
@@ -44,6 +45,7 @@ function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '', 
   const items = readProducts(true)
   const cropRect = fabricCrop ? normalizeCropRect(fabricCrop) : (form && form.fabricCrop ? normalizeCropRect(form.fabricCrop) : null)
   const sellingTags = normalizeSellingTags(form)
+  const casePhotos = normalizeCasePhotos(form && form.casePhotos)
   const product = {
     id: existing ? existing.id : `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`,
     name: form.name.trim(), category: kinds[form.kind], room: rooms[form.room].label,
@@ -53,6 +55,7 @@ function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '', 
     color: '#e2d6ca', mediaType: form.mediaType, mediaPath,
     image: form.mediaType === 'image' ? mediaPath : '', fabricTexture, posterPath,
     fabricCrop: cropRect,
+    casePhotos,
     cloudSynced: !!(form && form.cloudSynced)
   }
   const others = items.filter(p => p.id !== product.id)
@@ -65,7 +68,8 @@ function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '', 
 
 function removeProduct(product) {
   wx.setStorageSync(productKey, readProducts(true).filter(p => p.id !== product.id))
-  for (const path of new Set([product.mediaPath, product.fabricTexture, product.posterPath])) discardMedia(path)
+  const caseList = Array.isArray(product.casePhotos) ? product.casePhotos : []
+  for (const path of new Set([product.mediaPath, product.fabricTexture, product.posterPath, ...caseList])) discardMedia(path)
   try {
     const schemes = wx.getStorageSync(schemeKey) || {}
     if (schemes[product.id]) {

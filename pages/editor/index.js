@@ -1,10 +1,12 @@
 const { kinds, rooms, positions, classify } = require('../../data/curtains.js')
 const {
+  MAX_CASE_PHOTOS,
   SHADING_OPTIONS,
   MATERIAL_OPTIONS,
   STYLE_OPTIONS,
   PRICE_PRESETS,
-  normalizeSellingTags
+  normalizeSellingTags,
+  normalizeCasePhotos
 } = require('../../data/catalog.js')
 const { readProducts, persistMedia, discardMedia, upsert } = require('../../data/local.js')
 const { DEFAULT_AUTO_CROP, CROP_PRESETS, normalizeCropRect, autoDetectCropFromImage } = require('../../data/fabric-crop.js')
@@ -45,6 +47,8 @@ Page({
     preview: '',
     fabricTexture: '',
     posterPath: '',
+    casePhotos: [],
+    maxCasePhotos: MAX_CASE_PHOTOS,
     fabricCrop: { ...DEFAULT_AUTO_CROP },
     cropPresets: CROP_PRESETS,
     cropPreset: 'auto',
@@ -86,6 +90,7 @@ Page({
       preview: mediaPath,
       posterPath: this.existing.posterPath || '',
       fabricTexture: this.existing.fabricTexture || '',
+      casePhotos: normalizeCasePhotos(this.existing.casePhotos),
       fabricCrop: crop,
       cropPreset: 'custom',
       ...cropViewStyle(crop),
@@ -212,6 +217,47 @@ Page({
     this.textureTemp = undefined
     this.setData({ fabricTexture: '' })
   },
+  pickCasePhotos() {
+    if (this.data.picking || this.data.saving) return
+    const current = Array.isArray(this.data.casePhotos) ? [...this.data.casePhotos] : []
+    const remain = MAX_CASE_PHOTOS - current.length
+    if (remain <= 0) {
+      toast(`最多添加 ${MAX_CASE_PHOTOS} 张客户安装实拍图`)
+      return
+    }
+    if (!wx.chooseMedia) { toast('请更新微信后再选择照片'); return }
+    this.setData({ picking: true })
+    wx.chooseMedia({
+      count: remain,
+      mediaType: ['image'],
+      sourceType: ['album', 'camera'],
+      sizeType: ['compressed'],
+      success: res => {
+        const files = Array.isArray(res && res.tempFiles) ? res.tempFiles : []
+        const added = []
+        for (const f of files) {
+          if (!f || !f.tempFilePath) continue
+          if (f.size > 20 * 1024 * 1024) continue
+          added.push(f.tempFilePath)
+        }
+        if (!added.length) { toast('未取得可用照片'); return }
+        if (!this.caseTemps) this.caseTemps = new Set()
+        for (const p of added) this.caseTemps.add(p)
+        this.setData({ casePhotos: normalizeCasePhotos([...current, ...added]) })
+      },
+      fail: err => { if (!/cancel/i.test((err && err.errMsg) || '')) toast('无法选择照片，请检查权限') },
+      complete: () => this.setData({ picking: false })
+    })
+  },
+  removeCasePhoto(e) {
+    if (this.data.picking || this.data.saving) return
+    const idx = Number(e.currentTarget.dataset.index)
+    const current = Array.isArray(this.data.casePhotos) ? [...this.data.casePhotos] : []
+    if (!Number.isInteger(idx) || idx < 0 || idx >= current.length) return
+    const [removed] = current.splice(idx, 1)
+    if (this.caseTemps) this.caseTemps.delete(removed)
+    this.setData({ casePhotos: current })
+  },
   async save() {
     const form = this.data
     if (form.missing || form.saving || form.picking || this.saved) return
@@ -223,6 +269,7 @@ Page({
     let newPoster
     let newPath
     let newTexture
+    const newCasePaths = []
     let product
     try {
       newPath = this.temp ? await persistMedia(this.temp) : undefined
@@ -230,39 +277,58 @@ Page({
       if (this.posterTemp) {
         try { newPoster = await persistMedia(this.posterTemp) } catch (_) { /* Video remains playable without a poster. */ }
       }
+      const rawCases = normalizeCasePhotos(form.casePhotos)
+      const persistedCases = []
+      for (const src of rawCases) {
+        if (this.caseTemps && this.caseTemps.has(src)) {
+          const savedCase = await persistMedia(src)
+          newCasePaths.push(savedCase)
+          persistedCases.push(savedCase)
+        } else {
+          persistedCases.push(src)
+        }
+      }
       let finalMediaPath = newPath || form.preview
       let finalTexturePath = newTexture || form.fabricTexture
       let finalPosterPath = this.temp ? (newPoster || '') : form.posterPath
+      let finalCasePhotos = persistedCases
       let cloudSynced = false
 
       if (cloudReady) {
         const upMedia = await uploadMediaIfCloud(finalMediaPath, 'curtains/media')
         const upTexture = finalTexturePath ? await uploadMediaIfCloud(finalTexturePath, 'curtains/textures') : { path: '', uploaded: false }
         const upPoster = finalPosterPath ? await uploadMediaIfCloud(finalPosterPath, 'curtains/posters') : { path: '', uploaded: false }
+        const uploadedCases = []
+        for (const cp of finalCasePhotos) {
+          const upCase = await uploadMediaIfCloud(cp, 'curtains/cases')
+          uploadedCases.push(upCase.path)
+        }
         finalMediaPath = upMedia.path
         finalTexturePath = upTexture.path
         finalPosterPath = upPoster.path
+        finalCasePhotos = uploadedCases
       }
 
-      product = upsert({ ...form, cloudSynced }, this.existing, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
+      product = upsert({ ...form, casePhotos: finalCasePhotos, cloudSynced }, this.existing, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
 
       if (cloudReady) {
         const syncRes = await saveProductToCloud(product)
         if (syncRes && syncRes.ok) {
-          product = upsert({ ...form, cloudSynced: true }, product, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
+          product = upsert({ ...form, casePhotos: finalCasePhotos, cloudSynced: true }, product, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
         }
       }
     } catch (_) {
       discardMedia(newPoster)
       discardMedia(newPath)
       discardMedia(newTexture)
+      for (const p of newCasePaths) discardMedia(p)
       toast('保存失败，请检查本机存储空间')
       this.setData({ saving: false })
       return
     } finally {
       if (wx.hideLoading) wx.hideLoading()
     }
-    const paths = p => [p.mediaPath, p.fabricTexture, p.posterPath]
+    const paths = p => [p.mediaPath, p.fabricTexture, p.posterPath, ...(Array.isArray(p.casePhotos) ? p.casePhotos : [])]
     if (this.existing) {
       const keep = new Set(paths(product))
       for (const path of new Set(paths(this.existing))) if (!keep.has(path)) discardMedia(path)

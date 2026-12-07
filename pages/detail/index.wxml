@@ -26,13 +26,14 @@
         color="{{scene.color}}" pattern="{{scene.pattern}}" left="{{scene.left}}" right="{{scene.right}}"
         opening="{{scheme.opening}}" sheer-color="{{scene.sheerColor}}" sheer-texture="{{scene.sheerTexture}}"
         fabric-texture="{{scene.fabricTexture}}" fabric-crop="{{scene.fabricCrop}}" tint-strength="{{scene.tintStrength}}"
+        custom-bg-image="{{customBgImage}}" custom-window-rect="{{customWindowRect}}"
         view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
         bind:textureerror="onTextureError" />
       <view wx:if="{{previewView === 'tryon'}}" class="tryon-quick-bars" aria-label="窗型与光照快捷切换">
         <view class="capsule-row" aria-label="窗型场景切换">
           <text class="capsule-tag">窗型</text>
           <view class="capsule-group">
-            <button wx:for="{{windowScenes}}" wx:key="id" class="capsule-pill {{index === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{index}}">{{item.label}}</button>
+            <button wx:for="{{windowScenes}}" wx:key="id" class="capsule-pill {{index === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{index}}">{{item.shortLabel || item.label}}</button>
           </view>
         </view>
         <view class="capsule-row" aria-label="光照氛围切换">
@@ -40,6 +41,25 @@
           <view class="capsule-group">
             <button wx:for="{{lightingModes}}" wx:key="id" class="capsule-pill {{index === scheme.lighting ? 'active' : ''}}" bindtap="choose" data-field="lighting" data-index="{{index}}">{{item.label}}</button>
           </view>
+        </view>
+      </view>
+      <view wx:if="{{previewView === 'tryon' && scene.windowScene.isCustomPhoto}}" class="custom-win-bar" aria-label="自家窗户实景试挂控制">
+        <view class="custom-win-actions">
+          <button class="custom-win-btn primary" bindtap="chooseCustomWindowPhoto">{{customBgImage ? '更换窗户照片' : '拍/选自家窗户照片'}}</button>
+          <button wx:if="{{customBgImage}}" class="custom-win-btn" bindtap="toggleCustomWindowTune">{{showCustomTune ? '收起微调' : '微调窗洞'}}</button>
+          <button wx:if="{{customBgImage}}" class="custom-win-btn ghost" bindtap="clearCustomWindowPhoto">清除</button>
+        </view>
+        <view wx:if="{{customBgImage}}" class="custom-win-presets">
+          <text class="capsule-tag">窗洞</text>
+          <view class="capsule-group">
+            <button wx:for="{{customWindowPresets}}" wx:key="key" class="capsule-pill {{customWindowPreset === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="chooseCustomWindowPreset">{{item.label}}</button>
+          </view>
+        </view>
+        <view wx:if="{{customBgImage && showCustomTune}}" class="custom-win-sliders">
+          <view class="cw-slider-row"><text>左右 {{cwX}}%</text><slider value="{{cwX}}" min="2" max="60" step="1" data-field="x" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
+          <view class="cw-slider-row"><text>上下 {{cwY}}%</text><slider value="{{cwY}}" min="4" max="56" step="1" data-field="y" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
+          <view class="cw-slider-row"><text>宽度 {{cwW}}%</text><slider value="{{cwW}}" min="24" max="94" step="1" data-field="w" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
+          <view class="cw-slider-row"><text>高度 {{cwH}}%</text><slider value="{{cwH}}" min="24" max="92" step="1" data-field="h" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
         </view>
       </view>
       <view wx:if="{{previewView === 'tryon' && scene.photoActive}}" class="angle-options" aria-label="照片立体预览角度">
@@ -52,8 +72,9 @@
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
     <block wx:if="{{tab === 'tryon'}}">
     <view class="panel share-strip">
-      <button class="share-action primary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">{{posterGenerating ? '海报生成中…' : '生成选款海报'}}</button>
-      <button class="share-action" open-type="share">转发给家人</button>
+      <button class="share-action wish-btn {{wishlisted ? 'saved' : ''}}" bindtap="toggleWishlist">{{wishlisted ? '♥ 已收藏' : '♡ 收藏对比'}}</button>
+      <button class="share-action primary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">{{posterGenerating ? '生成中…' : '选款海报'}}</button>
+      <button class="share-action" open-type="share">转发家人</button>
     </view>
     <view class="panel model-entry">
       <navigator class="secondary" url="/pages/model/index">查看可旋转的 3D 窗帘样板</navigator>
@@ -122,6 +143,43 @@
         <button class="secondary" bindtap="exportPreview">导出效果图</button>
       </view>
     </view>
+
+    <view class="panel estimator-panel" aria-label="窗帘预算估算器">
+      <view class="est-head">
+        <view class="est-title">窗帘预算估算</view>
+        <text class="est-unit muted">{{budget.unitType === 'sqm' ? ('参考 ¥' + budget.unitPrice + '/㎡') : ('参考 ¥' + budget.unitPrice + '/米')}}</text>
+      </view>
+      <view class="control-label">窗宽 · {{estWidth}} 米</view>
+      <view class="options compact-options">
+        <button wx:for="{{widthPresets}}" wx:key="*this" class="option {{estWidth === item ? 'selected' : ''}}" data-width="{{item}}" bindtap="pickEstWidth">{{item}}m</button>
+      </view>
+      <slider value="{{estWidthSlider}}" min="15" max="60" step="1" bindchange="onEstWidthSlider" activeColor="#695244" />
+      <block wx:if="{{budget.unitType !== 'sqm'}}">
+        <view class="control-label">褶皱倍数</view>
+        <view class="options compact-options">
+          <button wx:for="{{pleatOptions}}" wx:key="value" class="option {{estPleat === item.value ? 'selected' : ''}}" data-pleat="{{item.value}}" bindtap="pickEstPleat">{{item.label}}</button>
+        </view>
+      </block>
+      <view class="control-label">搭配与轨道辅料</view>
+      <view class="options compact-options">
+        <button class="option {{estIncludeSheer ? 'selected' : ''}}" bindtap="toggleEstSheer">{{estIncludeSheer ? '✓ 加配窗纱' : '＋ 加配窗纱'}}</button>
+        <button wx:for="{{hardwareOptions}}" wx:key="id" class="option {{estHardwareId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="pickEstHardware">{{item.label}}</button>
+      </view>
+      <view class="est-result-box">
+        <view class="est-range-row">
+          <text class="est-range-label">参考总价区间</text>
+          <text class="est-range-val">{{budget.rangeLabel}}</text>
+        </view>
+        <view class="est-breakdown">
+          <view wx:for="{{budget.breakdown}}" wx:key="label" class="est-line">
+            <text class="est-line-name">{{item.label}}（{{item.detail}}）</text>
+            <text class="est-line-amt">¥{{item.amount}}</text>
+          </view>
+        </view>
+        <view class="muted est-note">估算价仅供参考，实际按上门实测尺寸与选定配件核价。</view>
+      </view>
+      <button class="appoint-cta" bindtap="openAppointModal">预约免费上门量尺</button>
+    </view>
     </block>
     <block wx:else>
     <view class="panel title-panel">
@@ -144,8 +202,16 @@
         <view>{{product.guide}}</view>
       </view>
       <view class="tools">
+        <button class="secondary {{wishlisted ? 'primary' : ''}}" bindtap="toggleWishlist">{{wishlisted ? '♥ 已收藏' : '♡ 加入心愿单'}}</button>
         <button class="secondary primary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">生成选款海报</button>
-        <button class="secondary" open-type="share">转发给家人</button>
+        <button class="secondary" open-type="share">转发家人</button>
+      </view>
+    </view>
+    <view class="panel" wx:if="{{product.casePhotos && product.casePhotos.length}}">
+      <view class="heading">客户安装实拍（{{product.casePhotos.length}} 张）</view>
+      <view class="muted case-hint">点击任意实拍图可全屏放大查看垂感与自然光效果</view>
+      <view class="case-grid">
+        <image wx:for="{{product.casePhotos}}" wx:key="*this" class="case-thumb" src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewCasePhoto" />
       </view>
     </view>
     <view class="panel" wx:if="{{product.mediaPath}}">
@@ -176,6 +242,35 @@
         <view class="poster-modal-actions">
           <button class="secondary" bindtap="previewPosterFull">大图查看</button>
           <button class="secondary primary" loading="{{posterSaving}}" disabled="{{posterSaving}}" bindtap="savePosterToAlbum">保存到相册</button>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{showAppointModal}}" class="poster-modal-mask" catchtap="closeAppointModal">
+      <view class="poster-modal-card appoint-modal-card" catchtap="noop">
+        <view class="poster-modal-head">
+          <text class="poster-modal-title">预约免费上门量尺</text>
+          <button class="poster-close-btn" bindtap="closeAppointModal">关闭</button>
+        </view>
+        <view class="muted appoint-sub">意向款式：{{product.name}} · 参考预算 {{budget.rangeLabel}}</view>
+        <view class="appoint-field">
+          <text class="appoint-label">您的称呼 *</text>
+          <input class="appoint-input" value="{{appointForm.customerName}}" maxlength="20" placeholder="例如：林女士 / 陈先生" data-field="customerName" bindinput="onAppointInput" />
+        </view>
+        <view class="appoint-field">
+          <text class="appoint-label">联系电话 / 微信号 *</text>
+          <input class="appoint-input" value="{{appointForm.contact}}" maxlength="32" placeholder="方便店主联系安排量尺时间" data-field="contact" bindinput="onAppointInput" />
+        </view>
+        <view class="appoint-field">
+          <text class="appoint-label">小区名称（选填）</text>
+          <input class="appoint-input" value="{{appointForm.community}}" maxlength="48" placeholder="例如：阳光花园二期" data-field="community" bindinput="onAppointInput" />
+        </view>
+        <view class="appoint-field">
+          <text class="appoint-label">大致窗户数量（选填）</text>
+          <input class="appoint-input" value="{{appointForm.windowCount}}" maxlength="16" placeholder="例如：3室2厅共4扇窗" data-field="windowCount" bindinput="onAppointInput" />
+        </view>
+        <view class="poster-modal-actions">
+          <button class="secondary" bindtap="closeAppointModal">取消</button>
+          <button class="secondary primary" loading="{{appointSubmitting}}" disabled="{{appointSubmitting}}" bindtap="submitAppointment">提交预约</button>
         </view>
       </view>
     </view>

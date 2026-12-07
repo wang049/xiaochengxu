@@ -1,12 +1,27 @@
 const { getProduct, describeProduct } = require('../../data/catalog.js')
 const { readProducts, getScheme, saveScheme, removeProduct } = require('../../data/local.js')
-const { rooms, windowScenes, lightingModes, defaultWindowSceneForRoom, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, normalizeScheme, sceneFor, pairSceneFor } = require('../../data/curtains.js')
+const { rooms, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect, lightingModes, defaultWindowSceneForRoom, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations, normalizeScheme, sceneFor, pairSceneFor } = require('../../data/curtains.js')
 const { angles, photoSource } = require('../../data/photo-preview.js')
 const { normalizeCropRect } = require('../../data/fabric-crop.js')
 const { generateRoomPreview } = require('../../data/ai-room-preview.js')
 const { getShopProfile, isOwnerMode } = require('../../data/store.js')
-const { deleteProductFromCloud } = require('../../data/cloud.js')
+const { deleteProductFromCloud, saveAppointmentToCloud } = require('../../data/cloud.js')
 const { buildPosterModel, drawSelectionPoster, buildShareAppMessage } = require('../../data/poster.js')
+const { isWishlisted, toggleWishlist, readWishlistIds } = require('../../data/wishlist.js')
+const { WIDTH_PRESETS, PLEAT_OPTIONS, HARDWARE_OPTIONS, estimateCurtainBudget, saveAppointment } = require('../../data/estimator.js')
+
+const CUSTOM_WINDOW_INDEX = windowScenes.findIndex(item => item.isCustomPhoto)
+
+function customRectSliders(rect) {
+  const r = normalizeWindowRect(rect)
+  return {
+    customWindowRect: r,
+    cwX: Math.round(r.x * 100),
+    cwY: Math.round(r.y * 100),
+    cwW: Math.round(r.w * 100),
+    cwH: Math.round(r.h * 100)
+  }
+}
 
 const schemeKey = s => JSON.stringify(normalizeScheme(s))
 const openingStatus = (opening, dirty) => ({ openingText: opening, dirty })
@@ -35,6 +50,25 @@ Page({
     posterSaving: false,
     showBack: false, forceFallback: false, activePreset: -1, ...openingStatus(36, false),
     textureError: false, photoAngle: 1, rooms, windowScenes, lightingModes, palette, patterns, layouts, layerModes, sheerTones, sheerStyles, combinations,
+    customBgImage: '',
+    customWindowPresets: CUSTOM_WINDOW_PRESETS,
+    customWindowPreset: 'floor',
+    showCustomTune: false,
+    ...customRectSliders(CUSTOM_WINDOW_PRESETS[0].rect),
+    wishlisted: false,
+    wishlistCount: 0,
+    widthPresets: WIDTH_PRESETS,
+    pleatOptions: PLEAT_OPTIONS,
+    hardwareOptions: HARDWARE_OPTIONS,
+    estWidth: 3.0,
+    estWidthSlider: 30,
+    estPleat: 2.0,
+    estIncludeSheer: true,
+    estHardwareId: 'track',
+    budget: estimateCurtainBudget({ width: 3.0, pleatRatio: 2.0, includeSheer: true, hardwareId: 'track' }),
+    showAppointModal: false,
+    appointSubmitting: false,
+    appointForm: { customerName: '', contact: '', community: '', windowCount: '' },
     scheme: normalizeScheme(), scene: pairSceneFor()
   },
   onLoad(options) {
@@ -225,11 +259,15 @@ Page({
     try { forceFallback = wx.getStorageSync('curtain-tryon-force-fallback') === true } catch (_) {}
     if (!old || !product || old.mediaPath !== product.mediaPath) this.setData({ mediaError: false })
     const roomCoverUrl = resolveRoomCover(product)
+    const wishIds = readWishlistIds()
+    const described = product ? describeProduct(product) : null
     const nextPatch = {
       forceFallback,
       ownerMode: isOwnerMode(),
       shopProfile: getShopProfile(),
-      product: product ? describeProduct(product) : null
+      product: described,
+      wishlisted: !!(product && isWishlisted(product.id, wishIds)),
+      wishlistCount: wishIds.length
     }
     if (!old || !product || old.id !== product.id) {
       nextPatch.roomCoverUrl = roomCoverUrl
@@ -237,6 +275,15 @@ Page({
       nextPatch.roomCoverError = false
       nextPatch.aiStatusText = ''
       nextPatch.previewView = product && product.roomCover ? 'room' : 'tryon'
+      const defaultIncludeSheer = !(described && described.category === '纱帘')
+      nextPatch.estIncludeSheer = defaultIncludeSheer
+      nextPatch.budget = estimateCurtainBudget({
+        product: described,
+        width: this.data.estWidth,
+        pleatRatio: this.data.estPleat,
+        includeSheer: defaultIncludeSheer,
+        hardwareId: this.data.estHardwareId
+      })
     } else if (roomCoverUrl && !this.data.roomCoverUrl) {
       nextPatch.roomCoverUrl = roomCoverUrl
     }
@@ -300,6 +347,174 @@ Page({
     if (['lighting', 'tone', 'pattern', 'layout', 'layerMode', 'sheerTone', 'sheerStyle'].includes(field)) {
       this.apply({ ...this.data.scheme, [field]: idx })
     }
+  },
+  chooseCustomWindowPhoto() {
+    const onPicked = tempFilePath => {
+      if (!tempFilePath) { toast('未选取窗户照片'); return }
+      const nextSceneIndex = CUSTOM_WINDOW_INDEX >= 0 ? CUSTOM_WINDOW_INDEX : this.data.scheme.windowScene
+      this.setData({ customBgImage: tempFilePath, previewView: 'tryon' })
+      if (this.data.scheme.windowScene !== nextSceneIndex) {
+        this.apply({ ...this.data.scheme, windowScene: nextSceneIndex })
+      }
+      toast('已套用自家窗户底图，可微调窗洞位置')
+    }
+    if (wx.chooseMedia) {
+      wx.chooseMedia({
+        count: 1,
+        mediaType: ['image'],
+        sourceType: ['album', 'camera'],
+        sizeType: ['compressed'],
+        success: res => {
+          const file = res && res.tempFiles && res.tempFiles[0]
+          onPicked(file && file.tempFilePath)
+        },
+        fail: err => {
+          if (!/cancel/i.test((err && err.errMsg) || '')) toast('无法选择照片，请检查相册/相机权限')
+        }
+      })
+      return
+    }
+    if (wx.chooseImage) {
+      wx.chooseImage({
+        count: 1,
+        sourceType: ['album', 'camera'],
+        sizeType: ['compressed'],
+        success: res => {
+          const path = res && res.tempFilePaths && res.tempFilePaths[0]
+          onPicked(path)
+        },
+        fail: err => {
+          if (!/cancel/i.test((err && err.errMsg) || '')) toast('无法选择照片，请检查相册/相机权限')
+        }
+      })
+      return
+    }
+    toast('当前环境暂不支持选择本地照片')
+  },
+  clearCustomWindowPhoto() {
+    this.setData({ customBgImage: '', showCustomTune: false })
+    toast('已清除自家窗户照片')
+  },
+  chooseCustomWindowPreset(e) {
+    const key = e.currentTarget.dataset.key
+    const preset = CUSTOM_WINDOW_PRESETS.find(item => item.key === key)
+    if (!preset) return
+    this.setData({
+      customWindowPreset: preset.key,
+      ...customRectSliders(preset.rect)
+    })
+  },
+  toggleCustomWindowTune() {
+    this.setData({ showCustomTune: !this.data.showCustomTune })
+  },
+  onCustomWindowSlider(e) {
+    const field = e.currentTarget.dataset.field
+    const val = Number(e.detail.value)
+    if (!['x', 'y', 'w', 'h'].includes(field) || !Number.isFinite(val)) return
+    const next = normalizeWindowRect({ ...this.data.customWindowRect, [field]: val / 100 })
+    this.setData({
+      customWindowPreset: 'custom',
+      ...customRectSliders(next)
+    })
+  },
+  toggleWishlist() {
+    const product = this.data.product
+    if (!product || !product.id) return
+    const res = toggleWishlist(product.id)
+    this.setData({ wishlisted: res.saved, wishlistCount: res.count })
+    toast(res.saved ? '已加入心愿单，可在首页同屏对比' : '已移出心愿单')
+  },
+  _recalcBudget(patch = {}) {
+    const next = {
+      estWidth: patch.estWidth !== undefined ? patch.estWidth : this.data.estWidth,
+      estPleat: patch.estPleat !== undefined ? patch.estPleat : this.data.estPleat,
+      estIncludeSheer: patch.estIncludeSheer !== undefined ? patch.estIncludeSheer : this.data.estIncludeSheer,
+      estHardwareId: patch.estHardwareId !== undefined ? patch.estHardwareId : this.data.estHardwareId
+    }
+    const budget = estimateCurtainBudget({
+      product: this.data.product,
+      width: next.estWidth,
+      pleatRatio: next.estPleat,
+      includeSheer: next.estIncludeSheer,
+      hardwareId: next.estHardwareId
+    })
+    this.setData({
+      ...next,
+      estWidthSlider: Math.round(budget.width * 10),
+      budget
+    })
+  },
+  pickEstWidth(e) {
+    const width = Number(e.currentTarget.dataset.width)
+    if (!Number.isFinite(width)) return
+    this._recalcBudget({ estWidth: width })
+  },
+  onEstWidthSlider(e) {
+    const val = Number(e.detail.value)
+    if (!Number.isFinite(val)) return
+    this._recalcBudget({ estWidth: Number((val / 10).toFixed(1)) })
+  },
+  pickEstPleat(e) {
+    const val = Number(e.currentTarget.dataset.pleat)
+    if (!Number.isFinite(val)) return
+    this._recalcBudget({ estPleat: val })
+  },
+  toggleEstSheer() {
+    this._recalcBudget({ estIncludeSheer: !this.data.estIncludeSheer })
+  },
+  pickEstHardware(e) {
+    const id = e.currentTarget.dataset.id
+    if (!id) return
+    this._recalcBudget({ estHardwareId: id })
+  },
+  openAppointModal() {
+    this.setData({ showAppointModal: true })
+  },
+  closeAppointModal() {
+    this.setData({ showAppointModal: false })
+  },
+  onAppointInput(e) {
+    const field = e.currentTarget.dataset.field
+    if (!['customerName', 'contact', 'community', 'windowCount'].includes(field)) return
+    this.setData({ [`appointForm.${field}`]: e.detail.value })
+  },
+  async submitAppointment() {
+    if (this.data.appointSubmitting) return
+    const product = this.data.product || {}
+    const budget = this.data.budget || {}
+    const form = {
+      ...this.data.appointForm,
+      productId: product.id || '',
+      productName: product.name || '',
+      budgetRange: budget.rangeLabel || '',
+      estimateSummary: budget.summaryText || ''
+    }
+    this.setData({ appointSubmitting: true })
+    try {
+      const saved = saveAppointment(form)
+      if (!saved.ok) {
+        toast(saved.message)
+        return
+      }
+      const cloudRes = await saveAppointmentToCloud(saved.item)
+      this.setData({
+        showAppointModal: false,
+        appointForm: { customerName: '', contact: '', community: '', windowCount: '' }
+      })
+      toast(cloudRes && cloudRes.ok ? '预约成功，已同步至门店' : '预约成功，店主将尽快联系您')
+    } finally {
+      this.setData({ appointSubmitting: false })
+    }
+  },
+  previewCasePhoto(e) {
+    const url = e.currentTarget.dataset.url
+    const urls = (this.data.product && Array.isArray(this.data.product.casePhotos)) ? this.data.product.casePhotos : []
+    if (!urls.length || !wx.previewImage) return
+    wx.previewImage({
+      current: url || urls[0],
+      urls,
+      fail: () => toast('无法打开实拍大图')
+    })
   },
   useCombination(e) {
     const preset = combinations[Number(e.currentTarget.dataset.index)]

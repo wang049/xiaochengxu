@@ -18,9 +18,27 @@
 
 .catalog-header,.catalog-bar,.search-tools { display:flex; align-items:center; justify-content:space-between; gap:12rpx; }
 .catalog-header { margin-bottom:14rpx; }
+.header-right { display:flex; align-items:center; gap:10rpx; }
+.wishlist-entry { width:auto; min-width:0; margin:0; padding:0 18rpx; min-height:58rpx; line-height:58rpx; border-radius:29rpx; font-size:22rpx; font-weight:700; color:#594438; background:#efe5da; border:1rpx solid #dfd0bf; }
+.wishlist-entry::after,.mini-close::after,.compare-go::after { border:0; }
+.wishlist-entry.ready { background:#594438; color:#fffdf8; border-color:#594438; }
 .title { font-size:40rpx; font-weight:800; }
 .sync-pill { padding:6rpx 16rpx; border-radius:24rpx; font-size:21rpx; color:#685a50; background:#e9dfd3; }
 .sync-pill.cloud { color:#2f5e3e; background:#e1f0e5; font-weight:700; }
+
+.package-section { margin-bottom:18rpx; }
+.section-head-row { display:flex; align-items:baseline; justify-content:space-between; margin-bottom:10rpx; }
+.section-sub { font-size:22rpx; }
+.package-scroll { width:100%; white-space:nowrap; }
+.package-row { display:inline-flex; gap:14rpx; padding-bottom:4rpx; }
+.package-card { width:420rpx; background:#fffcf8; border:1rpx solid #e5d8c8; border-radius:18rpx; overflow:hidden; display:inline-flex; flex-direction:column; white-space:normal; flex:none; }
+.package-cover { width:100%; height:156rpx; display:block; background:#e8ddd0; }
+.package-body { padding:14rpx; display:flex; flex-direction:column; gap:6rpx; }
+.package-top { display:flex; align-items:center; justify-content:space-between; gap:8rpx; }
+.package-tag { padding:3rpx 12rpx; border-radius:12rpx; background:#f2e7da; color:#594438; font-size:20rpx; font-weight:700; }
+.package-price { font-size:25rpx; font-weight:800; color:#9a4f2b; }
+.package-title { font-size:27rpx; font-weight:800; color:#322820; line-height:1.3; }
+.package-sub { font-size:21rpx; line-height:1.35; }
 .record-link { display:flex; align-items:center; min-height:88rpx; padding:0 24rpx; border-radius:48rpx; background:#594438; background:var(--brand-primary); color:#fffdf8; font-weight:700; }
 .category-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8rpx; }
 .chip { margin:0; padding:0 14rpx; font-size:26rpx; min-height:88rpx; line-height:1.4; display:flex; align-items:center; justify-content:center; border-radius:14rpx; background:#fffcf8; color:#594438; }
@@ -42,6 +60,8 @@
 .card-pressed { opacity:.8; }
 .poster { position:relative; height:238rpx; }
 .shading-badge { position:absolute; left:10rpx; top:10rpx; padding:4rpx 12rpx; border-radius:16rpx; background:rgba(89, 68, 56, 0.88); color:#fffdf8; font-size:20rpx; font-weight:700; }
+.wish-corner { position:absolute; right:10rpx; top:10rpx; width:56rpx; height:56rpx; border-radius:50%; background:rgba(255, 252, 248, 0.92); color:#7c6352; font-size:30rpx; display:flex; align-items:center; justify-content:center; box-shadow:0 2rpx 8rpx rgba(50, 40, 32, 0.16); }
+.wish-corner.saved { background:#fff2ee; color:#c84b36; }
 .info { padding:14rpx; flex:1; display:flex; flex-direction:column; }
 .name { font-size:29rpx; font-weight:700; }
 .tag-list { display:flex; flex-wrap:wrap; gap:6rpx; margin-top:8rpx; }
@@ -71,3 +91,41 @@
 .form-label { display:block; font-size:23rpx; font-weight:700; color:#594438; margin-bottom:6rpx; }
 .modal-actions { display:flex; gap:14rpx; margin-top:24rpx; }
 .modal-actions .chip { flex:1; }
+.wide-modal { padding:24rpx; }
+.modal-head-row { display:flex; align-items:center; justify-content:space-between; gap:12rpx; margin-bottom:10rpx; }
+.modal-head-row .modal-title { margin-bottom:0; font-size:31rpx; }
+.mini-close { width:auto; min-width:0; margin:0; padding:0 18rpx; min-height:52rpx; line-height:52rpx; border-radius:26rpx; font-size:22rpx; background:#ebe2d8; color:#594438; }
+
+.compare-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12rpx; margin-top:10rpx; }
+.compare-card { background:#f8f2ea; border:1rpx solid #e4d6c5; border-radius:16rpx; padding:12rpx; display:flex; flex-direction:column; gap:6rpx; }
+.compare-poster { position:relative; height:150rpx; border-radius:12rpx; overflow:hidden; }
+.compare-img { width:100%; height:100%; display:block; }
+.compare-remove { position:absolute; right:8rpx; top:8rpx; padding:4rpx 12rpx; border-radius:16rpx; background:rgba(50, 40, 32, 0.72); color:#fffdf8; font-size:19rpx; }
+.compare-name { font-size:25rpx; font-weight:800; color:#322820; }
+.compare-price { font-size:24rpx; font-weight:800; color:#9a4f2b; }
+.compare-kv { font-size:21rpx; color:#4d3d33; line-height:1.35; }
+.compare-go { margin-top:6rpx; width:100%; min-height:58rpx; line-height:58rpx; border-radius:29rpx; background:#594438; color:#fffdf8; font-size:22rpx; font-weight:700; }
+
+.pkg-modal-meta { display:flex; align-items:center; justify-content:space-between; margin-bottom:8rpx; }
+.pkg-modal-price { font-size:32rpx; font-weight:800; color:#9a4f2b; }
+.pkg-room-list { display:flex; flex-direction:column; gap:12rpx; margin-top:12rpx; }
+.pkg-room-item { display:flex; align-items:center; gap:14rpx; padding:14rpx; border-radius:16rpx; background:#f7f1e8; border:1rpx solid #e6d9c9; }
+.pkg-room-img { width:112rpx; height:112rpx; border-radius:12rpx; flex:none; background:#e8ddd0; }
+.pkg-room-info { flex:1; min-width:0; display:flex; flex-direction:column; gap:4rpx; }
+.pkg-room-head { display:flex; align-items:center; justify-content:space-between; gap:8rpx; }
+.pkg-room-label { font-size:21rpx; font-weight:700; color:#7c6352; }
+.pkg-room-price { font-size:22rpx; font-weight:800; color:#9a4f2b; }
+.pkg-room-name { font-size:26rpx; font-weight:800; color:#322820; }
+.pkg-room-note { font-size:21rpx; line-height:1.35; }
+
+.apt-list { display:flex; flex-direction:column; gap:12rpx; margin-top:10rpx; }
+.apt-card { padding:16rpx; border-radius:16rpx; background:#f8f2ea; border:1rpx solid #e5d7c6; display:flex; flex-direction:column; gap:8rpx; }
+.apt-card.done { opacity:0.78; background:#f4f0eb; }
+.apt-head { display:flex; align-items:center; justify-content:space-between; gap:8rpx; }
+.apt-name { font-size:26rpx; font-weight:800; color:#322820; }
+.apt-status { padding:4rpx 14rpx; border-radius:16rpx; font-size:20rpx; font-weight:700; }
+.apt-status.pending { background:#f8e6df; color:#a63a2b; }
+.apt-status.contacted { background:#e1f0e5; color:#2f5e3e; }
+.apt-meta { font-size:22rpx; color:#4d3d33; }
+.apt-actions { display:flex; flex-wrap:wrap; gap:8rpx; margin-top:4rpx; }
+.danger-mini { color:#a63a2b; background:#fbece9; }

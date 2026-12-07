@@ -29,6 +29,8 @@ Component({
     fabricTexture: { type: String, value: '' },
     fabricCrop: { type: Object, value: null },
     tintStrength: { type: Number, value: 0 },
+    customBgImage: { type: String, value: '' },
+    customWindowRect: { type: Object, value: null },
     viewAngle: { type: Number, value: 0 },
     forceFallback: { type: Boolean, value: false }
   },
@@ -39,6 +41,12 @@ Component({
   observers: {
     'room, windowScene, lighting': function (room, windowScene, lighting) {
       this._syncState({ room, windowScene, lighting }, DIRTY_BG | DIRTY_SCENE)
+    },
+    'customWindowRect': function (customWindowRect) {
+      this._syncState({ customWindowRect }, DIRTY_BG | DIRTY_SCENE)
+    },
+    'customBgImage': function (src) {
+      this._loadBgPhoto(src)
     },
     'fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength': function (
       fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength
@@ -56,6 +64,7 @@ Component({
       if (flag) this._enterFallback('force_fallback')
       else if (this._fallbackReason === 'force_fallback') {
         this._cache = new TextureCache(8)
+        this._bgCache = new TextureCache(4)
         this._fallbackReason = null
         this.setData({ renderMode: 'canvas2d', fallbackScene: {} }, () => this._tryInit())
       }
@@ -71,6 +80,7 @@ Component({
         left: 21.76, right: 21.76, opening: 36,
         sheerColor: 'rgba(255,251,245,.71)', sheerTexture: 'plain',
         fabricCrop: null, tintStrength: 0,
+        customBgImage: '', customWindowRect: null, bgPhotoEntry: null,
         currentAngle: 0, targetAngle: 0,
         isDragging: false, animating: false,
         textureEntry: null
@@ -80,13 +90,14 @@ Component({
       this._angleAnim = null
       this._renderer = null
       this._cache = new TextureCache(8)
+      this._bgCache = new TextureCache(4)
       this._destroyed = false
     },
     ready() {
       this._ready = true
-      const { room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricTexture, fabricCrop, tintStrength, viewAngle } = this.properties
+      const { room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricTexture, fabricCrop, tintStrength, customBgImage, customWindowRect, viewAngle } = this.properties
       Object.assign(this._state, { room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture,
-        fabricTexture, fabricCrop, tintStrength, currentAngle: viewAngle, targetAngle: viewAngle, animating: false })
+        fabricTexture, fabricCrop, tintStrength, customBgImage, customWindowRect, currentAngle: viewAngle, targetAngle: viewAngle, animating: false })
       this._angleAnim = null
       this._tryInit()
     },
@@ -212,8 +223,35 @@ Component({
           this._renderer.resize(this._width, this._height, this._dpr)
 
           this._loadTexture(this.properties.fabricTexture)
+          this._loadBgPhoto(this.properties.customBgImage)
           this._scheduleRender(DIRTY_ALL)
         } catch (_) { this._enterFallback('context_unavailable') }
+      })
+    },
+
+    _loadBgPhoto(src) {
+      if (!this._state || this._destroyed) return
+      const clean = typeof src === 'string' ? src.trim() : ''
+      this._state.customBgImage = clean
+      if (!clean) {
+        this._state.bgPhotoEntry = null
+        if (this.data.renderMode === 'fallback') return this._syncFallback()
+        this._scheduleRender(DIRTY_BG | DIRTY_SCENE)
+        return
+      }
+      if (this.data.renderMode === 'fallback') return this._syncFallback()
+      if (!this._canvas) return
+      this._state.bgPhotoEntry = null
+      this._scheduleRender(DIRTY_BG | DIRTY_SCENE)
+      const bgCache = this._bgCache
+      bgCache.load(this._canvas, clean).then(({ entry, stale }) => {
+        if (stale || this._destroyed || !this._renderer || this._bgCache !== bgCache || this._state.customBgImage !== clean) return
+        this._state.bgPhotoEntry = entry
+        this._scheduleRender(DIRTY_BG | DIRTY_SCENE)
+      }).catch(() => {
+        if (this._destroyed || !this._renderer || this._bgCache !== bgCache || this._state.customBgImage !== clean) return
+        this._state.bgPhotoEntry = null
+        this._scheduleRender(DIRTY_BG | DIRTY_SCENE)
       })
     },
 
@@ -292,8 +330,10 @@ Component({
       if (this._renderer) this._renderer.dispose()
       this._renderer = this._canvas = null
       if (this._cache) this._cache.dispose()
+      if (this._bgCache) this._bgCache.dispose()
       if (this._state) {
         this._state.textureEntry = null
+        this._state.bgPhotoEntry = null
         this._state.currentAngle = this._state.targetAngle
         this._state.animating = false
       }
