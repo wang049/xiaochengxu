@@ -15,6 +15,8 @@ function compareVersion(v1 = '0.0.0', v2 = '2.9.0') {
 Component({
   properties: {
     room: { type: Object, value: { wall: '#e9dbc8', floor: '#c6a786' } },
+    windowScene: { type: Object, value: null },
+    lighting: { type: Object, value: null },
     fabric: { type: Boolean, value: true },
     sheer: { type: Boolean, value: true },
     color: { type: String, value: '#ded2bc' },
@@ -35,8 +37,8 @@ Component({
     fallbackScene: {}
   },
   observers: {
-    'room': function (room) {
-      this._syncState({ room }, DIRTY_BG | DIRTY_SCENE)
+    'room, windowScene, lighting': function (room, windowScene, lighting) {
+      this._syncState({ room, windowScene, lighting }, DIRTY_BG | DIRTY_SCENE)
     },
     'fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength': function (
       fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength
@@ -63,6 +65,8 @@ Component({
     created() {
       this._state = {
         room: null,
+        windowScene: null,
+        lighting: null,
         fabric: true, sheer: true, color: '#ded2bc', pattern: 0,
         left: 21.76, right: 21.76, opening: 36,
         sheerColor: 'rgba(255,251,245,.71)', sheerTexture: 'plain',
@@ -80,8 +84,8 @@ Component({
     },
     ready() {
       this._ready = true
-      const { room, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricTexture, fabricCrop, tintStrength, viewAngle } = this.properties
-      Object.assign(this._state, { room, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture,
+      const { room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricTexture, fabricCrop, tintStrength, viewAngle } = this.properties
+      Object.assign(this._state, { room, windowScene, lighting, fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture,
         fabricTexture, fabricCrop, tintStrength, currentAngle: viewAngle, targetAngle: viewAngle, animating: false })
       this._angleAnim = null
       this._tryInit()

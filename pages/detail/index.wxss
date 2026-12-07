@@ -51,6 +51,14 @@
 .angle.active { color:white; background:#594438; }
 .angle::after { border:0; }
 
+.tryon-quick-bars { display:flex; flex-direction:column; gap:8rpx; margin-top:10rpx; }
+.capsule-row { display:flex; align-items:center; gap:10rpx; }
+.capsule-tag { flex:none; font-size:22rpx; font-weight:700; color:#7c6352; min-width:52rpx; }
+.capsule-group { flex:1; display:flex; gap:8rpx; }
+.capsule-pill { flex:1; margin:0; padding:0 12rpx; min-height:60rpx; line-height:60rpx; border-radius:30rpx; font-size:22rpx; color:#594438; background:#f3ede4; border:1rpx solid #dfd2c3; box-sizing:border-box; }
+.capsule-pill::after { border:0; }
+.capsule-pill.active { background:#594438; color:#fffdf8; border-color:#594438; font-weight:700; }
+
 .model-entry { text-align: center; }
 .model-note { margin-top: 8rpx; font-size: 24rpx; }
 
