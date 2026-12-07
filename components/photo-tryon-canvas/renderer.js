@@ -1,5 +1,5 @@
 // components/photo-tryon-canvas/renderer.js
-const { computeCurtainStrips } = require('./geometry.js')
+const { computeCurtainStrips, computeCustomWindowBounds } = require('./geometry.js')
 const { cropRectToPixels } = require('../../data/fabric-crop.js')
 const { windowScenes, lightingModes } = require('../../data/curtains.js')
 
@@ -73,6 +73,44 @@ class TryonRenderer {
       : lightingModes[0]
   }
 
+  _resolveCurtainBounds(state, ws) {
+    if (ws && ws.isCustomPhoto && state && state.customWindowRect) {
+      return computeCustomWindowBounds(state.customWindowRect)
+    }
+    const rect = (ws && ws.windowRect) || { x: 0.21, y: 0.13, w: 0.58, h: 0.67 }
+    return {
+      leftRatio: 0.16,
+      rightRatio: 0.84,
+      topRatio: (ws && ws.curtainTop) || 0.10,
+      bottomRatio: (ws && ws.curtainBottom) || 0.85,
+      sheerTop: (ws && ws.sheerTop) || 0.11,
+      sheerBottom: (ws && ws.sheerBottom) || 0.82,
+      trackY: (ws && ws.trackY) || 0.09,
+      trackX: 0.14,
+      trackW: 0.72,
+      windowRect: rect
+    }
+  }
+
+  _drawCoverPhoto(ctx, photoEntry, w, h) {
+    const iw = Math.max(1, photoEntry.width || w)
+    const ih = Math.max(1, photoEntry.height || h)
+    const imgRatio = iw / ih
+    const canvasRatio = w / h
+    let sx = 0
+    let sy = 0
+    let sw = iw
+    let sh = ih
+    if (imgRatio > canvasRatio) {
+      sw = ih * canvasRatio
+      sx = (iw - sw) / 2
+    } else {
+      sh = iw / canvasRatio
+      sy = (ih - sh) / 2
+    }
+    ctx.drawImage(photoEntry.source, sx, sy, sw, sh, 0, 0, w, h)
+  }
+
   render(state, dirtyFlags = DIRTY_ALL) {
     const { ctx, width: w, height: h } = this
     if (!ctx || w <= 0 || h <= 0) return
@@ -114,8 +152,31 @@ class TryonRenderer {
     const { width: w, height: h } = this
     const ws = this._resolveWindowScene(state)
     const lighting = this._resolveLighting(state)
+    const bounds = this._resolveCurtainBounds(state, ws)
     const angle = state.currentAngle || 0
     const shiftX = angle * -0.45
+
+    // 自家窗户实景照片模式：铺满顾客上传的窗户底图 + 光照氛围联动 + 窗洞轨道
+    if (ws.isCustomPhoto && state && state.bgPhotoEntry && state.bgPhotoEntry.source) {
+      this._drawCoverPhoto(ctx, state.bgPhotoEntry, w, h)
+      if (lighting.ambientWash) {
+        ctx.fillStyle = lighting.ambientWash
+        ctx.fillRect(0, 0, w, h)
+      }
+      if (lighting.id === 'night') {
+        ctx.fillStyle = 'rgba(18, 20, 30, 0.24)'
+        ctx.fillRect(0, 0, w, h)
+        if (lighting.lampGlow > 0) {
+          const lamp = ctx.createRadialGradient(w * 0.5, h * 0.04, 2, w * 0.5, h * 0.12, w * 0.62)
+          lamp.addColorStop(0, `rgba(255, 224, 166, ${(lighting.lampGlow * 0.52).toFixed(3)})`)
+          lamp.addColorStop(1, 'rgba(255, 198, 120, 0)')
+          ctx.fillStyle = lamp
+          ctx.fillRect(0, 0, w, h * 0.72)
+        }
+      }
+      this._drawTrack(ctx, w * bounds.trackX + shiftX * 0.4, h * bounds.trackY, w * bounds.trackW, Math.max(4, h * 0.018), lighting)
+      return
+    }
 
     // 1. 墙面底色 + 侧墙微透视纵深 + 顶角线
     ctx.fillStyle = ws.wall || '#ebe0d0'
@@ -301,10 +362,14 @@ class TryonRenderer {
     }
 
     // 4. 窗帘轨道 + 两端堵头（随窗型 trackY 自适应）
-    const tx = w * 0.14 + shiftX * 0.6
-    const ty = h * (ws.trackY || 0.09)
-    const tw = w * 0.72
+    const tx = w * bounds.trackX + shiftX * 0.6
+    const ty = h * bounds.trackY
+    const tw = w * bounds.trackW
     const th = Math.max(4, h * 0.02)
+    this._drawTrack(ctx, tx, ty, tw, th, lighting)
+  }
+
+  _drawTrack(ctx, tx, ty, tw, th, lighting) {
     const trackGrad = ctx.createLinearGradient(0, ty, 0, ty + th)
     trackGrad.addColorStop(0, lighting.id === 'night' ? '#8b7b6c' : '#a89683')
     trackGrad.addColorStop(1, lighting.id === 'night' ? '#43352c' : '#58473a')
@@ -331,13 +396,18 @@ class TryonRenderer {
     const { width: w, height: h } = this
     const ws = this._resolveWindowScene(state)
     const lighting = this._resolveLighting(state)
+    const bounds = this._resolveCurtainBounds(state, ws)
     const shiftX = (state.currentAngle || 0) * -0.25
-    const rect = ws.windowRect || { x: 0.21, y: 0.13, w: 0.58, h: 0.67 }
+    const rect = bounds.windowRect
 
-    const sx = w * Math.max(0.17, rect.x - 0.025) + shiftX
-    const sw = w * Math.min(0.66, rect.w + 0.05)
-    const sy = h * (ws.sheerTop || 0.11)
-    const sheerBottom = h * (ws.sheerBottom || 0.82)
+    const sx = ws.isCustomPhoto && state && state.customWindowRect
+      ? w * bounds.leftRatio + shiftX * 0.6
+      : w * Math.max(0.17, rect.x - 0.025) + shiftX
+    const sw = ws.isCustomPhoto && state && state.customWindowRect
+      ? w * (bounds.rightRatio - bounds.leftRatio)
+      : w * Math.min(0.66, rect.w + 0.05)
+    const sy = h * bounds.sheerTop
+    const sheerBottom = h * bounds.sheerBottom
     const sh = Math.max(12, sheerBottom - sy)
 
     ctx.save()
@@ -392,24 +462,27 @@ class TryonRenderer {
     const { width: w, height: h } = this
     const ws = this._resolveWindowScene(state)
     const lighting = this._resolveLighting(state)
+    const bounds = this._resolveCurtainBounds(state, ws)
     const angle = state.currentAngle || 0
     const alpha = lighting.castShadowAlpha || 0.24
     const dirX = lighting.lightDir ? -lighting.lightDir.x : -0.52
     const offsetX = dirX * 9 + angle * 0.22
 
-    const topY = h * (ws.curtainTop || 0.10)
-    const botY = h * (ws.curtainBottom || 0.85)
+    const topY = h * bounds.topRatio
+    const botY = h * bounds.bottomRatio
     const panelH = Math.max(10, botY - topY)
-    const marginX = w * 0.16
+    const leftX = w * bounds.leftRatio
+    const rightX = w * bounds.rightRatio
+    const spanW = rightX - leftX
 
     const panels = []
     if (state.left > 0) {
-      const pw = w * (state.left / 100)
-      panels.push({ x: marginX, pw, side: 'left' })
+      const pw = spanW * (state.left / 68)
+      panels.push({ x: leftX, pw, side: 'left' })
     }
     if (state.right > 0) {
-      const pw = w * (state.right / 100)
-      panels.push({ x: w - marginX - pw, pw, side: 'right' })
+      const pw = spanW * (state.right / 68)
+      panels.push({ x: rightX - pw, pw, side: 'right' })
     }
 
     for (let i = 0; i < panels.length; i++) {
@@ -457,6 +530,7 @@ class TryonRenderer {
   _drawPhotoCurtain(ctx, state, side, widthPct, tex) {
     const ws = this._resolveWindowScene(state)
     const lighting = this._resolveLighting(state)
+    const bounds = this._resolveCurtainBounds(state, ws)
     const strips = computeCurtainStrips({
       widthPct,
       side,
@@ -465,8 +539,10 @@ class TryonRenderer {
       viewAngle: state.currentAngle || 0,
       opening: state.opening,
       highQuality: !state.isDragging && !state.animating,
-      topRatio: ws.curtainTop,
-      bottomRatio: ws.curtainBottom,
+      topRatio: bounds.topRatio,
+      bottomRatio: bounds.bottomRatio,
+      leftRatio: bounds.leftRatio,
+      rightRatio: bounds.rightRatio,
       lightDir: lighting.lightDir
     })
     if (!strips.length) return
@@ -553,10 +629,12 @@ class TryonRenderer {
     const { width: w, height: h } = this
     const ws = this._resolveWindowScene(state)
     const lighting = this._resolveLighting(state)
-    const pw = w * (widthPct / 100)
-    const px = side === 'left' ? w * 0.16 : w * 0.84 - pw
-    const py = h * (ws.curtainTop || 0.10)
-    const ph = Math.max(12, h * (ws.curtainBottom || 0.85) - py)
+    const bounds = this._resolveCurtainBounds(state, ws)
+    const spanW = w * (bounds.rightRatio - bounds.leftRatio)
+    const pw = spanW * (widthPct / 68)
+    const px = side === 'left' ? w * bounds.leftRatio : w * bounds.rightRatio - pw
+    const py = h * bounds.topRatio
+    const ph = Math.max(12, h * bounds.bottomRatio - py)
     const foldW = 14
     const waveAmp = Math.max(2, h * 0.014)
     const patternObj = state.pattern > 0 ? this._getPattern(ctx, state.pattern) : null

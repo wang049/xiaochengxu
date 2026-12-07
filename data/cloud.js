@@ -1,9 +1,11 @@
 const { getCloudEnvId, getShopProfile, saveShopProfile, normalizeShopProfile } = require('./store.js')
 const { readProducts, replaceProductsCache } = require('./local.js')
+const { readAppointments, replaceAppointmentsCache, markAppointmentCloudSynced } = require('./estimator.js')
 
 const COLLECTIONS = Object.freeze({
   products: 'products',
-  shopProfile: 'shop_profile'
+  shopProfile: 'shop_profile',
+  appointments: 'appointments'
 })
 
 const SHOP_PROFILE_DOC_ID = 'default'
@@ -271,6 +273,101 @@ async function saveShopProfileToCloud(profile) {
   }
 }
 
+async function saveAppointmentToCloud(appointment) {
+  if (!appointment || !appointment.id) return { ok: false, mode: 'local', reason: '无效预约信息' }
+  const db = getDatabase()
+  if (!db) return { ok: false, mode: 'local', reason: cloudState.reason }
+  const payload = {
+    ...appointment,
+    cloudSynced: true,
+    updatedAt: Date.now()
+  }
+  delete payload._id
+  delete payload._openid
+  try {
+    const col = db.collection(COLLECTIONS.appointments)
+    if (typeof col.doc === 'function' && typeof col.doc(appointment.id).set === 'function') {
+      await col.doc(appointment.id).set({ data: payload })
+    } else {
+      await col.add({ data: { _id: appointment.id, ...payload } })
+    }
+    markAppointmentCloudSynced(appointment.id)
+    cloudState.syncedAt = Date.now()
+    return { ok: true, mode: 'cloud', id: appointment.id }
+  } catch (err) {
+    return {
+      ok: false,
+      mode: 'local',
+      reason: `预约线索云端写入失败，已保存到本机：${err && err.message ? err.message : '网络异常'}`
+    }
+  }
+}
+
+async function syncAppointmentsFromCloud() {
+  const localItems = readAppointments()
+  const db = getDatabase()
+  if (!db) {
+    return { ok: false, mode: 'local', items: localItems, reason: cloudState.reason }
+  }
+  try {
+    const res = await db.collection(COLLECTIONS.appointments).limit(100).get()
+    const cloudDocs = Array.isArray(res && res.data) ? res.data.map(stripCloudMeta).filter(Boolean) : []
+    const byId = new Map()
+    for (const item of localItems) byId.set(item.id, item)
+    for (const item of cloudDocs) byId.set(item.id, item)
+    const merged = replaceAppointmentsCache(Array.from(byId.values()))
+    cloudState.syncedAt = Date.now()
+    return { ok: true, mode: 'cloud', items: merged, cloudCount: cloudDocs.length }
+  } catch (err) {
+    return {
+      ok: false,
+      mode: 'local',
+      items: localItems,
+      reason: `预约线索云端拉取失败，已使用本机记录：${err && err.message ? err.message : '网络异常'}`
+    }
+  }
+}
+
+async function updateAppointmentStatusInCloud(id, status) {
+  if (!id) return { ok: false, mode: 'local' }
+  const db = getDatabase()
+  if (!db) return { ok: false, mode: 'local', reason: cloudState.reason }
+  try {
+    const col = db.collection(COLLECTIONS.appointments)
+    if (typeof col.doc === 'function' && typeof col.doc(id).update === 'function') {
+      await col.doc(id).update({ data: { status, updatedAt: Date.now() } })
+    }
+    cloudState.syncedAt = Date.now()
+    return { ok: true, mode: 'cloud' }
+  } catch (err) {
+    return {
+      ok: false,
+      mode: 'local',
+      reason: `云端状态更新失败，本机已更新：${err && err.message ? err.message : '网络异常'}`
+    }
+  }
+}
+
+async function deleteAppointmentFromCloud(id) {
+  if (!id) return { ok: false, mode: 'local' }
+  const db = getDatabase()
+  if (!db) return { ok: false, mode: 'local', reason: cloudState.reason }
+  try {
+    const col = db.collection(COLLECTIONS.appointments)
+    if (typeof col.doc === 'function') {
+      await col.doc(id).remove()
+    }
+    cloudState.syncedAt = Date.now()
+    return { ok: true, mode: 'cloud' }
+  } catch (err) {
+    return {
+      ok: false,
+      mode: 'local',
+      reason: `云端删除失败，本机已移除：${err && err.message ? err.message : '网络异常'}`
+    }
+  }
+}
+
 module.exports = {
   COLLECTIONS,
   SHOP_PROFILE_DOC_ID,
@@ -283,5 +380,9 @@ module.exports = {
   saveProductToCloud,
   deleteProductFromCloud,
   syncShopProfileFromCloud,
-  saveShopProfileToCloud
+  saveShopProfileToCloud,
+  saveAppointmentToCloud,
+  syncAppointmentsFromCloud,
+  updateAppointmentStatusInCloud,
+  deleteAppointmentFromCloud
 }

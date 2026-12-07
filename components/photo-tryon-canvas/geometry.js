@@ -10,6 +10,31 @@ function easeOutCubic(t) {
   return 1 - p * p * p
 }
 
+function computeCustomWindowBounds(windowRect) {
+  const src = windowRect && typeof windowRect === 'object' ? windowRect : { x: 0.12, y: 0.08, w: 0.76, h: 0.82 }
+  const w = clamp(Number.isFinite(Number(src.w)) ? Number(src.w) : 0.76, 0.24, 0.94)
+  const h = clamp(Number.isFinite(Number(src.h)) ? Number(src.h) : 0.82, 0.24, 0.92)
+  const x = clamp(Number.isFinite(Number(src.x)) ? Number(src.x) : (1 - w) / 2, 0.02, Math.max(0.02, 0.98 - w))
+  const y = clamp(Number.isFinite(Number(src.y)) ? Number(src.y) : 0.08, 0.04, Math.max(0.04, 0.96 - h))
+  const padX = Math.min(0.04, w * 0.06)
+  const leftRatio = clamp(x - padX, 0.02, 0.70)
+  const rightRatio = clamp(x + w + padX, leftRatio + 0.24, 0.98)
+  const topRatio = clamp(y, 0.04, 0.60)
+  const bottomRatio = clamp(y + h, topRatio + 0.24, 0.96)
+  return {
+    leftRatio: Number(leftRatio.toFixed(4)),
+    rightRatio: Number(rightRatio.toFixed(4)),
+    topRatio: Number(topRatio.toFixed(4)),
+    bottomRatio: Number(bottomRatio.toFixed(4)),
+    sheerTop: Number(clamp(topRatio + 0.01, 0.04, 0.62).toFixed(4)),
+    sheerBottom: Number(clamp(bottomRatio - 0.015, topRatio + 0.20, 0.95).toFixed(4)),
+    trackY: Number(clamp(topRatio - 0.014, 0.02, 0.58).toFixed(4)),
+    trackX: Number(clamp(leftRatio - 0.02, 0.01, 0.68).toFixed(4)),
+    trackW: Number(clamp(rightRatio - leftRatio + 0.04, 0.26, 0.98).toFixed(4)),
+    windowRect: { x, y, w, h }
+  }
+}
+
 /**
  * 计算单侧布帘的 3D 褶皱条带几何信息（纯函数，无 wx 依赖）
  * @param {Object} opts
@@ -22,6 +47,8 @@ function easeOutCubic(t) {
  * @param {boolean} opts.highQuality 静止高画质 / 拖动快速模式
  * @param {number} opts.topRatio    顶部挂点相对画布高度比例 (默认 0.10)
  * @param {number} opts.bottomRatio 底部落点相对画布高度比例 (默认 0.86)
+ * @param {number} opts.leftRatio   窗洞左侧挂载比例 (默认 0.16)
+ * @param {number} opts.rightRatio  窗洞右侧挂载比例 (默认 0.84)
  * @param {Object} opts.lightDir    主光源方向 { x, z }
  */
 function computeCurtainStrips({
@@ -34,6 +61,8 @@ function computeCurtainStrips({
   highQuality = true,
   topRatio = 0.10,
   bottomRatio = 0.86,
+  leftRatio = 0.16,
+  rightRatio = 0.84,
   lightDir = null
 }) {
   if (!widthPct || widthPct <= 0 || canvasW <= 0 || canvasH <= 0) return []
@@ -43,12 +72,14 @@ function computeCurtainStrips({
   const maxStrips = highQuality ? 72 : 36
   const count = Math.min(maxStrips, ridges * perRidge)
 
-  // 对齐原 WXSS 水平范围，同时支持不同窗型的顶部/底部高度自适应
-  const marginX = canvasW * 0.16
-  const topY = canvasH * clamp(Number.isFinite(topRatio) ? topRatio : 0.10, 0.04, 0.40)
-  const botY = canvasH * clamp(Number.isFinite(bottomRatio) ? bottomRatio : 0.86, 0.45, 0.96)
-  const panelW = canvasW * (widthPct / 100)
-  const startX = side === 'left' ? marginX : (canvasW - marginX - panelW)
+  // 对齐原 WXSS 水平范围，同时支持不同窗型与自家窗户矩形自适应
+  const safeLeft = clamp(Number.isFinite(leftRatio) ? leftRatio : 0.16, 0.01, 0.72)
+  const safeRight = clamp(Number.isFinite(rightRatio) ? rightRatio : 0.84, safeLeft + 0.22, 0.99)
+  const topY = canvasH * clamp(Number.isFinite(topRatio) ? topRatio : 0.10, 0.04, 0.60)
+  const botY = canvasH * clamp(Number.isFinite(bottomRatio) ? bottomRatio : 0.86, 0.30, 0.96)
+  const spanW = canvasW * (safeRight - safeLeft)
+  const panelW = spanW * (widthPct / 68)
+  const startX = side === 'left' ? (canvasW * safeLeft) : (canvasW * safeRight - panelW)
 
   const cx = canvasW / 2
   const cy = canvasH / 2
@@ -142,4 +173,4 @@ function computeCurtainStrips({
   return strips
 }
 
-module.exports = { clamp, easeOutCubic, computeCurtainStrips }
+module.exports = { clamp, easeOutCubic, computeCustomWindowBounds, computeCurtainStrips }

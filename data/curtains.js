@@ -81,8 +81,54 @@ const windowScenes = [
     hasSill: true,
     isBay: false,
     mullionRatios: [0.5]
+  },
+  {
+    id: 'custom_photo',
+    label: '自家窗户',
+    shortLabel: '自家窗',
+    roomIndex: 0,
+    isCustomPhoto: true,
+    wall: '#ebe0d0',
+    wallAccent: '#dfd1bc',
+    floor: '#c8ab8a',
+    floorAccent: '#b2916e',
+    frameColor: '#f7f1e8',
+    mullionColor: '#efe6d8',
+    sillColor: '#e6d8c5',
+    sillSideColor: '#cfbda7',
+    windowRect: { x: 0.18, y: 0.12, w: 0.64, h: 0.72 },
+    floorY: 0.84,
+    curtainTop: 0.10,
+    curtainBottom: 0.84,
+    sheerTop: 0.11,
+    sheerBottom: 0.82,
+    trackY: 0.088,
+    hasSill: false,
+    isBay: false,
+    mullionRatios: [0.5]
   }
 ]
+
+const CUSTOM_WINDOW_PRESETS = Object.freeze([
+  { key: 'floor', label: '整墙落地', rect: { x: 0.12, y: 0.08, w: 0.76, h: 0.82 } },
+  { key: 'bay', label: '居中飘窗', rect: { x: 0.18, y: 0.14, w: 0.64, h: 0.56 } },
+  { key: 'casement', label: '标准平窗', rect: { x: 0.22, y: 0.16, w: 0.56, h: 0.52 } }
+])
+
+function normalizeWindowRect(raw) {
+  const src = raw && typeof raw === 'object' ? raw : CUSTOM_WINDOW_PRESETS[0].rect
+  const num = (v, fb) => Number.isFinite(Number(v)) ? Number(v) : fb
+  const w = Math.min(0.94, Math.max(0.24, num(src.w, 0.76)))
+  const h = Math.min(0.92, Math.max(0.24, num(src.h, 0.82)))
+  const x = Math.min(Math.max(0.02, 0.98 - w), Math.max(0.02, num(src.x, (1 - w) / 2)))
+  const y = Math.min(Math.max(0.04, 0.96 - h), Math.max(0.04, num(src.y, 0.08)))
+  return {
+    x: Number(x.toFixed(3)),
+    y: Number(y.toFixed(3)),
+    w: Number(w.toFixed(3)),
+    h: Number(h.toFixed(3))
+  }
+}
 const lightingModes = [
   {
     id: 'daylight',
@@ -223,4 +269,4 @@ function sceneFor(value) {
     left: s.layout === 0 ? width / 2 : s.layout === 2 ? 0 : s.layout === 3 ? 68 : width,
     right: s.layout === 0 ? width / 2 : s.layout === 2 ? width : 0 }
 }
-module.exports = { kinds, rooms, windowScenes, lightingModes, defaultWindowSceneForRoom, palette, patterns, layouts, positions, layerModes, sheerTones, sheerStyles, combinations, classify, normalizeScheme, sceneFor, pairSceneFor }
+module.exports = { kinds, rooms, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect, lightingModes, defaultWindowSceneForRoom, palette, patterns, layouts, positions, layerModes, sheerTones, sheerStyles, combinations, classify, normalizeScheme, sceneFor, pairSceneFor }

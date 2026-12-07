@@ -10,6 +10,22 @@ const allStyles = '不限风格'
 const shadingFilters = [allShading, ...SHADING_OPTIONS]
 const styleFilters = [allStyles, ...STYLE_OPTIONS]
 
+const MAX_CASE_PHOTOS = 6
+
+function normalizeCasePhotos(raw) {
+  if (!Array.isArray(raw)) return []
+  const seen = new Set()
+  const out = []
+  for (const item of raw) {
+    const src = typeof item === 'string' ? item.trim() : ''
+    if (!src || seen.has(src)) continue
+    seen.add(src)
+    out.push(src)
+    if (out.length >= MAX_CASE_PHOTOS) break
+  }
+  return out
+}
+
 function normalizeStyleTags(raw) {
   if (Array.isArray(raw)) {
     return Array.from(new Set(raw.map(item => String(item || '').trim()).filter(Boolean))).slice(0, 4)
@@ -32,21 +48,91 @@ function normalizeSellingTags(raw) {
 
 const products = [
   ['linen', '鼠尾草绿棉麻帘', 3, 3, 2, 1, '/assets/samples/room-linen.jpg', '/assets/samples/fabric-linen.jpg',
-    { shadingRate: '60% 半遮光', materialTag: '天然棉麻垂感', priceLabel: '¥78/米起', styleTags: ['原木风', '奶油风'] }],
+    { shadingRate: '60% 半遮光', materialTag: '天然棉麻垂感', priceLabel: '¥78/米起', styleTags: ['原木风', '奶油风'] },
+    ['/assets/samples/room-linen.jpg', '/assets/samples/room-sheer.jpg']],
   ['blackout', '奶咖遮光帘', 0, 1, 1, 0, '/assets/samples/room-blackout.jpg', '/assets/samples/fabric-blackout.jpg',
-    { shadingRate: '95% 全遮光', materialTag: '高精密雪尼尔', priceLabel: '¥68/米起', styleTags: ['奶油风', '现代轻奢'] }],
+    { shadingRate: '95% 全遮光', materialTag: '高精密雪尼尔', priceLabel: '¥68/米起', styleTags: ['奶油风', '现代轻奢'] },
+    ['/assets/samples/room-blackout.jpg', '/assets/samples/room-linen.jpg']],
   ['sheer', '燕麦白纱帘', 1, 0, 0, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg',
-    { shadingRate: '透光窗纱', materialTag: '细腻柔纱', priceLabel: '¥38/米起', styleTags: ['奶油风', '法式复古'] }],
+    { shadingRate: '透光窗纱', materialTag: '细腻柔纱', priceLabel: '¥38/米起', styleTags: ['奶油风', '法式复古'] },
+    ['/assets/samples/room-sheer.jpg', '/assets/samples/room-blackout.jpg']],
   ['roller', '雾霾蓝卷帘', 2, 2, 3, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
-    { shadingRate: '85% 高遮光', materialTag: '防水遮光涂层面料', priceLabel: '¥85/㎡起', styleTags: ['现代轻奢', '极简侘寂'] }]
-].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags]) => ({
+    { shadingRate: '85% 高遮光', materialTag: '防水遮光涂层面料', priceLabel: '¥85/㎡起', styleTags: ['现代轻奢', '极简侘寂'] },
+    ['/assets/samples/room-roller.jpg', '/assets/samples/room-linen.jpg']]
+].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags, casePhotos]) => ({
   id, name, roomIndex, room: rooms[roomIndex].label, category: kinds[kind],
   tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color,
   image: roomCover, roomCover, fabricTexture,
   fabricCrop: { x: 0, y: 0, w: 1, h: 1 },
+  casePhotos: normalizeCasePhotos(casePhotos),
   ...normalizeSellingTags(tags),
   summary: '实景样板 · ' + rooms[roomIndex].label
 }))
+
+const WHOLE_HOUSE_PACKAGES = Object.freeze([
+  {
+    id: 'cream-3b2l',
+    title: '三室两厅奶油风整屋方案',
+    subtitle: '客厅柔纱采光 + 主次卧高遮光安睡',
+    styleTag: '奶油风',
+    priceRange: '¥3,280 起',
+    highlight: '立省约 ¥360 · 含全屋双轨与免费安装',
+    cover: '/assets/samples/room-sheer.jpg',
+    rooms: [
+      { room: '客厅落地窗', productId: 'sheer', note: '燕麦白柔纱配奶咖布帘，白天柔光通透' },
+      { room: '主卧飘窗', productId: 'blackout', note: '95% 全遮光雪尼尔，周末睡到自然醒' },
+      { room: '次卧 / 阳台', productId: 'linen', note: '鼠尾草绿棉麻垂感，清新耐看' }
+    ]
+  },
+  {
+    id: 'wood-blackout',
+    title: '温馨原木高遮光组合',
+    subtitle: '棉麻肌理 + 书房干练卷帘，质感统一',
+    styleTag: '原木风',
+    priceRange: '¥2,680 起',
+    highlight: '适合 90-120㎡ 三居 · 48小时快装',
+    cover: '/assets/samples/room-linen.jpg',
+    rooms: [
+      { room: '客厅', productId: 'linen', note: '天然棉麻半遮光，呼应原木家具暖调' },
+      { room: '主卧', productId: 'blackout', note: '奶咖全遮光，隔热隔音一步到位' },
+      { room: '书房平窗', productId: 'roller', note: '雾霾蓝卷帘省空间，防眩光不占地' }
+    ]
+  },
+  {
+    id: 'cozy-2b1l',
+    title: '精致两居轻盈透光方案',
+    subtitle: '小户型显大秘诀 · 暖系浅调不压抑',
+    styleTag: '极简轻奢',
+    priceRange: '¥1,890 起',
+    highlight: '含静音铝合金轨 · 免费上门量尺',
+    cover: '/assets/samples/room-blackout.jpg',
+    rooms: [
+      { room: '客厅', productId: 'sheer', note: '单层或双层柔纱，视觉拉伸层高' },
+      { room: '主卧', productId: 'blackout', note: '奶咖高精密遮光，夜灯下温润柔和' },
+      { room: '书房 / 飘窗', productId: 'roller', note: '防水防尘易打理，利落显大' }
+    ]
+  }
+])
+
+function resolvePackages(allProducts = products) {
+  const byId = new Map()
+  for (const p of (Array.isArray(allProducts) ? allProducts : [])) {
+    if (p && p.id) byId.set(p.id, p)
+  }
+  return WHOLE_HOUSE_PACKAGES.map(pkg => ({
+    ...pkg,
+    rooms: pkg.rooms.map(r => {
+      const p = byId.get(r.productId) || null
+      return {
+        ...r,
+        productName: p ? p.name : '推荐款式',
+        productPrice: p ? (p.priceLabel || '到店享定制价') : '',
+        productCover: p ? (p.roomCover || p.image || '') : pkg.cover,
+        productShading: p ? (p.shadingRate || '') : ''
+      }
+    })
+  }))
+}
 
 const categories = ['全部', ...kinds]
 const allRooms = '不限房间'
@@ -61,11 +147,21 @@ const guides = [
 
 function describeProduct(product) {
   const kind = kinds.indexOf(product.category)
-  return { ...normalizeSellingTags(product), ...product, ...normalizeSellingTags(product), guide: guides[kind] || guides[4] }
+  return {
+    ...normalizeSellingTags(product),
+    ...product,
+    ...normalizeSellingTags(product),
+    casePhotos: normalizeCasePhotos(product.casePhotos),
+    guide: guides[kind] || guides[4]
+  }
 }
 
 function withLocal(local = []) {
-  const normalized = (Array.isArray(local) ? local : []).map(item => ({ ...item, ...normalizeSellingTags(item) }))
+  const normalized = (Array.isArray(local) ? local : []).map(item => ({
+    ...item,
+    ...normalizeSellingTags(item),
+    casePhotos: normalizeCasePhotos(item.casePhotos)
+  }))
   return [...normalized.filter(p => p.position !== 1), ...products, ...normalized.filter(p => p.position === 1)]
 }
 
@@ -100,16 +196,20 @@ function getProduct(id, local) {
 }
 
 module.exports = {
+  MAX_CASE_PHOTOS,
   SHADING_OPTIONS,
   MATERIAL_OPTIONS,
   STYLE_OPTIONS,
   PRICE_PRESETS,
+  WHOLE_HOUSE_PACKAGES,
   allShading,
   allStyles,
   shadingFilters,
   styleFilters,
+  normalizeCasePhotos,
   normalizeStyleTags,
   normalizeSellingTags,
+  resolvePackages,
   products,
   categories,
   allRooms,

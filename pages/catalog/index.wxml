@@ -20,13 +20,39 @@
     <view class="shop-actions">
       <button class="shop-btn primary" bindtap="callShop">一键拨号</button>
       <button class="shop-btn" bindtap="copyWechat">复制微信</button>
+      <button wx:if="{{ownerMode}}" class="shop-btn" bindtap="openAppointmentsModal">量尺预约({{appointmentCount}})</button>
       <navigator wx:if="{{ownerMode}}" class="shop-btn accent" url="/pages/editor/index">＋ 录入新款</navigator>
     </view>
   </view>
 
+  <view wx:if="{{packages.length}}" class="package-section" aria-label="全屋搭配套餐推荐">
+    <view class="section-head-row">
+      <view class="section-title">全屋搭配套餐</view>
+      <text class="muted section-sub">点开看各房间款式</text>
+    </view>
+    <scroll-view class="package-scroll" scroll-x show-scrollbar="{{false}}">
+      <view class="package-row">
+        <view wx:for="{{packages}}" wx:key="id" class="package-card" data-id="{{item.id}}" bindtap="openPackageModal">
+          <image class="package-cover" src="{{item.cover}}" mode="aspectFill" />
+          <view class="package-body">
+            <view class="package-top">
+              <text class="package-tag">{{item.styleTag}}</text>
+              <text class="package-price">{{item.priceRange}}</text>
+            </view>
+            <view class="package-title">{{item.title}}</view>
+            <view class="muted package-sub">{{item.subtitle}}</view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+
   <view class="catalog-header">
     <view class="title">窗帘展厅</view>
-    <text class="sync-pill {{cloudMode === 'cloud' ? 'cloud' : ''}}">{{cloudMode === 'cloud' ? '云端同步已开启' : '本机展厅模式'}}</text>
+    <view class="header-right">
+      <button class="wishlist-entry {{wishlistCount >= 2 ? 'ready' : ''}}" bindtap="openWishlistModal">♥ 心愿单({{wishlistCount}})</button>
+      <text class="sync-pill {{cloudMode === 'cloud' ? 'cloud' : ''}}">{{cloudMode === 'cloud' ? '云同步' : '本机'}}</text>
+    </view>
   </view>
   <view class="category-grid" aria-label="按产品分类">
     <button wx:for="{{categories}}" wx:key="*this" class="chip {{category === item ? 'active' : ''}}" data-category="{{item}}" bindtap="onCategory">{{item}}</button>
@@ -60,6 +86,7 @@
         <image wx:if="{{item.cover}}" class="product-image" mode="aspectFill" lazy-load="{{true}}" src="{{item.cover}}" data-id="{{item.id}}" data-src="{{item.cover}}" binderror="onCoverError" />
         <block wx:else><template is="curtainScene" data="{{...item.scene, compact: true}}" /></block>
         <text wx:if="{{item.shadingRate}}" class="shading-badge">{{item.shadingRate}}</text>
+        <view class="wish-corner {{item.wishlisted ? 'saved' : ''}}" data-id="{{item.id}}" catchtap="toggleWishlistItem" aria-label="{{item.wishlisted ? '取消收藏' : '加入心愿单'}}">{{item.wishlisted ? '♥' : '♡'}}</view>
         <text wx:if="{{item.mediaType === 'video'}}" class="video-cover">▶ 实拍视频</text>
         <text wx:elif="{{item.hasRoomCover}}" class="scene-badge">实景主图 · 可试搭</text>
         <text wx:elif="{{item.isLocal && item.hasTryon}}" class="scene-badge">实拍 · 可试搭</text>
@@ -126,6 +153,86 @@
       <view class="modal-actions">
         <button class="chip" bindtap="closeShopEditor">取消</button>
         <button class="chip active" loading="{{savingShop}}" disabled="{{savingShop}}" bindtap="saveShopEditor">保存名片</button>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showWishlistModal}}" class="modal-mask" catchtap="closeWishlistModal">
+    <view class="modal-card wide-modal" catchtap="noop">
+      <view class="modal-head-row">
+        <view class="modal-title">心愿单同屏对比（{{compareItems.length}}/4）</view>
+        <button class="mini-close" bindtap="closeWishlistModal">关闭</button>
+      </view>
+      <view wx:if="{{!compareItems.length}}" class="muted modal-desc">还没有收藏款式。点商品卡片右上角「♡」加入 2–4 款，即可同屏对比价格、遮光率与面料。</view>
+      <block wx:else>
+        <view wx:if="{{compareItems.length < 2}}" class="muted modal-desc">再收藏 1 款即可同屏并排对比，也可先点击下方款式试搭。</view>
+        <view class="compare-grid">
+          <view wx:for="{{compareItems}}" wx:key="id" class="compare-card">
+            <view class="compare-poster" style="background-color:{{item.color}}">
+              <image wx:if="{{item.cover}}" class="compare-img" src="{{item.cover}}" mode="aspectFill" />
+              <text class="compare-remove" data-id="{{item.id}}" catchtap="removeCompareItem">移出</text>
+            </view>
+            <view class="compare-name">{{item.name}}</view>
+            <view class="compare-price">{{item.priceLabel}}</view>
+            <view class="compare-kv"><text class="muted">遮光：</text><text>{{item.shadingRate}}</text></view>
+            <view class="compare-kv"><text class="muted">材质：</text><text>{{item.materialTag}}</text></view>
+            <view class="compare-kv"><text class="muted">风格：</text><text>{{item.styleTags.length ? item.styleTags.join(' / ') : '百搭暖系'}}</text></view>
+            <button class="compare-go" data-id="{{item.id}}" bindtap="jumpToProduct">去试搭 ›</button>
+          </view>
+        </view>
+      </block>
+    </view>
+  </view>
+
+  <view wx:if="{{showPackageModal && activePackage}}" class="modal-mask" catchtap="closePackageModal">
+    <view class="modal-card wide-modal" catchtap="noop">
+      <view class="modal-head-row">
+        <view class="modal-title">{{activePackage.title}}</view>
+        <button class="mini-close" bindtap="closePackageModal">关闭</button>
+      </view>
+      <view class="pkg-modal-meta">
+        <text class="package-tag">{{activePackage.styleTag}}</text>
+        <text class="pkg-modal-price">{{activePackage.priceRange}}</text>
+      </view>
+      <view class="muted modal-desc">{{activePackage.highlight}}</view>
+      <view class="pkg-room-list">
+        <view wx:for="{{activePackage.rooms}}" wx:key="room" class="pkg-room-item" data-id="{{item.productId}}" bindtap="jumpToProduct">
+          <image class="pkg-room-img" src="{{item.productCover}}" mode="aspectFill" />
+          <view class="pkg-room-info">
+            <view class="pkg-room-head">
+              <text class="pkg-room-label">{{item.room}}</text>
+              <text class="pkg-room-price">{{item.productPrice}}</text>
+            </view>
+            <view class="pkg-room-name">{{item.productName}}</view>
+            <view class="muted pkg-room-note">{{item.note}}</view>
+          </view>
+          <text class="cta">试搭 ›</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:if="{{showAppointmentsModal}}" class="modal-mask" catchtap="closeAppointmentsModal">
+    <view class="modal-card wide-modal" catchtap="noop">
+      <view class="modal-head-row">
+        <view class="modal-title">免费量尺预约线索（{{appointments.length}}）</view>
+        <button class="mini-close" bindtap="closeAppointmentsModal">关闭</button>
+      </view>
+      <view wx:if="{{!appointments.length}}" class="muted modal-desc">暂无顾客预约记录。顾客在商品详情页使用预算估算器并提交预约后会展示在这里。</view>
+      <view wx:else class="apt-list">
+        <view wx:for="{{appointments}}" wx:key="id" class="apt-card {{item.status === 'contacted' ? 'done' : ''}}">
+          <view class="apt-head">
+            <text class="apt-name">{{item.customerName}} · {{item.contact}}</text>
+            <text class="apt-status {{item.status}}">{{item.status === 'contacted' ? '已联系' : '待联系'}}</text>
+          </view>
+          <view wx:if="{{item.productName}}" class="apt-meta">意向：{{item.productName}}<text wx:if="{{item.budgetRange}}"> · 预算 {{item.budgetRange}}</text></view>
+          <view wx:if="{{item.community || item.windowCount}}" class="apt-meta muted">{{item.community || '未填小区'}}<text wx:if="{{item.windowCount}}"> · {{item.windowCount}}</text></view>
+          <view class="apt-actions">
+            <button class="owner-mini-btn" data-contact="{{item.contact}}" bindtap="copyAppointmentContact">复制联系</button>
+            <button class="owner-mini-btn" data-id="{{item.id}}" data-status="{{item.status}}" bindtap="toggleAppointmentDone">{{item.status === 'contacted' ? '标待联系' : '标已联系'}}</button>
+            <button class="owner-mini-btn danger-mini" data-id="{{item.id}}" bindtap="removeAppointmentItem">删除</button>
+          </view>
+        </view>
       </view>
     </view>
   </view>

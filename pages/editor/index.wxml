@@ -67,6 +67,16 @@
       </view>
     </view>
 
+    <view class="field">客户安装实拍案例图（选填，最多 {{maxCasePhotos}} 张）</view>
+    <view class="muted">上传真实客户家的安装效果，顾客可在商品详情页点击放大查看。</view>
+    <view class="case-editor-grid">
+      <view wx:for="{{casePhotos}}" wx:key="*this" class="case-editor-item">
+        <image class="case-editor-img" src="{{item}}" mode="aspectFill" />
+        <view class="case-editor-del" data-index="{{index}}" bindtap="removeCasePhoto">×</view>
+      </view>
+      <button wx:if="{{casePhotos.length < maxCasePhotos}}" class="case-editor-add" disabled="{{saving || picking}}" bindtap="pickCasePhotos">＋ 添加实拍</button>
+    </view>
+
     <view class="field">商品介绍（选填）</view>
     <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可以填写已确认的材质、尺寸或使用特点" bindinput="onDescription" disabled="{{saving}}" />
     <view class="counter muted">{{description.length}}/180</view>
