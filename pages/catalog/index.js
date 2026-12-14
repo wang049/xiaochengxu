@@ -261,6 +261,21 @@ Page({
       toast(`门店微信：${wechat}`)
     }
   },
+  onBrandTap() {
+    if (this.data.ownerMode) return
+    const now = Date.now()
+    if (!this._brandTapAt || now - this._brandTapAt > 1800) {
+      this._brandTapCount = 1
+    } else {
+      this._brandTapCount = (this._brandTapCount || 0) + 1
+    }
+    this._brandTapAt = now
+    if (this._brandTapCount >= 5) {
+      this._brandTapCount = 0
+      this._brandTapAt = 0
+      this.openOwnerEntry()
+    }
+  },
   openOwnerEntry() {
     if (this.data.ownerMode) {
       this.openShopEditor()

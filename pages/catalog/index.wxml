@@ -2,15 +2,14 @@
 <view class="wrap">
   <view class="dewu-top-dock">
     <view class="brand-bar">
-      <view class="brand-left" bindlongpress="openOwnerEntry">
+      <view class="brand-left" bindlongpress="openOwnerEntry" bindtap="onBrandTap">
         <text class="brand-title">{{shopProfile.shopName}}</text>
         <text class="brand-dot" wx:if="{{cloudMode === 'cloud'}}">云端</text>
       </view>
       <view class="brand-actions">
         <view class="icon-pill {{wishlistCount >= 2 ? 'ready' : ''}}" bindtap="openWishlistModal">♡ {{wishlistCount}}</view>
         <view class="icon-pill accent" bindtap="openServiceModal">客服</view>
-        <view wx:if="{{!ownerMode}}" class="icon-pill ghost" bindtap="openOwnerEntry">管理</view>
-        <block wx:else>
+        <block wx:if="{{ownerMode}}">
           <navigator wx:if="{{ownerMode}}" class="icon-pill accent" url="/pages/editor/index">＋上新</navigator>
           <view class="icon-pill ghost" bindtap="openShopEditor">名片</view>
           <view class="icon-pill ghost" bindtap="exitOwnerMode">退出</view>
