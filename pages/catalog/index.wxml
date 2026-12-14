@@ -49,6 +49,49 @@
     </view>
   </view>
 
+  <view wx:if="{{showHomeShowcase}}" class="home-showcase">
+    <view class="cat-grid" aria-label="窗帘与窗纱品类直达">
+      <view wx:for="{{categoryTiles}}" wx:key="category" class="cat-tile" data-category="{{item.category}}" bindtap="onCategory">
+        <view class="cat-tile-top">
+          <text class="cat-tile-title">{{item.title}}</text>
+          <text class="cat-tile-count">{{item.count}}款</text>
+        </view>
+        <text class="cat-tile-sub">{{item.sub}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{hotItems.length}}" class="hot-section" aria-label="首页热门精选">
+      <view class="section-head-row">
+        <view class="section-title-group">
+          <text class="section-title">热门精选</text>
+          <text class="hot-pill">门店热卖</text>
+        </view>
+        <text class="section-link" data-category="热门" bindtap="onCategory">全部热门 ›</text>
+      </view>
+      <scroll-view class="hot-scroll" scroll-x show-scrollbar="{{false}}">
+        <view class="hot-row">
+          <navigator wx:for="{{hotItems}}" wx:key="id" class="hot-card" url="/pages/detail/index?id={{item.id}}" hover-class="card-pressed">
+            <view class="hot-poster">
+              <image class="hot-img" src="{{item.cover}}" mode="aspectFill" lazy-load="{{true}}" />
+            </view>
+            <view class="hot-info">
+              <view class="hot-name">{{item.name}}</view>
+              <view class="hot-foot">
+                <text class="hot-price">{{item.priceLabel}}</text>
+                <text class="hot-cat">{{item.category}}</text>
+              </view>
+            </view>
+          </navigator>
+        </view>
+      </scroll-view>
+    </view>
+
+    <view class="catalog-divider-head">
+      <text class="section-title">全店窗帘窗纱</text>
+      <text class="muted section-sub">{{totalCount}} 款实拍</text>
+    </view>
+  </view>
+
   <view class="sub-strip">
     <view class="usage-pills" aria-label="务实居家与商务办公双场景切换">
       <button wx:for="{{usageModes}}" wx:key="id" class="usage-mini {{usageMode === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="onUsageMode">{{item.label}}</button>

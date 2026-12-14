@@ -66,31 +66,31 @@ function normalizeSellingTags(raw) {
 }
 
 const products = [
-  ['blackout', '奶咖记忆定型遮光帘', 0, 1, 2, 0, '/assets/samples/room-blackout.jpg', '/assets/samples/fabric-blackout.jpg',
-    { shadingRate: '95% 全遮光', materialTag: '高精密雪尼尔', priceLabel: '¥68/米起', styleTags: ['奶油风', '现代轻奢'] },
-    ['/assets/samples/room-blackout.jpg', '/assets/samples/room-sheer.jpg'], 'practical'],
-  ['linen', '奶杏肌理花边棉麻帘', 3, 1, 1, 1, '/assets/samples/room-linen.jpg', '/assets/samples/fabric-linen.jpg',
-    { shadingRate: '60% 半遮光', materialTag: '天然棉麻垂感', priceLabel: '¥88/米起', styleTags: ['原木风', '奶油风'] },
-    ['/assets/samples/room-linen.jpg', '/assets/samples/room-sheer.jpg'], 'practical'],
-  ['sheer', '奶油法式柔光透纱帘', 1, 0, 1, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg',
-    { shadingRate: '透光窗纱', materialTag: '细腻柔纱', priceLabel: '¥42/米起', styleTags: ['奶油风', '法式复古'] },
-    ['/assets/samples/room-sheer.jpg', '/assets/samples/room-linen.jpg'], 'practical'],
-  ['roller', '烟灰米白拼色简约帘', 2, 2, 5, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
-    { shadingRate: '85% 高遮光', materialTag: '防水遮光涂层面料', priceLabel: '¥85/㎡起', styleTags: ['现代轻奢', '极简侘寂'] },
-    ['/assets/samples/room-roller.jpg', '/assets/samples/room-charcoal-tassel.jpg'], 'both'],
-  ['pearl-grey', '浅灰银边双色高精密帘', 0, 0, 5, 0, '/assets/samples/room-pearl-grey.jpg', '/assets/samples/fabric-pearl-grey.jpg',
-    { shadingRate: '95% 全遮光', materialTag: '高精密雪尼尔', priceLabel: '¥98/米起', styleTags: ['现代轻奢', '奶油风'] },
-    ['/assets/samples/room-pearl-grey.jpg', '/assets/samples/room-sheer.jpg'], 'practical'],
-  ['silver-velvet', '银灰压花轻奢雪尼尔帘', 3, 0, 5, 1, '/assets/samples/room-silver-velvet.jpg', '/assets/samples/fabric-silver-velvet.jpg',
-    { shadingRate: '85% 高遮光', materialTag: '高精密雪尼尔', priceLabel: '¥108/米起', styleTags: ['现代轻奢', '极简侘寂'] },
-    ['/assets/samples/room-silver-velvet.jpg', '/assets/samples/room-pearl-grey.jpg'], 'practical'],
-  ['charcoal-tassel', '深炭灰流苏配白纱帘', 0, 0, 8, 0, '/assets/samples/room-charcoal-tassel.jpg', '/assets/samples/fabric-charcoal-tassel.jpg',
-    { shadingRate: '95% 全遮光', materialTag: '绒感记忆定型', priceLabel: '¥118/米起', styleTags: ['现代轻奢', '极简侘寂'] },
-    ['/assets/samples/room-charcoal-tassel.jpg', '/assets/samples/room-roller.jpg'], 'both'],
-  ['mist-silk', '雾灰绒感配白纱客厅帘', 3, 3, 5, 1, '/assets/samples/room-mist-silk.jpg', '/assets/samples/fabric-mist-silk.jpg',
-    { shadingRate: '85% 高遮光', materialTag: '绒感记忆定型', priceLabel: '¥92/米起', styleTags: ['奶油风', '现代轻奢'] },
-    ['/assets/samples/room-mist-silk.jpg', '/assets/samples/room-sheer.jpg'], 'practical']
-].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags, casePhotos, usageMode]) => ({
+  ['blackout', '奶咖高精密黑丝遮光帘', 0, 1, 2, 0, '/assets/samples/room-blackout.jpg', '/assets/samples/fabric-blackout.jpg',
+    { shadingRate: '95% 全遮光', materialTag: '高精密黑丝雪尼尔', priceLabel: '¥68/米起', styleTags: ['奶油风', '现代轻奢'] },
+    ['/assets/samples/room-blackout.jpg', '/assets/samples/room-sheer.jpg'], 'practical', true],
+  ['linen', '奶杏生态亚麻蕾丝花边帘', 3, 1, 1, 1, '/assets/samples/room-linen.jpg', '/assets/samples/fabric-linen.jpg',
+    { shadingRate: '60% 半遮光', materialTag: '生态亚麻垂感织造', priceLabel: '¥88/米起', styleTags: ['原木风', '奶油风'] },
+    ['/assets/samples/room-linen.jpg', '/assets/samples/room-sheer.jpg'], 'practical', true],
+  ['sheer', '奶油法式幻影柔光金刚纱', 1, 0, 1, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg',
+    { shadingRate: '透光窗纱', materialTag: '高支金刚柔光纱', priceLabel: '¥42/米起', styleTags: ['奶油风', '法式复古'] },
+    ['/assets/samples/room-sheer.jpg', '/assets/samples/room-linen.jpg'], 'practical', true],
+  ['roller', '烟灰米白撞色工程遮光帘', 2, 2, 5, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
+    { shadingRate: '85% 高遮光', materialTag: '防污涂层面料', priceLabel: '¥85/㎡起', styleTags: ['现代轻奢', '极简侘寂'] },
+    ['/assets/samples/room-roller.jpg', '/assets/samples/room-charcoal-tassel.jpg'], 'both', false],
+  ['pearl-grey', '珍珠灰银丝滚边高精密帘', 0, 0, 5, 0, '/assets/samples/room-pearl-grey.jpg', '/assets/samples/fabric-pearl-grey.jpg',
+    { shadingRate: '95% 全遮光', materialTag: '高精密缎面垂感', priceLabel: '¥98/米起', styleTags: ['现代轻奢', '奶油风'] },
+    ['/assets/samples/room-pearl-grey.jpg', '/assets/samples/room-sheer.jpg'], 'practical', true],
+  ['silver-velvet', '银灰意式提花压花雪尼尔', 3, 0, 5, 1, '/assets/samples/room-silver-velvet.jpg', '/assets/samples/fabric-silver-velvet.jpg',
+    { shadingRate: '85% 高遮光', materialTag: '意式提花雪尼尔', priceLabel: '¥108/米起', styleTags: ['现代轻奢', '极简侘寂'] },
+    ['/assets/samples/room-silver-velvet.jpg', '/assets/samples/room-pearl-grey.jpg'], 'practical', false],
+  ['charcoal-tassel', '深炭灰重磅丝绒流苏双层帘', 0, 0, 8, 0, '/assets/samples/room-charcoal-tassel.jpg', '/assets/samples/fabric-charcoal-tassel.jpg',
+    { shadingRate: '95% 全遮光', materialTag: '重磅羊绒感丝绒', priceLabel: '¥118/米起', styleTags: ['现代轻奢', '极简侘寂'] },
+    ['/assets/samples/room-charcoal-tassel.jpg', '/assets/samples/room-roller.jpg'], 'both', false],
+  ['mist-silk', '雾灰天丝绒垂感客厅布帘', 3, 3, 5, 1, '/assets/samples/room-mist-silk.jpg', '/assets/samples/fabric-mist-silk.jpg',
+    { shadingRate: '85% 高遮光', materialTag: '天丝混纺绒面', priceLabel: '¥92/米起', styleTags: ['奶油风', '现代轻奢'] },
+    ['/assets/samples/room-mist-silk.jpg', '/assets/samples/room-sheer.jpg'], 'practical', false]
+].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags, casePhotos, usageMode, isHot]) => ({
   id, name, roomIndex, room: rooms[roomIndex].label, category: kinds[kind],
   tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color,
   image: roomCover, roomCover, fabricTexture,
@@ -98,6 +98,7 @@ const products = [
   tryonOpen: '/assets/tryon/' + id + '-open.jpg',
   fabricCrop: { x: 0, y: 0, w: 1, h: 1 },
   usageMode: normalizeUsageMode(usageMode),
+  isHot: Boolean(isHot),
   casePhotos: normalizeCasePhotos(casePhotos),
   ...normalizeSellingTags(tags),
   summary: '门店实拍 · ' + rooms[roomIndex].label
@@ -189,7 +190,14 @@ function resolvePackages(allProducts = products, usageMode = 'all') {
     }))
 }
 
-const categories = ['全部', ...kinds]
+const HOT_CATEGORY = '热门'
+const categories = ['全部', HOT_CATEGORY, '遮光帘', '布艺帘', '纱帘', '卷帘 / 百叶']
+const CATEGORY_SHOWCASE = Object.freeze([
+  { category: '遮光帘', title: '遮光布帘', sub: '高精密全遮光' },
+  { category: '布艺帘', title: '棉麻雪尼尔', sub: '垂感肌理布艺' },
+  { category: '纱帘', title: '透光窗纱', sub: '柔光不透人' },
+  { category: '卷帘 / 百叶', title: '卷帘 / 工程', sub: '极简防污耐用' }
+])
 const allRooms = '不限房间'
 const roomFilters = [allRooms, ...rooms.map(room => room.label)]
 const guides = [
@@ -229,7 +237,12 @@ function selectProducts(category, query, items = products, room = allRooms, extr
   const usageMode = extra && extra.usageMode ? extra.usageMode : 'all'
   return items.filter(p => {
     if (!matchesUsageMode(p.usageMode, usageMode)) return false
-    if ((category !== '全部' && p.category !== category) || (room !== allRooms && p.room !== room)) return false
+    if (category === HOT_CATEGORY) {
+      if (!p.isHot) return false
+    } else if (category !== '全部' && p.category !== category) {
+      return false
+    }
+    if (room !== allRooms && p.room !== room) return false
     const tags = normalizeSellingTags(p)
     if (shading !== allShading && tags.shadingRate !== shading) return false
     if (style !== allStyles && !tags.styleTags.includes(style)) return false
@@ -272,6 +285,8 @@ module.exports = {
   normalizeStyleTags,
   normalizeSellingTags,
   resolvePackages,
+  HOT_CATEGORY,
+  CATEGORY_SHOWCASE,
   products,
   categories,
   allRooms,

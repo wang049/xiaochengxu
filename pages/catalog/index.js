@@ -2,6 +2,8 @@ const { kinds, sceneFor } = require('../../data/curtains.js')
 const {
   products,
   categories,
+  HOT_CATEGORY,
+  CATEGORY_SHOWCASE,
   allRooms,
   roomFilters,
   allShading,
@@ -59,6 +61,12 @@ Page({
     totalCount: products.length,
     groups: [],
     galleryItems: products.slice(0, PAGE_SIZE),
+    showHomeShowcase: true,
+    hotItems: products.filter(p => p.isHot),
+    categoryTiles: CATEGORY_SHOWCASE.map(tile => ({
+      ...tile,
+      count: products.filter(p => p.category === tile.category).length
+    })),
     shopProfile: getShopProfile(),
     ownerMode: false,
     cloudMode: 'local',
@@ -126,8 +134,26 @@ Page({
   onUnload() { this.onHide() },
   update(next = {}, visibleCount = PAGE_SIZE) {
     const { category, room, shading, style, usageMode, query, mode } = { ...this.data, ...next }
-    this.items = selectProducts(category, query, this.source || products, room, { shading, style, usageMode })
+    const allSource = this.source || products
+    this.items = selectProducts(category, query, allSource, room, { shading, style, usageMode })
     this.visibleCount = Math.max(PAGE_SIZE, visibleCount)
+    const showHomeShowcase = mode === 'gallery' && category === '全部' && !String(query || '').trim() &&
+      room === allRooms && shading === allShading && style === allStyles && usageMode === 'all'
+    const overrides = this.coverOverrides || {}
+    const hotItems = showHomeShowcase
+      ? allSource.filter(p => p.isHot).map(item => ({
+          id: item.id,
+          name: item.name,
+          category: item.category,
+          priceLabel: item.priceLabel || '到店定制',
+          shadingRate: item.shadingRate || '',
+          cover: (overrides[item.id] && overrides[item.id].path) || item.roomCover || item.image || ''
+        }))
+      : []
+    const categoryTiles = CATEGORY_SHOWCASE.map(tile => ({
+      ...tile,
+      count: allSource.filter(p => p.category === tile.category).length
+    }))
     const groupRows = items => groupProducts(items).map(g => ({
       ...g,
       products: g.products.map(({ id, name, priceLabel, shadingRate }) => ({ id, name, priceLabel, shadingRate }))
@@ -140,7 +166,10 @@ Page({
       usageMode,
       query,
       mode,
-      packages: resolvePackages(this.source || products, usageMode),
+      showHomeShowcase,
+      hotItems,
+      categoryTiles,
+      packages: resolvePackages(allSource, usageMode),
       totalCount: this.items.length,
       groups: mode === 'index' ? groupRows(this.items) : [],
       galleryItems: mode === 'gallery' ? this.gallery() : []
@@ -164,6 +193,7 @@ Page({
         styleTags: tags.styleTags,
         wishlisted: wishSet.has(id),
         isLocal: !!mediaPath,
+        isHot: !!item.isHot,
         cloudSynced: !!cloudSynced,
         hasRoomCover: !!roomCover,
         hasTryon: !!(fabricTexture || (mediaType === 'image' && mediaPath)),
