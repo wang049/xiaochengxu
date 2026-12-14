@@ -10,6 +10,7 @@ const {
 } = require('../../data/catalog.js')
 const { readProducts, persistMedia, discardMedia, upsert } = require('../../data/local.js')
 const { DEFAULT_AUTO_CROP, CROP_PRESETS, normalizeCropRect, autoDetectCropFromImage } = require('../../data/fabric-crop.js')
+const { analyzeCurtainImage } = require('../../data/image-analyzer.js')
 const { getCloudStatus, uploadMediaIfCloud, saveProductToCloud } = require('../../data/cloud.js')
 
 const toast = title => wx.showToast({ title, icon: 'none' })
@@ -33,6 +34,12 @@ Page({
     materialTag: '',
     priceLabel: '',
     styleTags: [],
+    customStyleInput: '',
+    isHot: false,
+    dominantColor: '#e2d6ca',
+    aiAnalyzing: false,
+    aiSummary: '',
+    showAdvancedCrop: false,
     shadingOptions: SHADING_OPTIONS,
     materialOptions: MATERIAL_OPTIONS,
     styleOptions: STYLE_OPTIONS,
@@ -83,6 +90,8 @@ Page({
       materialTag: tags.materialTag,
       priceLabel: tags.priceLabel,
       styleTags: tags.styleTags,
+      isHot: !!this.existing.isHot,
+      dominantColor: this.existing.color || '#e2d6ca',
       kind,
       room: roomIndex,
       position,
@@ -135,6 +144,64 @@ Page({
     }
     this.setData({ styleTags: current })
   },
+  onCustomStyleInput(e) {
+    this.setData({ customStyleInput: e.detail.value })
+  },
+  addCustomStyle() {
+    const val = String(this.data.customStyleInput || '').trim().slice(0, 12)
+    if (!val) return
+    const current = Array.isArray(this.data.styleTags) ? [...this.data.styleTags] : []
+    if (current.includes(val)) {
+      this.setData({ customStyleInput: '' })
+      return
+    }
+    if (current.length >= 4) {
+      toast('最多保留 4 个风格标签，可先点掉一个')
+      return
+    }
+    current.push(val)
+    this.setData({ styleTags: current, customStyleInput: '' })
+  },
+  toggleHot() {
+    this.setData({ isHot: !this.data.isHot })
+  },
+  toggleAdvancedCrop() {
+    this.setData({ showAdvancedCrop: !this.data.showAdvancedCrop })
+  },
+  async _runAiAnalysis(src, { force = false } = {}) {
+    if (!src) return null
+    this.setData({ aiAnalyzing: true })
+    try {
+      const ai = await analyzeCurtainImage(src)
+      if (!ai) return null
+      const cur = this.data
+      const patch = {
+        aiSummary: ai.aiSummary || '',
+        dominantColor: ai.dominantColor || cur.dominantColor || '#e2d6ca'
+      }
+      const hadManualName = Boolean(String(cur.name || '').trim())
+      if (force || !hadManualName) patch.name = ai.name
+      if (force || (!this.overrides.kind && !hadManualName)) patch.kind = ai.kind
+      if (force || (!this.overrides.room && !hadManualName)) patch.room = ai.room
+      if (force || !cur.shadingRate) patch.shadingRate = ai.shadingRate
+      if (force || !cur.materialTag) patch.materialTag = ai.materialTag
+      if (force || !cur.priceLabel) patch.priceLabel = ai.priceLabel
+      if (force || !Array.isArray(cur.styleTags) || !cur.styleTags.length) patch.styleTags = ai.styleTags
+      if (force || !String(cur.description || '').trim()) patch.description = ai.description
+      this.setData(patch)
+      return ai
+    } finally {
+      this.setData({ aiAnalyzing: false })
+    }
+  },
+  onReanalyzeImage() {
+    if (!this.data.preview || this.data.mediaType !== 'image') {
+      toast('请先选择商品照片')
+      return
+    }
+    this.overrides = {}
+    this._runAiAnalysis(this.data.preview, { force: true })
+  },
   onPicker(e) {
     const field = e.currentTarget.dataset.field
     if (!['kind', 'room', 'position'].includes(field)) return
@@ -166,8 +233,9 @@ Page({
           this.temp = file.tempFilePath
           this.posterTemp = type === 'video' ? file.thumbTempFilePath : ''
           this.setData({ preview: this.temp, mediaType: type, posterPath: this.posterTemp || '' })
-          if (type === 'image' && !this.data.fabricTexture) {
-            this._runAutoCrop(this.temp)
+          if (type === 'image') {
+            if (!this.data.fabricTexture) this._runAutoCrop(this.temp)
+            if (!this.existing) this._runAiAnalysis(this.temp, { force: false })
           }
         }
       },
@@ -259,8 +327,13 @@ Page({
     this.setData({ casePhotos: current })
   },
   async save() {
-    const form = this.data
+    let form = this.data
     if (form.missing || form.saving || form.picking || this.saved) return
+    // 已选照片但老板未手动填名称时，自动按 AI 分析结论补齐全部信息实现一键上架
+    if (!form.name.trim() && form.preview && form.mediaType === 'image') {
+      await this._runAiAnalysis(form.preview, { force: false })
+      form = this.data
+    }
     if (!form.name.trim()) { toast('请填写窗帘名称'); return }
     if (!form.preview) { toast('请先选择照片或视频'); return }
     this.setData({ saving: true })
