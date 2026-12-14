@@ -1,7 +1,11 @@
 <import src="../../templates/pair-scene.wxml" />
-<view class="tryon-stage">
+<view class="tryon-stage {{usePhotoPair ? 'tryon-stage-photo' : ''}}">
+  <view wx:if="{{usePhotoPair}}" class="photo-pair-wrap">
+    <image class="photo-pair-img" src="{{photoClosed}}" mode="aspectFill" />
+    <image class="photo-pair-img photo-pair-open" src="{{photoOpen}}" mode="aspectFill" style="opacity: {{photoOpenOpacity}};" />
+  </view>
   <canvas
-    wx:if="{{renderMode === 'canvas2d'}}"
+    wx:elif="{{renderMode === 'canvas2d'}}"
     id="tryon-canvas"
     type="2d"
     class="tryon-canvas"
@@ -9,11 +13,11 @@
     bindtouchmove="onCanvasTouchMove"
     bindtouchend="onCanvasTouchEnd"
     bindtouchcancel="onCanvasTouchEnd"
-  />
+  ></canvas>
   <template
     wx:else
     is="pairScene"
     data="{{...fallbackScene}}"
   />
-  <view wx:if="{{renderMode === 'canvas2d' && fabric}}" class="gesture-hint">{{isRoller ? '↕ 上下滑动升降卷帘' : '↔ 左右滑动拉合布帘'}}</view>
+  <view wx:if="{{!usePhotoPair && renderMode === 'canvas2d' && fabric}}" class="gesture-hint">{{isRoller ? '↕ 上下滑动升降卷帘' : '↔ 左右滑动拉合布帘'}}</view>
 </view>

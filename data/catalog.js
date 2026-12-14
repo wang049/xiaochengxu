@@ -94,6 +94,8 @@ const products = [
   id, name, roomIndex, room: rooms[roomIndex].label, category: kinds[kind],
   tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color,
   image: roomCover, roomCover, fabricTexture,
+  tryonClosed: '/assets/tryon/' + id + '-closed.jpg',
+  tryonOpen: '/assets/tryon/' + id + '-open.jpg',
   fabricCrop: { x: 0, y: 0, w: 1, h: 1 },
   usageMode: normalizeUsageMode(usageMode),
   casePhotos: normalizeCasePhotos(casePhotos),

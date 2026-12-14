@@ -24,6 +24,7 @@
             shading-ratio="{{scene.shadingRatio}}" splice-mode="{{scene.spliceMode}}" splice-color="{{scene.spliceColor}}"
             layout="{{scheme.layout}}"
             custom-bg-image="{{customBgImage}}" custom-window-rect="{{customWindowRect}}"
+            photo-closed="{{product.tryonClosed || ''}}" photo-open="{{product.tryonOpen || ''}}"
             view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
             bind:openingchanging="onCanvasOpeningChanging"
             bind:openingchange="onCanvasOpeningChange"
