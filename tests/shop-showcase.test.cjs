@@ -341,7 +341,7 @@ test('poster generator & WeChat sharing: builds model, renders canvas 2D, handle
     previewView: 'room',
     now: new Date('2026-12-07T03:00:00Z')
   })
-  assert.equal(model.title, '奶咖记忆定型遮光帘')
+  assert.equal(model.title, '奶咖高精密黑丝遮光帘')
   assert.equal(model.priceLabel, '¥68/米起')
   assert.ok(model.tags.includes('95% 全遮光'))
   assert.equal(model.shop.shopName, '暖居测试门店')
@@ -361,11 +361,11 @@ test('poster generator & WeChat sharing: builds model, renders canvas 2D, handle
     loadImage: async () => null
   })
   assert.equal(resFallback.hasImage, false)
-  assert.ok(ctxFallback.ops.some(op => Array.isArray(op) && op[0] === 'fillText' && op[1].includes('奶咖记忆定型遮光帘')))
+  assert.ok(ctxFallback.ops.some(op => Array.isArray(op) && op[0] === 'fillText' && op[1].includes('奶咖高精密黑丝遮光帘')))
 
   // 分享配置
   const detailShare = buildShareAppMessage({ product: sample, shopProfile: getShopProfile(), sceneSummary: '飘窗·午后暖阳' })
-  assert.match(detailShare.title, /奶咖记忆定型遮光帘/)
+  assert.match(detailShare.title, /奶咖高精密黑丝遮光帘/)
   assert.match(detailShare.title, /¥68\/米起/)
   assert.match(detailShare.path, /^\/pages\/detail\/index\?id=blackout/)
   assert.equal(detailShare.imageUrl, sample.roomCover)
