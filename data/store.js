@@ -10,7 +10,7 @@ const DEFAULT_OWNER_PIN = '8888'
 const DEFAULT_SHOP_PROFILE = Object.freeze({
   shopName: '美格窗帘',
   slogan: '严选垂感面料 · 实景先试搭再定制',
-  address: '家居建材城 B区 2楼 208 室',
+  address: '浙江省三门县装饰城一楼B区',
   businessHours: '09:30 - 19:30',
   servicePromise: '专属软装顾问 · 实时搭配咨询',
   phone: '15967613379',
