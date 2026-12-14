@@ -3,7 +3,10 @@
   "projectname": "curtain-showroom",
   "compileType": "miniprogram",
   "setting": {
-    "es6": true
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true
   },
   "packOptions": {
     "ignore": [

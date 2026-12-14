@@ -88,7 +88,7 @@
         <button class="angle {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正面</button>
         <button class="angle {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右侧</button>
       </view>
-      <view class="pair-note muted">{{previewView === 'room' ? (enhancingCover ? '正在本地优化实景主图质感…' : '实景主图本地一键美化 · 切到「交互试搭」可实时拉合与换色搭配') : textureError ? '照片加载失败，已换回示意材质。' : scene.photoActive ? (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + (scene.isOriginalTone ? ' · 原布本色保留' : (' · 保纹真换色：' + palette[scheme.tone].label))) : (windowScenes[scheme.windowScene].label + ' · ' + lightingModes[scheme.lighting].label + ' · 效果示意，颜色和透光以实物为准。')}}</view>
+      <view class="pair-note muted">{{previewNote}}</view>
     </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
     <block wx:if="{{tab === 'tryon'}}">
@@ -151,9 +151,9 @@
           <button wx:for="{{spliceModes}}" wx:key="id" class="option {{(scheme.spliceMode || 0) === index ? 'selected' : ''}}" bindtap="choose" data-field="spliceMode" data-index="{{index}}">{{item.label}}</button>
         </view>
         <block wx:if="{{(scheme.spliceMode || 0) > 0}}">
-          <view class="control-label">拼色搭色条 · {{spliceColors[scheme.spliceColor !== undefined ? scheme.spliceColor : 1].label}}</view>
+          <view class="control-label">拼色搭色条 · {{activeSpliceColorLabel}}</view>
           <view class="options">
-            <button wx:for="{{spliceColors}}" wx:key="label" class="swatch {{(scheme.spliceColor !== undefined ? scheme.spliceColor : 1) === index ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="spliceColor" data-index="{{index}}"><text wx:if="{{(scheme.spliceColor !== undefined ? scheme.spliceColor : 1) === index}}" class="swatch-check">✓</text></button>
+            <button wx:for="{{spliceColors}}" wx:key="label" class="swatch {{activeSpliceColor === index ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="spliceColor" data-index="{{index}}"><text wx:if="{{activeSpliceColor === index}}" class="swatch-check">✓</text></button>
           </view>
         </block>
         <block wx:if="{{!scene.isRoller}}">
@@ -294,8 +294,8 @@
     <view class="detail-inset"></view>
     </scroll-view>
 
-    <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;" />
-    <canvas type="2d" id="room-enhance-canvas" class="poster-offscreen-canvas" style="width:960px;height:720px;" />
+    <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;"></canvas>
+    <canvas type="2d" id="room-enhance-canvas" class="poster-offscreen-canvas" style="width:960px;height:720px;"></canvas>
 
     <view wx:if="{{posterVisible}}" class="poster-modal-mask" catchtap="closePosterModal">
       <view class="poster-modal-card" catchtap="noop">

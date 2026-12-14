@@ -58,6 +58,24 @@ function resolveRoomCover(product) {
   return product.roomCover || product.image || product.posterPath || ''
 }
 
+function buildPreviewNote({ previewView, enhancingCover, textureError, scene, scheme } = {}) {
+  if (previewView === 'room') {
+    return enhancingCover
+      ? '正在本地优化实景主图质感…'
+      : '实景主图本地一键美化 · 切到「交互试搭」可实时拉合与换色搭配'
+  }
+  if (textureError) return '照片加载失败，已换回示意材质。'
+  const sc = scene || {}
+  const sm = scheme || {}
+  const winLabel = (windowScenes[sm.windowScene] && windowScenes[sm.windowScene].label) || (windowScenes[0] && windowScenes[0].label) || ''
+  const lightLabel = (lightingModes[sm.lighting] && lightingModes[sm.lighting].label) || (lightingModes[0] && lightingModes[0].label) || ''
+  if (sc.photoActive) {
+    const toneLabel = (palette[sm.tone] && palette[sm.tone].label) || ''
+    return winLabel + ' · ' + lightLabel + (sc.isOriginalTone ? ' · 原布本色保留' : (' · 保纹真换色：' + toneLabel))
+  }
+  return winLabel + ' · ' + lightLabel + ' · 效果示意，颜色和透光以实物为准。'
+}
+
 function isAlbumPermissionDenied(err) {
   const msg = String((err && (err.errMsg || err.message)) || '').toLowerCase()
   return /auth deny|authorize|permission|denied/.test(msg)
@@ -112,11 +130,21 @@ Page({
     showServiceModal: false,
     contactCard: buildContactCardProps(),
     consultSummary: '',
+    previewNote: '实景主图本地一键美化 · 切到「交互试搭」可实时拉合与换色搭配',
+    activeSpliceColor: 1,
+    activeSpliceColorLabel: (spliceColors[1] && spliceColors[1].label) || '',
     scheme: normalizeScheme(), scene: pairSceneFor()
   },
   onLoad(options) {
     this.id = options && options.id
     this.setData({ showBack: typeof getCurrentPages !== 'function' || getCurrentPages().length <= 1 })
+    if (this.id) {
+      try {
+        this._syncDetailOnEnter()
+      } catch (err) {
+        console.error('[detail] onLoad sync failed:', err)
+      }
+    }
   },
   onResize() {
     const canvas = this.selectComponent && this.selectComponent('#photo-tryon')
@@ -129,7 +157,14 @@ Page({
   onPreviewView(e) {
     const view = e.currentTarget.dataset.view
     if (view !== 'room' && view !== 'tryon') return
-    this.setData({ previewView: view }, () => {
+    const previewNote = buildPreviewNote({
+      previewView: view,
+      enhancingCover: this.data.enhancingCover,
+      textureError: this.data.textureError,
+      scene: this.data.scene,
+      scheme: this.data.scheme
+    })
+    this.setData({ previewView: view, previewNote }, () => {
       if (view === 'tryon') {
         const canvas = this.selectComponent && this.selectComponent('#photo-tryon')
         if (canvas) canvas.invalidateSize()
@@ -398,6 +433,14 @@ Page({
     })
   },
   onShow() {
+    try {
+      this._syncDetailOnEnter()
+    } catch (err) {
+      console.error('[detail] onShow sync failed:', err)
+      toast('商品详情加载异常，请返回重试')
+    }
+  },
+  _syncDetailOnEnter() {
     const localList = readProducts()
     const allProducts = withLocal(localList)
     const product = getProduct(this.id, localList)
@@ -495,24 +538,37 @@ Page({
     const tintStrength = photoActive && !scene.isOriginalTone ? 1 : 0
     const key = schemeKey(scheme)
     const activePreset = combinations.findIndex(preset => Object.keys(preset).every(field => field === 'label' || scheme[field] === preset[field]) && scheme.layerMode === 0)
+    const activeSpliceColor = Number.isInteger(scheme.spliceColor) ? scheme.spliceColor : 1
+    const activeSpliceColorLabel = (spliceColors[activeSpliceColor] && spliceColors[activeSpliceColor].label) || ''
+    const nextScene = {
+      ...scene,
+      isRoller: rollerActive,
+      shadingRatio,
+      sheerProductTexture,
+      sheerProductName: sheerItem ? sheerItem.name : '',
+      fabricTexture: scene.fabric ? fabricTexture : '',
+      fabricCrop,
+      tintStrength,
+      photoActive,
+      viewAngle: photoActive ? angles[this.data.photoAngle] : 0
+    }
+    const previewNote = buildPreviewNote({
+      previewView: this.data.previewView,
+      enhancingCover: this.data.enhancingCover,
+      textureError: this.data.textureError,
+      scene: nextScene,
+      scheme
+    })
     this.setData({
       scheme,
       activePreset,
+      activeSpliceColor,
+      activeSpliceColorLabel,
+      previewNote,
       windowSceneGroup: winGroup,
       groupWindowScenes: scenesForGroup(winGroup),
       ...openingStatus(scheme.opening, key !== this.savedKey),
-      scene: {
-        ...scene,
-        isRoller: rollerActive,
-        shadingRatio,
-        sheerProductTexture,
-        sheerProductName: sheerItem ? sheerItem.name : '',
-        fabricTexture: scene.fabric ? fabricTexture : '',
-        fabricCrop,
-        tintStrength,
-        photoActive,
-        viewAngle: photoActive ? angles[this.data.photoAngle] : 0
-      }
+      scene: nextScene
     })
   },
   choosePhotoAngle(e) {
