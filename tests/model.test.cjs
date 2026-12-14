@@ -2,11 +2,16 @@ const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const path = require('node:path')
 const root = path.resolve(__dirname, '..')
-const rel = 'pages/model/curtain.glb'
+const rel = 'pkg-model/curtain.glb'
 const input = fs.readFileSync(path.join(root, rel))
 const binary = input.buffer.slice(input.byteOffset, input.byteOffset + input.byteLength)
 const { readCurtain } = require('../data/curtain-glb')
-assert.ok(require('../app.json').pages.includes('pages/model/index'))
+const appJson = require('../app.json')
+assert.ok(
+  Array.isArray(appJson.subpackages) &&
+  appJson.subpackages.some(sp => sp.root === 'pkg-model' && Array.isArray(sp.pages) && sp.pages.includes('index')),
+  'pkg-model/index should be declared in app.json subpackages'
+)
 assert.ok(input.length < 1024 * 1024)
 const parts = readCurtain(binary)
 assert.ok(parts.length > 2)
@@ -31,7 +36,7 @@ global.wx = {
 }
 let config
 global.Page = p => { config = p }
-require('../pages/model/index')
+require('../pkg-model/index')
 function launch() {
   const p = { ...config, data: { ...config.data }, setData(d) { Object.assign(this.data, d) } }
   const query = { select() { return this }, fields() { return this }, exec(cb) {

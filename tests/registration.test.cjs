@@ -46,12 +46,23 @@ function main() {
     'project.config.json should not declare redundant miniprogramRoot')
   const ignoreRules = (projectConfig.packOptions && projectConfig.packOptions.ignore) || []
 
-  // 2. Check app.json
+  // 2. Check app.json (main pages + subpackages)
   const appJson = readJsonStrict(path.join(ROOT, 'app.json'))
   assert.equal('lazyCodeLoading' in appJson, false,
     'app.json should not declare lazyCodeLoading')
-  assert.ok(Array.isArray(appJson.pages) && appJson.pages.length === 4,
-    'app.json should list all 4 pages')
+  const subpackagePages = []
+  const subpackageRoots = []
+  if (Array.isArray(appJson.subpackages)) {
+    for (const sp of appJson.subpackages) {
+      assert.equal(typeof sp.root, 'string', 'subpackage must declare root')
+      assert.ok(Array.isArray(sp.pages) && sp.pages.length > 0, `subpackage ${sp.root} must list pages`)
+      subpackageRoots.push(sp.root)
+      for (const p of sp.pages) subpackagePages.push(path.posix.join(sp.root, p))
+    }
+  }
+  const allRegisteredPages = [...(appJson.pages || []), ...subpackagePages]
+  assert.ok(Array.isArray(appJson.pages) && appJson.pages.length === 3 && allRegisteredPages.length === 4,
+    'app.json should list 3 main pages and 1 subpackage page (4 total)')
 
   // 3. Validate all JSON files in repo are valid UTF-8 without BOM
   const allFiles = walkFiles(ROOT)
@@ -61,7 +72,7 @@ function main() {
 
   // 4. Validate page 4-file sets, page json fields, component references, and packOptions.ignore
   const declaredComponents = new Map()
-  for (const pagePath of appJson.pages) {
+  for (const pagePath of allRegisteredPages) {
     for (const ext of ['js', 'json', 'wxml', 'wxss']) {
       const full = path.join(ROOT, `${pagePath}.${ext}`)
       assert.ok(fs.existsSync(full) && fs.statSync(full).isFile(), `Missing page file: ${pagePath}.${ext}`)
@@ -104,6 +115,7 @@ function main() {
   const runtimeJsFiles = [
     path.join(ROOT, 'app.js'),
     ...walkFiles(path.join(ROOT, 'pages')).filter(f => f.endsWith('.js')),
+    ...subpackageRoots.flatMap(r => walkFiles(path.join(ROOT, r)).filter(f => f.endsWith('.js'))),
     ...walkFiles(path.join(ROOT, 'components')).filter(f => f.endsWith('.js')),
     ...walkFiles(path.join(ROOT, 'data')).filter(f => f.endsWith('.js'))
   ]
@@ -173,7 +185,7 @@ function main() {
     assert.equal(registeredApps.length, 1, 'app.js must register App() once')
     assert.equal(typeof registeredApps[0].config, 'object')
 
-    for (const pagePath of appJson.pages) {
+    for (const pagePath of allRegisteredPages) {
       const relJs = `${pagePath}.js`
       loadFresh(relJs)
       assert.ok(registeredPages.has(relJs), `Page did not call Page(): ${pagePath}`)
@@ -181,7 +193,7 @@ function main() {
       assert.ok(pageConfig && typeof pageConfig === 'object', `Invalid Page() config: ${pagePath}`)
       assert.ok(pageConfig.data && typeof pageConfig.data === 'object', `Page() missing data object: ${pagePath}`)
     }
-    assert.equal(registeredPages.size, appJson.pages.length, 'All 4 pages must register successfully')
+    assert.equal(registeredPages.size, allRegisteredPages.length, 'All 4 pages must register successfully')
 
     assert.ok(declaredComponents.has('photo-tryon-canvas'), 'photo-tryon-canvas must be declared in usingComponents')
     for (const [compName, compRel] of declaredComponents.entries()) {
