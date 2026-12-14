@@ -128,6 +128,8 @@ Page({
     estHardwareId: 'track',
     budget: estimateCurtainBudget({ width: 3.0, pleatRatio: 2.0, includeSheer: true, hardwareId: 'track' }),
     showServiceModal: false,
+    showEstimator: false,
+    isCurtainOpen: true,
     contactCard: buildContactCardProps(),
     consultSummary: '',
     previewNote: '实景主图本地一键美化 · 切到「交互试搭」可实时拉合与换色搭配',
@@ -153,6 +155,15 @@ Page({
   onTab(e) {
     const tab = e.currentTarget.dataset.tab
     if (tab === 'tryon' || tab === 'product') this.setData({ tab })
+  },
+  toggleEstimator() {
+    this.setData({ showEstimator: !this.data.showEstimator })
+  },
+  setCurtainState(e) {
+    const target = String((e && e.currentTarget && e.currentTarget.dataset && e.currentTarget.dataset.state) || 'open')
+    const opening = target === 'closed' ? 0 : 66
+    const current = this.data.scheme || normalizeScheme()
+    this.apply({ ...current, opening })
   },
   onPreviewView(e) {
     const view = e.currentTarget.dataset.view
@@ -561,6 +572,7 @@ Page({
     })
     this.setData({
       scheme,
+      isCurtainOpen: Number(scheme.opening || 0) > 20,
       activePreset,
       activeSpliceColor,
       activeSpliceColorLabel,

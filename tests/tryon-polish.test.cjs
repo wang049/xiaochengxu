@@ -292,6 +292,6 @@ test('scheme compatibility & detail page: persists windowScene + lighting and ke
   const wxml = fs.readFileSync(path.join(root, 'pages/detail/index.wxml'), 'utf8')
   assert.match(wxml, /window-scene="\{\{scene\.windowScene\}\}"/)
   assert.match(wxml, /lighting="\{\{scene\.lighting\}\}"/)
-  assert.match(wxml, /data-field="windowScene"/)
-  assert.match(wxml, /data-field="lighting"/)
+  assert.match(wxml, /data-state="open"/)
+  assert.match(wxml, /data-state="closed"/)
 })
