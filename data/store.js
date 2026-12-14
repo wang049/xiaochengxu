@@ -8,13 +8,13 @@ const DEFAULT_CLOUD_ENV_ID = ''
 const DEFAULT_OWNER_PIN = '8888'
 
 const DEFAULT_SHOP_PROFILE = Object.freeze({
-  shopName: '暖居窗帘软装馆',
+  shopName: '美格窗帘',
   slogan: '严选垂感面料 · 实景先试搭再定制',
   address: '家居建材城 B区 2楼 208 室',
   businessHours: '09:30 - 19:30',
   servicePromise: '专属软装顾问 · 实时搭配咨询',
-  phone: '13800138000',
-  wechat: 'nuanju_curtain'
+  phone: '15967613379',
+  wechat: '15967613379'
 })
 
 function safeGetStorage(key) {
