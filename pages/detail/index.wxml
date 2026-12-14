@@ -1,306 +1,165 @@
 <view class="detail-shell">
   <block wx:if="{{product}}">
-    <view class="detail-tabs" aria-label="详情内容">
-      <button class="option {{tab === 'tryon' ? 'selected' : ''}}" data-tab="tryon" bindtap="onTab">试搭调色</button>
-      <button class="option {{tab === 'product' ? 'selected' : ''}}" data-tab="product" bindtap="onTab">商品信息与实拍</button>
-    </view>
-    <view class="preview-dock" wx:if="{{tab === 'tryon'}}">
-      <view class="preview-head">
-        <view class="preview-title-wrap">
-          <view class="preview-title">{{product.name}}</view>
-          <text wx:if="{{product.priceLabel}}" class="preview-price">{{product.priceLabel}}</text>
-        </view>
-        <view class="view-switch" aria-label="实景与试搭双视图切换">
-          <button class="view-pill {{previewView === 'room' ? 'active' : ''}}" data-view="room" bindtap="onPreviewView">实景主图</button>
-          <button class="view-pill {{previewView === 'tryon' ? 'active' : ''}}" data-view="tryon" bindtap="onPreviewView">交互试搭</button>
-        </view>
-      </view>
-      <view wx:if="{{previewView === 'room'}}" class="room-stage">
-        <image wx:if="{{roomCoverUrl && !roomCoverError}}" class="room-cover-image" src="{{roomCoverUrl}}" mode="aspectFill" binderror="onRoomCoverError" />
-        <view wx:else class="room-cover-empty muted">暂无实景主图，可点击下方上传实拍主图或切换「交互试搭」</view>
-        <view class="room-badge">{{roomCoverSource === 'enhanced' ? '画册美化实景' : roomCoverSource === 'uploaded' ? '上传实景主图' : roomCoverSource === 'room' ? '实景样板主图' : '门店实拍封面'}}</view>
-        <view class="room-enhance-controls">
-          <button class="room-upload-btn" size="mini" bindtap="uploadRoomCover">更换实景图</button>
-          <button wx:if="{{roomCoverDirty}}" class="room-apply-btn" size="mini" loading="{{enhancingCover}}" disabled="{{enhancingCover}}" bindtap="applyEnhancedRoomCover">保存应用</button>
-        </view>
-      </view>
-      <view wx:if="{{previewView === 'room'}}" class="enhance-bar" aria-label="本地画册级图片美化">
-        <text class="capsule-tag">美化</text>
-        <view class="mini-bar-row">
-          <text wx:for="{{enhancePresets}}" wx:key="id" class="mini-tab {{enhancePreset === item.id ? 'active' : ''}}" data-preset="{{item.id}}" bindtap="selectEnhancePreset">{{item.label}}</text>
-        </view>
-      </view>
-      <photo-tryon-canvas wx:if="{{previewView === 'tryon'}}" id="photo-tryon" room="{{scene.room}}" window-scene="{{scene.windowScene}}" lighting="{{scene.lighting}}"
-        fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
-        color="{{scene.color}}" pattern="{{scene.pattern}}" left="{{scene.left}}" right="{{scene.right}}"
-        opening="{{scheme.opening}}" sheer-color="{{scene.sheerColor}}" sheer-texture="{{scene.sheerTexture}}"
-        sheer-product-texture="{{scene.sheerProductTexture}}"
-        fabric-texture="{{scene.fabricTexture}}" fabric-crop="{{scene.fabricCrop}}" tint-strength="{{scene.tintStrength}}"
-        mount-style="{{scene.mountStyle}}" is-roller="{{scene.isRoller}}"
-        shading-ratio="{{scene.shadingRatio}}" splice-mode="{{scene.spliceMode}}" splice-color="{{scene.spliceColor}}"
-        layout="{{scheme.layout}}"
-        custom-bg-image="{{customBgImage}}" custom-window-rect="{{customWindowRect}}"
-        view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
-        bind:openingchanging="onCanvasOpeningChanging"
-        bind:openingchange="onCanvasOpeningChange"
-        bind:textureerror="onTextureError" />
-      <view wx:if="{{previewView === 'tryon'}}" class="tryon-mini-bar" aria-label="窗型与光照快捷切换">
-        <scroll-view class="mini-bar-scroll" scroll-x show-scrollbar="{{false}}">
-          <view class="mini-bar-row">
-            <text wx:for="{{groupWindowScenes}}" wx:key="id" class="mini-tab {{item.sceneIndex === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.shortLabel || item.label}}</text>
-            <text class="mini-sep">|</text>
-            <text wx:for="{{lightingModes}}" wx:key="id" class="mini-tab {{index === scheme.lighting ? 'active' : ''}}" bindtap="choose" data-field="lighting" data-index="{{index}}">{{item.label}}</text>
-            <block wx:if="{{scene.photoActive}}">
-              <text class="mini-sep">|</text>
-              <text class="mini-tab {{photoAngle === 0 ? 'active' : ''}}" data-index="0" bindtap="choosePhotoAngle">左</text>
-              <text class="mini-tab {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正</text>
-              <text class="mini-tab {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右</text>
-            </block>
-          </view>
-        </scroll-view>
-      </view>
-      <view wx:if="{{previewView === 'tryon' && scene.windowScene.isCustomPhoto}}" class="custom-win-bar" aria-label="自家窗户实景试挂控制">
-        <view class="custom-win-actions">
-          <button class="custom-win-btn primary" bindtap="chooseCustomWindowPhoto">{{customBgImage ? '更换窗户照片' : '拍/选自家窗户照片'}}</button>
-          <button wx:if="{{customBgImage}}" class="custom-win-btn" bindtap="toggleCustomWindowTune">{{showCustomTune ? '收起微调' : '微调窗洞'}}</button>
-          <button wx:if="{{customBgImage}}" class="custom-win-btn ghost" bindtap="clearCustomWindowPhoto">清除</button>
-        </view>
-        <view wx:if="{{customBgImage}}" class="custom-win-presets">
-          <text class="capsule-tag">窗洞</text>
-          <view class="capsule-group">
-            <button wx:for="{{customWindowPresets}}" wx:key="key" class="capsule-pill {{customWindowPreset === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="chooseCustomWindowPreset">{{item.label}}</button>
-          </view>
-        </view>
-        <view wx:if="{{customBgImage && showCustomTune}}" class="custom-win-sliders">
-          <view class="cw-slider-row"><text>左右 {{cwX}}%</text><slider value="{{cwX}}" min="2" max="60" step="1" data-field="x" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
-          <view class="cw-slider-row"><text>上下 {{cwY}}%</text><slider value="{{cwY}}" min="4" max="56" step="1" data-field="y" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
-          <view class="cw-slider-row"><text>宽度 {{cwW}}%</text><slider value="{{cwW}}" min="24" max="94" step="1" data-field="w" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
-          <view class="cw-slider-row"><text>高度 {{cwH}}%</text><slider value="{{cwH}}" min="24" max="92" step="1" data-field="h" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
-        </view>
-      </view>
-      <view class="pair-note muted">{{previewNote}}</view>
-    </view>
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
-    <block wx:if="{{tab === 'tryon'}}">
-    <view class="panel share-strip">
-      <button class="share-action wish-btn {{wishlisted ? 'saved' : ''}}" bindtap="toggleWishlist">{{wishlisted ? '♥ 已收藏' : '♡ 收藏对比'}}</button>
-      <button class="share-action primary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">{{posterGenerating ? '生成中…' : '选款海报'}}</button>
-      <button class="share-action" open-type="share">转发家人</button>
-    </view>
-    <view class="panel model-entry">
-      <navigator class="secondary" url="/pages/model/index">查看可旋转的 3D 窗帘样板</navigator>
-      <view class="muted model-note">独立样板，不影响下方试搭。</view>
-    </view>
-    <view class="panel pairing">
-      <view class="pair-heading">布帘与窗纱试搭</view>
-      <view class="control-label">显示层</view>
-      <view class="options">
-        <button wx:for="{{layerModes}}" wx:key="label" class="option {{index === scheme.layerMode ? 'selected' : ''}}" bindtap="choose" data-field="layerMode" data-index="{{index}}">{{item.label}}</button>
-      </view>
-      <view class="control-label">推荐搭配</view>
-      <view class="options">
-        <button wx:for="{{combinations}}" wx:key="label" class="option preset {{index === activePreset ? 'selected' : ''}}" bindtap="useCombination" data-index="{{index}}">{{item.label}}</button>
-      </view>
-      <view class="control-label">窗型场景 · {{windowScenes[scheme.windowScene].label}}</view>
-      <view class="scene-sub-label muted">务实居家</view>
-      <view class="options">
-        <button wx:for="{{practicalWindowScenes}}" wx:key="id" class="option {{item.sceneIndex === scheme.windowScene ? 'selected' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.label}}</button>
-      </view>
-      <view class="scene-sub-label muted">商务办公</view>
-      <view class="options">
-        <button wx:for="{{businessWindowScenes}}" wx:key="id" class="option {{item.sceneIndex === scheme.windowScene ? 'selected' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.label}}</button>
-      </view>
-      <view class="control-label">光照氛围 · {{lightingModes[scheme.lighting].label}}</view>
-      <view class="options">
-        <button wx:for="{{lightingModes}}" wx:key="id" class="option {{index === scheme.lighting ? 'selected' : ''}}" bindtap="choose" data-field="lighting" data-index="{{index}}">{{item.label}}</button>
-      </view>
-      <view class="control-label">空间墙色 · {{rooms[scheme.room].label}}</view>
-      <view class="options">
-        <button wx:for="{{rooms}}" wx:key="label" class="option {{index === scheme.room ? 'selected' : ''}}" bindtap="choose" data-field="room" data-index="{{index}}">{{item.label}}</button>
-      </view>
-      <view wx:if="{{scene.fabric}}" class="material-controls">
-        <view class="material-title">外层 · 布帘</view>
-        <view class="control-label">颜色 · {{palette[scheme.tone].label}}{{scene.photoActive && !scene.isOriginalTone ? '（保纹真染色）' : ''}}</view>
-        <view class="options">
-          <block wx:for="{{palette}}" wx:key="label">
-            <button wx:if="{{item.isOriginal}}" class="option original-tone-btn {{index === scheme.tone ? 'selected' : ''}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}">{{item.label}}</button>
-            <button wx:else class="swatch {{index === scheme.tone ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="tone" data-index="{{index}}"><text wx:if="{{index === scheme.tone}}" class="swatch-check">✓</text></button>
-          </block>
-          <button class="option" bindtap="nextTone">一键换色 ↻</button>
+      <!-- 顶部沉浸式展示舞台：实景 / 试搭 极简切换 -->
+      <view class="hero-stage">
+        <view class="hero-switch" aria-label="实景与试搭切换">
+          <text class="hero-pill {{previewView === 'room' ? 'active' : ''}}" data-view="room" bindtap="onPreviewView">实景</text>
+          <text class="hero-pill {{previewView === 'tryon' ? 'active' : ''}}" data-view="tryon" bindtap="onPreviewView">试搭</text>
         </view>
-        <view class="control-label">花样</view>
-        <view class="options">
-          <button wx:for="{{patterns}}" wx:key="*this" class="option {{index === scheme.pattern ? 'selected' : ''}}" bindtap="choose" data-field="pattern" data-index="{{index}}">{{item}}</button>
-        </view>
-        <view class="control-label">顶部挂法 · {{scene.mountStyleLabel}}</view>
-        <view class="options">
-          <button wx:for="{{mountStyles}}" wx:key="id" class="option {{(scheme.mountStyle || 0) === index ? 'selected' : ''}}" bindtap="choose" data-field="mountStyle" data-index="{{index}}">{{item.label}}</button>
-        </view>
-        <view class="control-label">拼接样式</view>
-        <view class="options">
-          <button wx:for="{{spliceModes}}" wx:key="id" class="option {{(scheme.spliceMode || 0) === index ? 'selected' : ''}}" bindtap="choose" data-field="spliceMode" data-index="{{index}}">{{item.label}}</button>
-        </view>
-        <block wx:if="{{(scheme.spliceMode || 0) > 0}}">
-          <view class="control-label">拼色搭色条 · {{activeSpliceColorLabel}}</view>
-          <view class="options">
-            <button wx:for="{{spliceColors}}" wx:key="label" class="swatch {{activeSpliceColor === index ? 'selected' : ''}}" style="background-color:{{item.color}}" aria-label="{{item.label}}" bindtap="choose" data-field="spliceColor" data-index="{{index}}"><text wx:if="{{activeSpliceColor === index}}" class="swatch-check">✓</text></button>
-          </view>
-        </block>
-        <block wx:if="{{!scene.isRoller}}">
-          <view class="control-label">款式 / 开合方向</view>
-          <view class="options">
-            <button wx:for="{{layouts}}" wx:key="*this" class="option {{index === scheme.layout ? 'selected' : ''}}" bindtap="choose" data-field="layout" data-index="{{index}}">{{item}}</button>
-          </view>
-        </block>
-        <block wx:if="{{scene.isRoller || scheme.layout !== 3}}">
-          <view class="control-label">{{scene.isRoller ? ('卷帘收起 · ' + openingText + '%') : ('开合 · ' + openingText + '%')}}</view>
-          <slider value="{{scheme.opening}}" min="0" max="80" step="1" bindchanging="onOpeningChanging" bindchange="onOpening" activeColor="#695244" />
-        </block>
-      </view>
-      <view wx:if="{{scene.sheer && !scene.isRoller}}" class="material-controls">
-        <view class="material-title">内层 · 窗纱</view>
-        <block wx:if="{{sheerProducts.length}}">
-          <view class="control-label">搭配店内纱帘</view>
-          <view class="options">
-            <button class="option {{!scheme.sheerProductId ? 'selected' : ''}}" data-id="" bindtap="chooseSheerProduct">默认柔纱</button>
-            <button wx:for="{{sheerProducts}}" wx:key="id" class="option {{scheme.sheerProductId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="chooseSheerProduct">{{item.name}}</button>
-          </view>
-        </block>
-        <view class="control-label">纱色</view>
-        <view class="options">
-          <button wx:for="{{sheerTones}}" wx:key="label" class="option {{index === scheme.sheerTone ? 'selected' : ''}}" bindtap="choose" data-field="sheerTone" data-index="{{index}}">{{item.label}}</button>
-        </view>
-        <view class="control-label">纱纹</view>
-        <view class="options">
-          <button wx:for="{{sheerStyles}}" wx:key="label" class="option {{index === scheme.sheerStyle ? 'selected' : ''}}" bindtap="choose" data-field="sheerStyle" data-index="{{index}}">{{item.label}}</button>
-        </view>
-      </view>
-      <view class="tools">
-        <button class="secondary" bindtap="reset">恢复默认</button>
-        <button class="secondary primary" disabled="{{!dirty}}" bindtap="save">{{dirty ? '保存搭配' : '已保存'}}</button>
-        <button class="secondary" bindtap="exportPreview">导出效果图</button>
-      </view>
-    </view>
 
-    <view class="panel estimator-panel" aria-label="窗帘预算估算器">
-      <view class="est-head">
-        <view class="est-title">窗帘预算估算</view>
-        <text class="est-unit muted">{{budget.unitType === 'sqm' ? ('参考 ¥' + budget.unitPrice + '/㎡') : ('参考 ¥' + budget.unitPrice + '/米')}}</text>
-      </view>
-      <view class="est-mode-bar" aria-label="估算口径切换">
-        <button wx:for="{{estimateModes}}" wx:key="id" class="est-mode-pill {{estMode === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="pickEstMode">{{item.label}}</button>
-      </view>
-      <view class="control-label">{{estMode === 'business' ? ('单窗宽度 · ' + estWidth + ' 米') : ('窗宽 · ' + estWidth + ' 米')}}</view>
-      <view class="options compact-options">
-        <button wx:for="{{widthPresets}}" wx:key="*this" class="option {{estWidth === item ? 'selected' : ''}}" data-width="{{item}}" bindtap="pickEstWidth">{{item}}m</button>
-      </view>
-      <slider value="{{estWidthSlider}}" min="15" max="60" step="1" bindchange="onEstWidthSlider" activeColor="#695244" />
-      <block wx:if="{{estMode === 'business'}}">
-        <view class="control-label">单窗高度 · {{estHeight}} 米</view>
-        <view class="options compact-options">
-          <button wx:for="{{heightPresets}}" wx:key="*this" class="option {{estHeight === item ? 'selected' : ''}}" data-height="{{item}}" bindtap="pickEstHeight">{{item}}m</button>
+        <view wx:if="{{previewView === 'room'}}" class="room-stage">
+          <image wx:if="{{roomCoverUrl && !roomCoverError}}" class="room-cover-image" src="{{roomCoverUrl}}" mode="aspectFill" binderror="onRoomCoverError" />
+          <view wx:else class="room-cover-empty muted">暂无实景主图，可切至「试搭」预览</view>
         </view>
-        <view class="control-label">窗户套数 · {{estWindowCount}} 套（合计 {{budget.totalArea}}㎡）</view>
-        <view class="options compact-options">
-          <button wx:for="{{windowCountPresets}}" wx:key="*this" class="option {{estWindowCount === item ? 'selected' : ''}}" data-count="{{item}}" bindtap="pickEstWindowCount">{{item}}套</button>
+
+        <view wx:else class="tryon-stage">
+          <photo-tryon-canvas id="photo-tryon" room="{{scene.room}}" window-scene="{{scene.windowScene}}" lighting="{{scene.lighting}}"
+            fabric="{{scene.fabric}}" sheer="{{scene.sheer}}"
+            color="{{scene.color}}" pattern="{{scene.pattern}}" left="{{scene.left}}" right="{{scene.right}}"
+            opening="{{scheme.opening}}" sheer-color="{{scene.sheerColor}}" sheer-texture="{{scene.sheerTexture}}"
+            sheer-product-texture="{{scene.sheerProductTexture}}"
+            fabric-texture="{{scene.fabricTexture}}" fabric-crop="{{scene.fabricCrop}}" tint-strength="{{scene.tintStrength}}"
+            mount-style="{{scene.mountStyle}}" is-roller="{{scene.isRoller}}"
+            shading-ratio="{{scene.shadingRatio}}" splice-mode="{{scene.spliceMode}}" splice-color="{{scene.spliceColor}}"
+            layout="{{scheme.layout}}"
+            custom-bg-image="{{customBgImage}}" custom-window-rect="{{customWindowRect}}"
+            view-angle="{{scene.viewAngle}}" force-fallback="{{forceFallback}}"
+            bind:openingchanging="onCanvasOpeningChanging"
+            bind:openingchange="onCanvasOpeningChange"
+            bind:textureerror="onTextureError" />
         </view>
-      </block>
-      <block wx:elif="{{budget.unitType !== 'sqm'}}">
-        <view class="control-label">褶皱倍数</view>
-        <view class="options compact-options">
-          <button wx:for="{{pleatOptions}}" wx:key="value" class="option {{estPleat === item.value ? 'selected' : ''}}" data-pleat="{{item.value}}" bindtap="pickEstPleat">{{item.label}}</button>
-        </view>
-      </block>
-      <view class="control-label">搭配与轨道辅料</view>
-      <view class="options compact-options">
-        <button class="option {{estIncludeSheer ? 'selected' : ''}}" bindtap="toggleEstSheer">{{estIncludeSheer ? '✓ 加配窗纱' : '＋ 加配窗纱'}}</button>
-        <button wx:for="{{hardwareOptions}}" wx:key="id" class="option {{estHardwareId === item.id ? 'selected' : ''}}" data-id="{{item.id}}" bindtap="pickEstHardware">{{item.label}}</button>
-      </view>
-      <view class="est-result-box">
-        <view class="est-range-row">
-          <text class="est-range-label">参考总价区间</text>
-          <text class="est-range-val">{{budget.rangeLabel}}</text>
-        </view>
-        <view class="est-breakdown">
-          <view wx:for="{{budget.breakdown}}" wx:key="label" class="est-line">
-            <text class="est-line-name">{{item.label}}（{{item.detail}}）</text>
-            <text class="est-line-amt">¥{{item.amount}}</text>
+
+        <!-- 极简交互控制：试搭仅保留「打开 / 关闭」两态；实景仅在老板模式保留美化/换图 -->
+        <view wx:if="{{previewView === 'tryon'}}" class="state-toggle-wrap" aria-label="窗帘打开与关闭切换">
+          <view class="state-segmented">
+            <view class="state-btn {{isCurtainOpen ? 'active' : ''}}" data-state="open" bindtap="setCurtainState">打开状态</view>
+            <view class="state-btn {{!isCurtainOpen ? 'active' : ''}}" data-state="closed" bindtap="setCurtainState">关闭状态</view>
           </view>
         </view>
-        <view class="muted est-note">估算价仅供参考，点击下方客服咨询可一键发送当前选款与预算清单。</view>
+        <view wx:elif="{{ownerMode}}" class="owner-cover-bar">
+          <text class="mini-action" bindtap="uploadRoomCover">更换实景图</text>
+          <view class="mini-presets">
+            <text wx:for="{{enhancePresets}}" wx:key="id" class="mini-tab {{enhancePreset === item.id ? 'active' : ''}}" data-preset="{{item.id}}" bindtap="selectEnhancePreset">{{item.label}}</text>
+          </view>
+          <text wx:if="{{roomCoverDirty}}" class="mini-action primary" bindtap="applyEnhancedRoomCover">保存</text>
+        </view>
       </view>
-      <button class="service-cta" bindtap="openServiceModal">客服咨询服务</button>
-    </view>
-    <view class="panel bottom-service-bar">
-      <button class="secondary" bindtap="copyConsultList">复制选款清单</button>
-      <button class="secondary primary" bindtap="openServiceModal">客服咨询服务</button>
-    </view>
-    </block>
-    <block wx:else>
-    <view class="panel title-panel">
-      <view class="eyebrow muted">{{product.category}} · {{product.room}}</view>
-      <view class="title-row">
-        <view class="title">{{product.name}}</view>
-        <text wx:if="{{product.priceLabel}}" class="detail-price">{{product.priceLabel}}</text>
+
+      <!-- 得物极简单品信息卡 -->
+      <view class="info-card">
+        <view class="price-row">
+          <text class="price-main">{{product.priceLabel || '到店享定制价'}}</text>
+          <text wx:if="{{product.shadingRate}}" class="spec-badge">{{product.shadingRate}}</text>
+        </view>
+        <view class="product-title">{{product.name}}</view>
+        <view class="spec-line">
+          <text class="spec-chip">{{product.category}}</text>
+          <text class="spec-chip">{{product.room}}</text>
+          <text wx:if="{{product.materialTag}}" class="spec-chip">{{product.materialTag}}</text>
+          <text wx:for="{{product.styleTags}}" wx:for-item="st" wx:key="*this" class="spec-chip soft">{{st}}</text>
+        </view>
+        <view wx:if="{{product.description}}" class="product-desc">{{product.description}}</view>
+        <view wx:else class="product-desc muted">{{product.guide}}</view>
       </view>
-      <view wx:if="{{product.shadingRate || product.materialTag || product.styleTags.length}}" class="detail-tags">
-        <text wx:if="{{product.shadingRate}}" class="detail-tag strong">{{product.shadingRate}}</text>
-        <text wx:if="{{product.materialTag}}" class="detail-tag">{{product.materialTag}}</text>
-        <text wx:for="{{product.styleTags}}" wx:for-item="st" wx:key="*this" class="detail-tag soft">{{st}}</text>
+
+      <!-- 客户安装实拍（有图时简洁展示） -->
+      <view wx:if="{{product.casePhotos && product.casePhotos.length}}" class="section-card">
+        <view class="section-head">
+          <text class="section-title">实拍细节</text>
+          <text class="section-sub muted">点击放大</text>
+        </view>
+        <view class="case-grid">
+          <image wx:for="{{product.casePhotos}}" wx:key="*this" class="case-thumb" src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewCasePhoto" />
+        </view>
       </view>
-      <view class="muted">编号 {{product.id}} · {{product.mediaPath ? (product.cloudSynced ? '云端同步商品' : '门店实拍商品') : '样板间示例'}}</view>
-      <view wx:if="{{product.description}}" class="product-description">{{product.description}}</view>
-      <view wx:elif="{{product.mediaPath}}" class="muted help">暂未填写商品介绍</view>
-      <view wx:else class="muted help">示例款式，不代表在售商品或实测性能。</view>
-      <view class="guide">
-        <view class="guide-label">选购提示 · 按类型</view>
-        <view>{{product.guide}}</view>
+
+      <!-- 可折叠预算估算器（默认收起，保持页面清爽） -->
+      <view class="section-card">
+        <view class="section-head clickable" bindtap="toggleEstimator">
+          <view>
+            <text class="section-title">预算估算</text>
+            <text class="est-inline-price">参考 {{budget.rangeLabel}}</text>
+          </view>
+          <text class="section-sub muted">{{showEstimator ? '收起 ▲' : '自定义尺寸 ▼'}}</text>
+        </view>
+        <view wx:if="{{showEstimator}}" class="est-body">
+          <view class="control-label">窗宽 · {{estWidth}} 米</view>
+          <view class="chip-row">
+            <text wx:for="{{widthPresets}}" wx:key="*this" class="mini-tab {{estWidth === item ? 'active' : ''}}" data-width="{{item}}" bindtap="pickEstWidth">{{item}}m</text>
+          </view>
+          <slider value="{{estWidthSlider}}" min="15" max="60" step="1" bindchange="onEstWidthSlider" activeColor="#2c221e" />
+          <view wx:if="{{budget.unitType !== 'sqm'}}" class="control-label">褶皱倍数</view>
+          <view wx:if="{{budget.unitType !== 'sqm'}}" class="chip-row">
+            <text wx:for="{{pleatOptions}}" wx:key="value" class="mini-tab {{estPleat === item.value ? 'active' : ''}}" data-pleat="{{item.value}}" bindtap="pickEstPleat">{{item.label}}</text>
+          </view>
+          <view class="control-label">配纱与轨道</view>
+          <view class="chip-row">
+            <text class="mini-tab {{estIncludeSheer ? 'active' : ''}}" bindtap="toggleEstSheer">{{estIncludeSheer ? '✓ 含窗纱' : '＋ 加窗纱'}}</text>
+            <text wx:for="{{hardwareOptions}}" wx:key="id" class="mini-tab {{estHardwareId === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="pickEstHardware">{{item.label}}</text>
+          </view>
+          <view class="est-breakdown">
+            <view wx:for="{{budget.breakdown}}" wx:key="label" class="est-line">
+              <text class="muted">{{item.label}}（{{item.detail}}）</text>
+              <text class="est-amt">¥{{item.amount}}</text>
+            </view>
+          </view>
+        </view>
       </view>
-      <view class="tools">
-        <button class="secondary {{wishlisted ? 'primary' : ''}}" bindtap="toggleWishlist">{{wishlisted ? '♥ 已收藏' : '♡ 加入心愿单'}}</button>
-        <button class="secondary primary" bindtap="openServiceModal">客服咨询服务</button>
-        <button class="secondary" loading="{{posterGenerating}}" disabled="{{posterGenerating}}" bindtap="generateSelectionPoster">选款海报</button>
-      </view>
-    </view>
-    <view class="panel" wx:if="{{product.casePhotos && product.casePhotos.length}}">
-      <view class="heading">客户安装实拍（{{product.casePhotos.length}} 张）</view>
-      <view class="muted case-hint">点击任意实拍图可全屏放大查看垂感与自然光效果</view>
-      <view class="case-grid">
-        <image wx:for="{{product.casePhotos}}" wx:key="*this" class="case-thumb" src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewCasePhoto" />
-      </view>
-    </view>
-    <view class="panel" wx:if="{{product.mediaPath}}">
-      <view class="heading">商品实拍</view>
-      <image wx:if="{{!mediaError && product.mediaType === 'image'}}" class="source" src="{{product.mediaPath}}" data-src="{{product.mediaPath}}" binderror="onMediaError" mode="aspectFit" />
-      <video wx:elif="{{!mediaError}}" class="source" src="{{product.mediaPath}}" data-src="{{product.mediaPath}}" binderror="onMediaError" poster="{{product.posterPath}}" controls object-fit="contain" />
-      <view wx:else class="help muted">本地素材已失效，请重新编辑上传。</view>
+
+      <!-- 老板管理入口（仅老板模式可见） -->
       <view wx:if="{{ownerMode}}" class="tools">
-        <navigator class="secondary" url="/pages/editor/index?id={{product.id}}">编辑商品</navigator>
-        <button class="secondary danger" bindtap="remove">删除商品</button>
+        <view wx:if="{{product.mediaPath}}" class="section-card owner-ops">
+          <navigator class="owner-op-btn" url="/pages/editor/index?id={{product.id}}">编辑商品</navigator>
+          <button class="owner-op-btn danger" bindtap="remove">删除商品</button>
+        </view>
       </view>
-    </view>
-    </block>
-    <button wx:if="{{showBack}}" class="back" bindtap="goBack">返回窗帘展厅</button>
-    <view class="detail-inset"></view>
+
+      <view wx:if="{{showBack}}" class="back-wrap">
+        <button class="back-btn" bindtap="goBack">返回窗帘展厅</button>
+      </view>
+      <view class="bottom-spacer"></view>
     </scroll-view>
+
+    <!-- 得物风固定吸底操作栏 -->
+    <view class="sticky-dock">
+      <view class="dock-icons">
+        <view class="dock-ico-btn {{wishlisted ? 'saved' : ''}}" bindtap="toggleWishlist">
+          <text class="dock-ico">{{wishlisted ? '♥' : '♡'}}</text>
+          <text class="dock-lbl">{{wishlisted ? '已收藏' : '收藏'}}</text>
+        </view>
+        <view class="dock-ico-btn" bindtap="generateSelectionPoster">
+          <text class="dock-ico">◫</text>
+          <text class="dock-lbl">{{posterGenerating ? '生成中' : '海报'}}</text>
+        </view>
+        <button class="dock-ico-btn share-reset" open-type="share">
+          <text class="dock-ico">↗</text>
+          <text class="dock-lbl">转发</text>
+        </button>
+      </view>
+      <button class="dock-cta" bindtap="openServiceModal">客服咨询服务</button>
+    </view>
 
     <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;"></canvas>
     <canvas type="2d" id="room-enhance-canvas" class="poster-offscreen-canvas" style="width:960px;height:720px;"></canvas>
 
+    <!-- 选款海报弹窗 -->
     <view wx:if="{{posterVisible}}" class="poster-modal-mask" catchtap="closePosterModal">
       <view class="poster-modal-card" catchtap="noop">
         <view class="poster-modal-head">
-          <text class="poster-modal-title">专属选款方案海报</text>
+          <text class="poster-modal-title">专属选款海报</text>
           <button class="poster-close-btn" bindtap="closePosterModal">关闭</button>
         </view>
         <image wx:if="{{posterImagePath}}" class="poster-preview-img" src="{{posterImagePath}}" mode="aspectFit" bindtap="previewPosterFull" />
-        <view class="muted poster-tip">已附带当前搭配参数与门店名片，可直接保存发给家人或发给在线客服咨询。</view>
+        <view class="muted poster-tip">已附带当前款式与门店名片，可保存发给家人或客服。</view>
         <view class="poster-modal-actions">
           <button class="secondary" bindtap="previewPosterFull">大图查看</button>
           <button class="secondary primary" loading="{{posterSaving}}" disabled="{{posterSaving}}" bindtap="savePosterToAlbum">保存到相册</button>
         </view>
       </view>
     </view>
+
+    <!-- 客服咨询弹窗 -->
     <view wx:if="{{showServiceModal}}" class="poster-modal-mask" catchtap="closeServiceModal">
       <view class="poster-modal-card service-modal-card" catchtap="noop">
         <view class="poster-modal-head">
@@ -309,24 +168,24 @@
         </view>
         <view class="service-shop-meta">
           <view class="service-shop-name">{{shopProfile.shopName}}</view>
-          <view class="muted service-hours">客服在线：{{shopProfile.businessHours}} · 微信：{{shopProfile.wechat}}</view>
-          <view class="muted service-hours">门店地址：{{shopProfile.address}}</view>
+          <view class="muted service-hours">在线：{{shopProfile.businessHours}} · 微信：{{shopProfile.wechat}}</view>
+          <view class="muted service-hours">地址：{{shopProfile.address}}</view>
         </view>
         <view class="service-summary-box">
-          <view class="service-summary-title">当前选款与预算清单</view>
+          <view class="service-summary-title">当前选款清单</view>
           <text class="service-summary-text">{{consultSummary}}</text>
         </view>
-        <button class="service-contact-btn" open-type="contact" show-message-card="true" send-message-title="{{contactCard.title}}" send-message-path="{{contactCard.path}}" send-message-img="{{contactCard.img}}" session-from="{{contactCard.sessionFrom}}">微信在线客服（带当前商品卡片）</button>
-        <button class="service-copy-btn" bindtap="copyConsultList">一键复制搭配与预算清单</button>
+        <button class="service-contact-btn" open-type="contact" show-message-card="true" send-message-title="{{contactCard.title}}" send-message-path="{{contactCard.path}}" send-message-img="{{contactCard.img}}" session-from="{{contactCard.sessionFrom}}">微信在线客服</button>
+        <button class="service-copy-btn" bindtap="copyConsultList">一键复制选款清单</button>
         <view class="poster-modal-actions">
-          <button class="secondary" bindtap="callShop">一键拨号</button>
-          <button class="secondary" bindtap="copyWechat">复制客服微信</button>
+          <button class="secondary" bindtap="callShop">拨打电话</button>
+          <button class="secondary" bindtap="copyWechat">复制微信</button>
         </view>
       </view>
     </view>
   </block>
   <view wx:else class="missing">
-    <view class="panel">没有找到这个商品，可能已从目录移除。</view>
-    <button class="back" bindtap="goBack">返回窗帘展厅</button>
+    <view class="info-card">没有找到这个商品，可能已从目录移除。</view>
+    <button class="back-btn" bindtap="goBack">返回窗帘展厅</button>
   </view>
 </view>
