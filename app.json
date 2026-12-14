@@ -2,8 +2,16 @@
   "pages": [
     "pages/catalog/index",
     "pages/detail/index",
-    "pages/editor/index",
-    "pages/model/index"
+    "pages/editor/index"
+  ],
+  "subpackages": [
+    {
+      "root": "pkg-model",
+      "name": "model",
+      "pages": [
+        "index"
+      ]
+    }
   ],
   "window": {
     "navigationBarTitleText": "窗帘展厅",

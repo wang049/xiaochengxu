@@ -1,6 +1,6 @@
-const { readCurtain } = require('../../data/curtain-glb')
-const { createViewer } = require('../../data/curtain-renderer')
-const MODEL = 'pages/model/curtain.glb'
+const { readCurtain } = require('../data/curtain-glb')
+const { createViewer } = require('../data/curtain-renderer')
+const MODEL = 'pkg-model/curtain.glb'
 const point = (p) => ({
   x: Number.isFinite(p.clientX) ? p.clientX : p.x,
   y: Number.isFinite(p.clientY) ? p.clientY : p.y
