@@ -735,22 +735,28 @@ class TryonRenderer {
       return
     }
 
-    // 默认 hidden_track：暗轨韩褶（隐形窗帘盒 + 内凹轨道深影）
-    const boxH = Math.max(10, h * 0.046)
-    const boxY = Math.max(0, h * bounds.topRatio - boxH * 0.88)
-    const bx = tx - 4
-    const bw = tw + 8
+    // 默认 hidden_track：暗轨韩褶
+    // 当使用真实摄影底图时，底图天花板已自带真实建筑暗藏帘盒，不再硬画突兀的 2D 白色塑料长条，只叠加自然暗槽投影
+    const hasPhotoBg = !!(state && state.bgPhotoEntry && state.bgPhotoEntry.source)
+    const boxH = Math.max(10, h * 0.044)
+    const boxY = Math.max(0, h * bounds.topRatio - boxH * 0.85)
+    const bx = tx - 2
+    const bw = tw + 4
     ctx.save()
-    ctx.fillStyle = lighting.id === 'night' ? '#bab2a8' : (ws.wall || '#ebe0d0')
-    ctx.fillRect(bx, boxY, bw, boxH * 0.72)
-    // 窗帘盒底部暗槽阴影
-    const recessGrad = ctx.createLinearGradient(0, boxY + boxH * 0.65, 0, boxY + boxH + 4)
-    recessGrad.addColorStop(0, 'rgba(32, 24, 18, 0.52)')
-    recessGrad.addColorStop(1, 'rgba(32, 24, 18, 0)')
+    if (!hasPhotoBg) {
+      ctx.fillStyle = lighting.id === 'night' ? '#bab2a8' : (ws.wall || '#ebe0d0')
+      ctx.fillRect(bx, boxY, bw, boxH * 0.72)
+    }
+    // 窗帘盒底部柔和暗槽环境光遮蔽（AO）
+    const recessTop = hasPhotoBg ? Math.max(0, h * bounds.topRatio - 3) : (boxY + boxH * 0.65)
+    const recessH = hasPhotoBg ? Math.max(10, h * 0.038) : (boxH * 0.35 + 4)
+    const recessGrad = ctx.createLinearGradient(0, recessTop, 0, recessTop + recessH)
+    recessGrad.addColorStop(0, hasPhotoBg ? 'rgba(22, 18, 15, 0.42)' : 'rgba(32, 24, 18, 0.52)')
+    recessGrad.addColorStop(1, 'rgba(22, 18, 15, 0)')
     ctx.fillStyle = recessGrad
-    ctx.fillRect(bx + 2, boxY + boxH * 0.65, bw - 4, boxH * 0.35 + 4)
-    // 暗轨细金属线
-    ctx.fillStyle = 'rgba(72, 60, 50, 0.55)'
+    ctx.fillRect(bx + 2, recessTop, bw - 4, recessH)
+    // 极细暗轨金属线
+    ctx.fillStyle = hasPhotoBg ? 'rgba(42, 36, 32, 0.32)' : 'rgba(72, 60, 50, 0.55)'
     ctx.fillRect(tx + 2, boxY + boxH * 0.68, tw - 4, 2)
     ctx.restore()
   }

@@ -26,8 +26,8 @@
       </view>
       <view wx:if="{{previewView === 'room'}}" class="enhance-bar" aria-label="本地画册级图片美化">
         <text class="capsule-tag">美化</text>
-        <view class="capsule-group">
-          <button wx:for="{{enhancePresets}}" wx:key="id" class="capsule-pill {{enhancePreset === item.id ? 'active' : ''}}" data-preset="{{item.id}}" disabled="{{enhancingCover}}" bindtap="selectEnhancePreset">{{item.label}}</button>
+        <view class="mini-bar-row">
+          <text wx:for="{{enhancePresets}}" wx:key="id" class="mini-tab {{enhancePreset === item.id ? 'active' : ''}}" data-preset="{{item.id}}" bindtap="selectEnhancePreset">{{item.label}}</text>
         </view>
       </view>
       <photo-tryon-canvas wx:if="{{previewView === 'tryon'}}" id="photo-tryon" room="{{scene.room}}" window-scene="{{scene.windowScene}}" lighting="{{scene.lighting}}"
@@ -44,25 +44,20 @@
         bind:openingchanging="onCanvasOpeningChanging"
         bind:openingchange="onCanvasOpeningChange"
         bind:textureerror="onTextureError" />
-      <view wx:if="{{previewView === 'tryon'}}" class="tryon-quick-bars" aria-label="窗型与光照快捷切换">
-        <view class="capsule-row" aria-label="务实居家与商务办公场景分组">
-          <text class="capsule-tag">场景</text>
-          <view class="capsule-group">
-            <button wx:for="{{windowSceneGroups}}" wx:key="id" class="capsule-pill {{windowSceneGroup === item.id ? 'active' : ''}}" data-group="{{item.id}}" bindtap="chooseWindowSceneGroup">{{item.label}}</button>
+      <view wx:if="{{previewView === 'tryon'}}" class="tryon-mini-bar" aria-label="窗型与光照快捷切换">
+        <scroll-view class="mini-bar-scroll" scroll-x show-scrollbar="{{false}}">
+          <view class="mini-bar-row">
+            <text wx:for="{{groupWindowScenes}}" wx:key="id" class="mini-tab {{item.sceneIndex === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.shortLabel || item.label}}</text>
+            <text class="mini-sep">|</text>
+            <text wx:for="{{lightingModes}}" wx:key="id" class="mini-tab {{index === scheme.lighting ? 'active' : ''}}" bindtap="choose" data-field="lighting" data-index="{{index}}">{{item.label}}</text>
+            <block wx:if="{{scene.photoActive}}">
+              <text class="mini-sep">|</text>
+              <text class="mini-tab {{photoAngle === 0 ? 'active' : ''}}" data-index="0" bindtap="choosePhotoAngle">左</text>
+              <text class="mini-tab {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正</text>
+              <text class="mini-tab {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右</text>
+            </block>
           </view>
-        </view>
-        <view class="capsule-row" aria-label="窗型场景切换">
-          <text class="capsule-tag">窗型</text>
-          <view class="capsule-group">
-            <button wx:for="{{groupWindowScenes}}" wx:key="id" class="capsule-pill {{item.sceneIndex === scheme.windowScene ? 'active' : ''}}" bindtap="choose" data-field="windowScene" data-index="{{item.sceneIndex}}">{{item.shortLabel || item.label}}</button>
-          </view>
-        </view>
-        <view class="capsule-row" aria-label="光照氛围切换">
-          <text class="capsule-tag">光线</text>
-          <view class="capsule-group">
-            <button wx:for="{{lightingModes}}" wx:key="id" class="capsule-pill {{index === scheme.lighting ? 'active' : ''}}" bindtap="choose" data-field="lighting" data-index="{{index}}">{{item.label}}</button>
-          </view>
-        </view>
+        </scroll-view>
       </view>
       <view wx:if="{{previewView === 'tryon' && scene.windowScene.isCustomPhoto}}" class="custom-win-bar" aria-label="自家窗户实景试挂控制">
         <view class="custom-win-actions">
@@ -77,16 +72,11 @@
           </view>
         </view>
         <view wx:if="{{customBgImage && showCustomTune}}" class="custom-win-sliders">
-          <view class="cw-slider-row"><text>左右 {{cwX}}%</text><slider value="{{cwX}}" min="2" max="60" step="1" data-field="x" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
-          <view class="cw-slider-row"><text>上下 {{cwY}}%</text><slider value="{{cwY}}" min="4" max="56" step="1" data-field="y" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
-          <view class="cw-slider-row"><text>宽度 {{cwW}}%</text><slider value="{{cwW}}" min="24" max="94" step="1" data-field="w" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
-          <view class="cw-slider-row"><text>高度 {{cwH}}%</text><slider value="{{cwH}}" min="24" max="92" step="1" data-field="h" bindchange="onCustomWindowSlider" activeColor="#594438" /></view>
+          <view class="cw-slider-row"><text>左右 {{cwX}}%</text><slider value="{{cwX}}" min="2" max="60" step="1" data-field="x" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
+          <view class="cw-slider-row"><text>上下 {{cwY}}%</text><slider value="{{cwY}}" min="4" max="56" step="1" data-field="y" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
+          <view class="cw-slider-row"><text>宽度 {{cwW}}%</text><slider value="{{cwW}}" min="24" max="94" step="1" data-field="w" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
+          <view class="cw-slider-row"><text>高度 {{cwH}}%</text><slider value="{{cwH}}" min="24" max="92" step="1" data-field="h" bindchange="onCustomWindowSlider" activeColor="#2c221e" /></view>
         </view>
-      </view>
-      <view wx:if="{{previewView === 'tryon' && scene.photoActive}}" class="angle-options" aria-label="照片立体预览角度">
-        <button class="angle {{photoAngle === 0 ? 'active' : ''}}" data-index="0" bindtap="choosePhotoAngle">左侧</button>
-        <button class="angle {{photoAngle === 1 ? 'active' : ''}}" data-index="1" bindtap="choosePhotoAngle">正面</button>
-        <button class="angle {{photoAngle === 2 ? 'active' : ''}}" data-index="2" bindtap="choosePhotoAngle">右侧</button>
       </view>
       <view class="pair-note muted">{{previewNote}}</view>
     </view>

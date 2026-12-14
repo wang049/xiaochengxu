@@ -72,6 +72,24 @@
 .angle.active { color:white; background:#594438; }
 .angle::after { border:0; }
 
+.tryon-mini-bar { margin-top:10rpx; }
+.mini-bar-scroll { width:100%; white-space:nowrap; }
+.mini-bar-row { display:inline-flex; align-items:center; gap:10rpx; padding:2rpx 0; }
+.mini-tab {
+  display:inline-block;
+  padding:8rpx 18rpx;
+  border-radius:8rpx;
+  font-size:22rpx;
+  font-weight:600;
+  color:#78706a;
+  background:#f3f1ee;
+}
+.mini-tab.active {
+  background:#2c221e;
+  color:#ffffff;
+  font-weight:700;
+}
+.mini-sep { color:#ded8d1; font-size:20rpx; padding:0 4rpx; }
 .tryon-quick-bars { display:flex; flex-direction:column; gap:8rpx; margin-top:10rpx; }
 .capsule-row { display:flex; align-items:center; gap:10rpx; }
 .capsule-tag { flex:none; font-size:22rpx; font-weight:700; color:#7c6352; min-width:52rpx; }
