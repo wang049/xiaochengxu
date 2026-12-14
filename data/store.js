@@ -5,7 +5,7 @@ const CLOUD_ENV_KEY = 'curtain-showroom-cloud-env-v1'
 
 // 按 CLOUD_SETUP.md 开通微信云开发后，把环境 ID 填到这里即可开启全店跨设备同步；留空则自动降级为本机展厅模式。
 const DEFAULT_CLOUD_ENV_ID = ''
-const DEFAULT_OWNER_PIN = '8888'
+const DEFAULT_OWNER_PIN = '761121'
 
 const DEFAULT_SHOP_PROFILE = Object.freeze({
   shopName: '美格窗帘',
@@ -110,7 +110,7 @@ function setOwnerMode(enabled) {
 }
 
 function unlockOwnerMode(pin) {
-  if (!verifyOwnerPin(pin)) return { ok: false, message: '店主口令不正确（默认 8888）' }
+  if (!verifyOwnerPin(pin)) return { ok: false, message: '店主口令不正确，请重试' }
   setOwnerMode(true)
   return { ok: true, message: '已进入老板管理模式' }
 }

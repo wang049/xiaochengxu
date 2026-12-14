@@ -176,7 +176,7 @@
   <view wx:if="{{showPinModal}}" class="modal-mask" catchtap="closePinModal">
     <view class="modal-card" catchtap="noop">
       <view class="modal-title">进入老板管理模式</view>
-      <view class="muted modal-desc">输入店主口令以解锁上新、编辑、删除与修改门店名片（默认口令 8888）。</view>
+      <view class="muted modal-desc">输入店主口令以解锁上新、编辑、删除与修改门店名片。</view>
       <input class="modal-input" password="{{true}}" value="{{pinInput}}" maxlength="16" placeholder="请输入店主口令" bindinput="onPinInput" />
       <view class="modal-actions">
         <button class="chip" bindtap="closePinModal">取消</button>
