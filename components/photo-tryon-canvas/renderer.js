@@ -347,8 +347,8 @@ class TryonRenderer {
     const angle = state.currentAngle || 0
     const shiftX = angle * -0.45
 
-    // 自家窗户实景照片模式：铺满顾客上传的窗户底图 + 光照氛围联动 + 窗洞轨道
-    if (ws.isCustomPhoto && state && state.bgPhotoEntry && state.bgPhotoEntry.source) {
+    // 真实摄影级室内实景底图（覆盖自家窗户照片与内置客厅/卧室/商务空窗摄影底图）
+    if (state && state.bgPhotoEntry && state.bgPhotoEntry.source) {
       this._drawCoverPhoto(ctx, state.bgPhotoEntry, w, h)
       if (lighting.ambientWash) {
         ctx.fillStyle = lighting.ambientWash

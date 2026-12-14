@@ -92,8 +92,9 @@ function computeCurtainStrips({
   const gatherRatio = clamp(opening, 0, 80) / 80
   const amplitude = 6 + gatherRatio * 6
   const baseZ = 10
-  const hemAmp = Math.max(2.2, canvasH * (0.015 + gatherRatio * 0.007))
-  const topAmp = Math.max(0.9, canvasH * 0.0055)
+  // 收柔底部波浪幅值，贴合真实高端记忆定型帘自然垂感（告别卡通大锯齿波浪）
+  const hemAmp = Math.max(1.0, canvasH * (0.0055 + gatherRatio * 0.003))
+  const topAmp = Math.max(0.6, canvasH * 0.0032)
 
   // 预计算 count + 1 个边界顶点
   const pts = new Array(count + 1)

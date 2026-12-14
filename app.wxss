@@ -1,25 +1,26 @@
 page {
-  --bg-page:#f3eee8;
-  --bg-surface:#fffcf8;
-  --bg-subtle:#f3ede4;
-  --bg-control:#ebe2d8;
-  --border-subtle:#ded1c4;
-  --text-primary:#322820;
-  --text-secondary:#685a50;
-  --brand-primary:#594438;
-  --brand-on-primary:#fffdf8;
-  --danger-text:#a63a2b;
-  --danger-bg:#fbece9;
-  --radius-sm:12rpx;
-  --radius-md:18rpx;
-  --radius-lg:24rpx;
-  background:#f3eee8;
+  --bg-page:#f6f5f3;
+  --bg-surface:#ffffff;
+  --bg-subtle:#f3f1ee;
+  --bg-control:#efece8;
+  --border-subtle:#ece8e3;
+  --text-primary:#1c1715;
+  --text-secondary:#78706a;
+  --brand-primary:#2c221e;
+  --brand-accent:#9e6342;
+  --brand-on-primary:#ffffff;
+  --danger-text:#b83b2a;
+  --danger-bg:#fdf0ee;
+  --radius-sm:10rpx;
+  --radius-md:14rpx;
+  --radius-lg:18rpx;
+  background:#f6f5f3;
   background:var(--bg-page);
-  color:#322820;
+  color:#1c1715;
   color:var(--text-primary);
   font:28rpx/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;
 }
-.wrap { padding:24rpx 24rpx 36rpx; padding-bottom:calc(36rpx + constant(safe-area-inset-bottom)); padding-bottom:calc(36rpx + env(safe-area-inset-bottom)); }
+.wrap { padding:0 0 40rpx; padding-bottom:calc(40rpx + constant(safe-area-inset-bottom)); padding-bottom:calc(40rpx + env(safe-area-inset-bottom)); }
 .muted { color:#685a50; color:var(--text-secondary); }
 .eyebrow { font-size:24rpx; font-weight:700; }
 .product-image { width: 100%; height: 100%; }
