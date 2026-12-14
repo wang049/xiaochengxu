@@ -49,12 +49,13 @@ Component({
   observers: {
     'room, windowScene, lighting': function (room, windowScene, lighting) {
       this._syncState({ room, windowScene, lighting }, DIRTY_BG | DIRTY_SCENE)
+      this._loadBgPhoto(this._resolveEffectiveBgSrc(this.properties.customBgImage, windowScene))
     },
     'customWindowRect': function (customWindowRect) {
       this._syncState({ customWindowRect }, DIRTY_BG | DIRTY_SCENE)
     },
     'customBgImage': function (src) {
-      this._loadBgPhoto(src)
+      this._loadBgPhoto(this._resolveEffectiveBgSrc(src, this.properties.windowScene))
     },
     'fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength, mountStyle, isRoller, shadingRatio, spliceMode, spliceColor, layout': function (
       fabric, sheer, color, pattern, left, right, opening, sheerColor, sheerTexture, fabricCrop, tintStrength, mountStyle, isRoller, shadingRatio, spliceMode, spliceColor, layout
@@ -252,11 +253,20 @@ Component({
           this._renderer.resize(this._width, this._height, this._dpr)
 
           this._loadTexture(this.properties.fabricTexture)
-          this._loadBgPhoto(this.properties.customBgImage)
+          this._loadBgPhoto(this._resolveEffectiveBgSrc(this.properties.customBgImage, this.properties.windowScene))
           this._loadSheerTexture(this.properties.sheerProductTexture)
           this._scheduleRender(DIRTY_ALL)
         } catch (_) { this._enterFallback('context_unavailable') }
       })
+    },
+
+    _resolveEffectiveBgSrc(customSrc, windowScene) {
+      const custom = typeof customSrc === 'string' ? customSrc.trim() : ''
+      if (custom) return custom
+      if (windowScene && typeof windowScene === 'object' && !windowScene.isCustomPhoto && windowScene.bgImage) {
+        return String(windowScene.bgImage).trim()
+      }
+      return ''
     },
 
     _loadBgPhoto(src) {

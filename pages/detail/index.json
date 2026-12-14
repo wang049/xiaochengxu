@@ -1,6 +1,6 @@
 {
   "navigationBarTitleText": "窗帘详情",
-  "navigationBarBackgroundColor": "#f3eee8",
+  "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
   "usingComponents": {
     "photo-tryon-canvas": "/components/photo-tryon-canvas/index"
