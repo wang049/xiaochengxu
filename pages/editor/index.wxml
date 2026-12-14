@@ -1,95 +1,129 @@
 <view class="wrap editor-wrap" wx:if="{{!missing}}">
   <view class="editor panel">
-    <view class="eyebrow muted">{{cloudReady ? '云端同步模式 · 保存后扫码顾客即可看到' : '本机商品模式 · 配置云开发后可全店同步'}}</view>
-    <view class="heading">{{editing ? '编辑窗帘' : '添加窗帘'}}</view>
-    <view class="muted">选照片并保存后，会在详情生成立体窗帘试搭。视频只用于展示，除非另选布料近照。</view>
-    <view class="field">商品照片或视频 <text class="required">*</text></view>
+    <view class="eyebrow muted">{{cloudReady ? '云端同步 · 上架后顾客扫码立即可见' : '本机展厅 · 接入云开发后可全店同步'}}</view>
+    <view class="heading">{{editing ? '编辑窗帘信息' : '拍照一键上新'}}</view>
+    <view class="muted sub-intro">选好窗帘照片后，系统会自动按图片 AI 分析品名、风格、遮光与参考价；不改可直接点底部一键上架，也可自由修改全部信息。</view>
+
+    <view class="field">1. 商品实拍照片或视频 <text class="required">*</text></view>
     <view wx:if="{{preview}}" class="media-preview">
       <image wx:if="{{mediaType === 'image'}}" src="{{preview}}" mode="aspectFit" />
       <video wx:else src="{{preview}}" poster="{{posterPath}}" controls object-fit="contain" />
     </view>
     <view class="actions">
-      <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image">选照片</button>
-      <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="video">选视频</button>
+      <view class="act-btn primary-lite" bindtap="pickMedia" data-type="image">{{preview && mediaType === 'image' ? '更换商品照片' : '拍照 / 选照片'}}</view>
+      <view class="act-btn" bindtap="pickMedia" data-type="video">选视频</view>
     </view>
-    <view class="field">试搭布料图（选填）</view>
-    <view class="muted">优先使用布料近照试搭；不选则自动从商品照片裁出纯布料区，过滤白墙、地板与货架。</view>
-    <image wx:if="{{fabricTexture}}" class="texture-preview" src="{{fabricTexture}}" mode="aspectFill" />
-    <view class="actions">
-      <button disabled="{{saving || picking}}" bindtap="pickMedia" data-type="image" data-slot="texture">{{fabricTexture ? '更换布料图' : '选布料图'}}</button>
-      <button wx:if="{{fabricTexture}}" disabled="{{saving || picking}}" bindtap="clearTexture">移除布料图</button>
+
+    <view wx:if="{{preview && mediaType === 'image'}}" class="ai-banner">
+      <view class="ai-banner-head">
+        <text class="ai-badge">{{aiAnalyzing ? 'AI 识图中…' : 'AI 识图结论'}}</text>
+        <text class="ai-rerun" bindtap="onReanalyzeImage">按图重新分析</text>
+      </view>
+      <view class="ai-summary">{{aiSummary || '已就绪：若下方信息不手动修改，保存时将自动按 AI 分析结论一键完成。'}}</view>
     </view>
-    <view wx:if="{{fabricTexture || (mediaType === 'image' && preview)}}" class="crop-panel">
-      <view class="crop-head">
-        <text class="crop-title">纯布料裁剪区</text>
-        <button class="crop-auto-btn" size="mini" disabled="{{cropDetecting || saving}}" bindtap="onAutoCrop">{{cropDetecting ? '识别中…' : '自动识别纯布料'}}</button>
-      </view>
-      <view class="muted crop-hint">框内区域将用于 3D 实时试搭，可点快捷选区或拖动滑块避开墙面/货架。</view>
-      <view class="crop-stage">
-        <image class="crop-source" src="{{fabricTexture || preview}}" mode="scaleToFill" />
-        <view class="crop-frame" style="{{cropBoxStyle}}">
-          <view class="crop-badge">纯布料区</view>
-        </view>
-      </view>
-      <view class="crop-presets">
-        <button wx:for="{{cropPresets}}" wx:key="key" class="crop-chip {{cropPreset === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="onCropPreset">{{item.label}}</button>
-      </view>
-      <view class="crop-sliders">
-        <view class="crop-slider-row"><text>左右 {{cropX}}%</text><slider value="{{cropX}}" min="0" max="85" step="1" data-field="x" bindchange="onCropSlider" activeColor="#594438" /></view>
-        <view class="crop-slider-row"><text>上下 {{cropY}}%</text><slider value="{{cropY}}" min="0" max="85" step="1" data-field="y" bindchange="onCropSlider" activeColor="#594438" /></view>
-        <view class="crop-slider-row"><text>宽度 {{cropW}}%</text><slider value="{{cropW}}" min="15" max="100" step="1" data-field="w" bindchange="onCropSlider" activeColor="#594438" /></view>
-        <view class="crop-slider-row"><text>高度 {{cropH}}%</text><slider value="{{cropH}}" min="15" max="100" step="1" data-field="h" bindchange="onCropSlider" activeColor="#594438" /></view>
-      </view>
-    </view>
-    <view class="field">商品名称 <text class="required">*</text></view>
-    <input class="name-input" value="{{name}}" maxlength="40" placeholder="例如：卧室奶咖遮光帘" bindinput="onName" disabled="{{saving}}" />
+
+    <view class="field">2. 商品名称（AI 自动生成，可改）<text class="required">*</text></view>
+    <input class="name-input" value="{{name}}" maxlength="40" placeholder="选照片后自动生成专业品名，也可手动修改" bindinput="onName" disabled="{{saving}}" />
     <view class="counter muted">{{name.length}}/40</view>
 
     <view class="selling-panel">
-      <view class="selling-title">生活化卖点标签（点选即可，降低打字成本）</view>
-      <view class="sub-field">遮光率</view>
-      <view class="preset-row">
-        <button wx:for="{{shadingOptions}}" wx:key="*this" class="preset-chip {{shadingRate === item ? 'active' : ''}}" data-field="shadingRate" data-value="{{item}}" bindtap="pickTagPreset" disabled="{{saving}}">{{item}}</button>
-      </view>
-      <view class="sub-field">面料卖点</view>
-      <view class="preset-row">
-        <button wx:for="{{materialOptions}}" wx:key="*this" class="preset-chip {{materialTag === item ? 'active' : ''}}" data-field="materialTag" data-value="{{item}}" bindtap="pickTagPreset" disabled="{{saving}}">{{item}}</button>
-      </view>
-      <input class="tag-input" value="{{materialTag}}" maxlength="24" placeholder="或手动输入材质卖点，如：高精密雪尼尔" data-field="materialTag" bindinput="onTagInput" disabled="{{saving}}" />
+      <view class="selling-title">3. 价格、风格与卖点（全部可改）</view>
+
       <view class="sub-field">参考价格</view>
       <view class="preset-row">
-        <button wx:for="{{pricePresets}}" wx:key="*this" class="preset-chip {{priceLabel === item ? 'active' : ''}}" data-field="priceLabel" data-value="{{item}}" bindtap="pickTagPreset" disabled="{{saving}}">{{item}}</button>
+        <view wx:for="{{pricePresets}}" wx:key="*this" class="preset-chip {{priceLabel === item ? 'active' : ''}}" data-field="priceLabel" data-value="{{item}}" bindtap="pickTagPreset">{{item}}</view>
       </view>
-      <input class="tag-input" value="{{priceLabel}}" maxlength="20" placeholder="或手动输入参考价，如：¥68/米起" data-field="priceLabel" bindinput="onTagInput" disabled="{{saving}}" />
+      <input class="tag-input" value="{{priceLabel}}" maxlength="20" placeholder="手动修改任意价格，如：¥68/米起 或 ¥128/㎡" data-field="priceLabel" bindinput="onTagInput" disabled="{{saving}}" />
+
       <view class="sub-field">装修风格（可多选，最多 4 项）</view>
       <view class="preset-row">
-        <button wx:for="{{styleOptions}}" wx:key="*this" class="preset-chip {{styleTags.indexOf(item) >= 0 ? 'active' : ''}}" data-value="{{item}}" bindtap="toggleStyleTag" disabled="{{saving}}">{{item}}</button>
+        <view wx:for="{{styleOptions}}" wx:key="*this" class="preset-chip {{styleTags.indexOf(item) >= 0 ? 'active' : ''}}" data-value="{{item}}" bindtap="toggleStyleTag">{{item}}</view>
+        <view wx:for="{{styleTags}}" wx:key="*this" wx:if="{{styleOptions.indexOf(item) < 0}}" class="preset-chip active" data-value="{{item}}" bindtap="toggleStyleTag">{{item}} ×</view>
+      </view>
+      <view class="custom-style-row">
+        <input class="tag-input custom-style-input" value="{{customStyleInput}}" maxlength="12" placeholder="输入自定义风格，如：新中式 / 宋式美学" bindinput="onCustomStyleInput" disabled="{{saving}}" />
+        <view class="custom-style-add" bindtap="addCustomStyle">＋添加</view>
+      </view>
+
+      <view class="sub-field">遮光率</view>
+      <view class="preset-row">
+        <view wx:for="{{shadingOptions}}" wx:key="*this" class="preset-chip {{shadingRate === item ? 'active' : ''}}" data-field="shadingRate" data-value="{{item}}" bindtap="pickTagPreset">{{item}}</view>
+      </view>
+      <input class="tag-input" value="{{shadingRate}}" maxlength="20" placeholder="或手动输入遮光率，如：99% 物理全遮光" data-field="shadingRate" bindinput="onTagInput" disabled="{{saving}}" />
+
+      <view class="sub-field">面料卖点</view>
+      <view class="preset-row">
+        <view wx:for="{{materialOptions}}" wx:key="*this" class="preset-chip {{materialTag === item ? 'active' : ''}}" data-field="materialTag" data-value="{{item}}" bindtap="pickTagPreset">{{item}}</view>
+      </view>
+      <input class="tag-input" value="{{materialTag}}" maxlength="24" placeholder="或手动输入材质，如：高精密黑丝雪尼尔" data-field="materialTag" bindinput="onTagInput" disabled="{{saving}}" />
+    </view>
+
+    <view class="pick-group">
+      <picker range="{{kinds}}" value="{{kind}}" data-field="kind" bindchange="onPicker" disabled="{{saving}}">
+        <view class="pick"><text>产品分类</text><text class="pick-val">{{kinds[kind]}} ›</text></view>
+      </picker>
+      <picker range="{{rooms}}" value="{{room}}" data-field="room" bindchange="onPicker" disabled="{{saving}}">
+        <view class="pick"><text>适用空间</text><text class="pick-val">{{rooms[room]}} ›</text></view>
+      </picker>
+      <picker range="{{positions}}" value="{{position}}" data-field="position" bindchange="onPicker" disabled="{{saving}}">
+        <view class="pick"><text>展厅排序</text><text class="pick-val">{{positions[position]}} ›</text></view>
+      </picker>
+      <view class="pick" bindtap="toggleHot">
+        <text>挂到首页「热门精选」</text>
+        <text class="hot-switch {{isHot ? 'on' : ''}}">{{isHot ? '已开启' : '未开启'}}</text>
       </view>
     </view>
 
+    <view class="field">商品介绍（选填，AI 已预填）</view>
+    <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可自由修改面料、垂感或定制说明" bindinput="onDescription" disabled="{{saving}}" />
+    <view class="counter muted">{{description.length}}/180</view>
+
     <view class="field">客户安装实拍案例图（选填，最多 {{maxCasePhotos}} 张）</view>
-    <view class="muted">上传真实客户家的安装效果，顾客可在商品详情页点击放大查看。</view>
     <view class="case-editor-grid">
       <view wx:for="{{casePhotos}}" wx:key="*this" class="case-editor-item">
         <image class="case-editor-img" src="{{item}}" mode="aspectFill" />
         <view class="case-editor-del" data-index="{{index}}" bindtap="removeCasePhoto">×</view>
       </view>
-      <button wx:if="{{casePhotos.length < maxCasePhotos}}" class="case-editor-add" disabled="{{saving || picking}}" bindtap="pickCasePhotos">＋ 添加实拍</button>
+      <view wx:if="{{casePhotos.length < maxCasePhotos}}" class="case-editor-add" bindtap="pickCasePhotos">＋ 添加实拍</view>
     </view>
 
-    <view class="field">商品介绍（选填）</view>
-    <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可以填写已确认的材质、尺寸或使用特点" bindinput="onDescription" disabled="{{saving}}" />
-    <view class="counter muted">{{description.length}}/180</view>
-    <picker range="{{kinds}}" value="{{kind}}" data-field="kind" bindchange="onPicker" disabled="{{saving}}">
-      <view class="pick"><text>产品分类</text><text>{{kinds[kind]}} ›</text></view>
-    </picker>
-    <picker range="{{rooms}}" value="{{room}}" data-field="room" bindchange="onPicker" disabled="{{saving}}">
-      <view class="pick"><text>展示场景</text><text>{{rooms[room]}} ›</text></view>
-    </picker>
-    <picker range="{{positions}}" value="{{position}}" data-field="position" bindchange="onPicker" disabled="{{saving}}">
-      <view class="pick"><text>展厅位置</text><text>{{positions[position]}} ›</text></view>
-    </picker>
-    <button class="suggest" bindtap="resetSuggestions" disabled="{{saving}}">按名称重新推荐</button>
+    <view class="advanced-toggle" bindtap="toggleAdvancedCrop">
+      <text>高级设置：单独传布料近照 / 微调裁剪区</text>
+      <text class="muted">{{showAdvancedCrop ? '收起 ▲' : '展开 ▼'}}</text>
+    </view>
+
+    <view wx:if="{{showAdvancedCrop}}" class="advanced-box">
+      <view class="muted">不填则自动从商品图识别纯布料区；如需单独上传面料特写可在此补充。</view>
+      <image wx:if="{{fabricTexture}}" class="texture-preview" src="{{fabricTexture}}" mode="aspectFill" />
+      <view class="actions">
+        <view class="act-btn" bindtap="pickMedia" data-type="image" data-slot="texture">{{fabricTexture ? '更换布料图' : '选布料图'}}</view>
+        <view wx:if="{{fabricTexture}}" class="act-btn" bindtap="clearTexture">移除布料图</view>
+      </view>
+      <view wx:if="{{fabricTexture || (mediaType === 'image' && preview)}}" class="crop-panel">
+        <view class="crop-head">
+          <text class="crop-title">纯布料裁剪区</text>
+          <view class="crop-auto-btn" bindtap="onAutoCrop">{{cropDetecting ? '识别中…' : '自动识别纯布料'}}</view>
+        </view>
+        <view class="crop-stage">
+          <image class="crop-source" src="{{fabricTexture || preview}}" mode="scaleToFill" />
+          <view class="crop-frame" style="{{cropBoxStyle}}">
+            <view class="crop-badge">纯布料区</view>
+          </view>
+        </view>
+        <view class="crop-presets">
+          <view wx:for="{{cropPresets}}" wx:key="key" class="crop-chip {{cropPreset === item.key ? 'active' : ''}}" data-key="{{item.key}}" bindtap="onCropPreset">{{item.label}}</view>
+        </view>
+        <view class="crop-sliders">
+          <view class="crop-slider-row"><text>左右 {{cropX}}%</text><slider value="{{cropX}}" min="0" max="85" step="1" data-field="x" bindchange="onCropSlider" activeColor="#2c221e" /></view>
+          <view class="crop-slider-row"><text>上下 {{cropY}}%</text><slider value="{{cropY}}" min="0" max="85" step="1" data-field="y" bindchange="onCropSlider" activeColor="#2c221e" /></view>
+          <view class="crop-slider-row"><text>宽度 {{cropW}}%</text><slider value="{{cropW}}" min="15" max="100" step="1" data-field="w" bindchange="onCropSlider" activeColor="#2c221e" /></view>
+          <view class="crop-slider-row"><text>高度 {{cropH}}%</text><slider value="{{cropH}}" min="15" max="100" step="1" data-field="h" bindchange="onCropSlider" activeColor="#2c221e" /></view>
+        </view>
+      </view>
+    </view>
   </view>
-  <view class="editor-actions"><button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">{{cloudReady ? '保存并同步到全店' : '保存到本机展厅'}}</button></view>
+
+  <view class="editor-actions">
+    <button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">{{editing ? '保存修改' : (cloudReady ? '一键上架并同步全店' : '一键保存上架')}}</button>
+  </view>
 </view>
