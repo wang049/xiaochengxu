@@ -336,9 +336,15 @@ function isRollerMode({ category = '', mountStyle = 0 } = {}) {
   return /卷帘|百叶/.test(String(category || ''))
 }
 const palette = [
-  { label: '燕麦白', color: '#ded2bc' }, { label: '奶咖', color: '#a8785a' },
-  { label: '鼠尾草绿', color: '#77917d' }, { label: '雾霾蓝', color: '#6a859e' },
-  { label: '复古粉', color: '#b97d87' }, { label: '炭灰', color: '#55555d' }
+  { label: '原布本色', color: '#e6dccd', isOriginal: true },
+  { label: '燕麦白', color: '#ded2bc' },
+  { label: '奶咖', color: '#a8785a' },
+  { label: '鼠尾草绿', color: '#77917d' },
+  { label: '雾霾蓝', color: '#6a859e' },
+  { label: '暖灰', color: '#8d867e' },
+  { label: '深咖', color: '#5a4134' },
+  { label: '复古粉', color: '#b97d87' },
+  { label: '炭灰', color: '#4b4d54' }
 ]
 const patterns = ['素色', '细条纹', '波点', '格纹']
 const layouts = ['双开', '靠左', '靠右', '整幅']
@@ -358,9 +364,9 @@ const sheerStyles = [
   { label: '细织纱', texture: 'woven' }
 ]
 const combinations = [
-  { label: '奶咖 + 柔白', tone: 1, pattern: 0, sheerTone: 0, sheerStyle: 0 },
-  { label: '雾蓝 + 浅灰', tone: 3, pattern: 1, sheerTone: 2, sheerStyle: 1 },
-  { label: '燕麦 + 暖米', tone: 0, pattern: 0, sheerTone: 1, sheerStyle: 2 }
+  { label: '奶咖 + 柔白', tone: 2, pattern: 0, sheerTone: 0, sheerStyle: 0 },
+  { label: '雾蓝 + 浅灰', tone: 4, pattern: 1, sheerTone: 2, sheerStyle: 1 },
+  { label: '燕麦 + 暖米', tone: 1, pattern: 0, sheerTone: 1, sheerStyle: 2 }
 ]
 const positions = ['展厅前排', '展厅后排']
 function classify(name) {
@@ -402,8 +408,11 @@ function pairSceneFor(value) {
   const mount = mountStyles[scheme.mountStyle || 0] || mountStyles[0]
   const splice = spliceModes[scheme.spliceMode || 0] || spliceModes[0]
   const spliceCol = spliceColors[scheme.spliceColor !== undefined ? scheme.spliceColor : 1] || spliceColors[1]
+  const toneItem = palette[scheme.tone] || palette[0]
   return {
     ...sceneFor(scheme),
+    isOriginalTone: !!toneItem.isOriginal,
+    toneLabel: toneItem.label,
     windowScene: windowScenes[scheme.windowScene],
     lighting: lightingModes[scheme.lighting],
     fabric: mode.fabric, sheer: mode.sheer,

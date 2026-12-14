@@ -123,14 +123,11 @@
 .pkg-room-name { font-size:26rpx; font-weight:800; color:#322820; }
 .pkg-room-note { font-size:21rpx; line-height:1.35; }
 
-.apt-list { display:flex; flex-direction:column; gap:12rpx; margin-top:10rpx; }
-.apt-card { padding:16rpx; border-radius:16rpx; background:#f8f2ea; border:1rpx solid #e5d7c6; display:flex; flex-direction:column; gap:8rpx; }
-.apt-card.done { opacity:0.78; background:#f4f0eb; }
-.apt-head { display:flex; align-items:center; justify-content:space-between; gap:8rpx; }
-.apt-name { font-size:26rpx; font-weight:800; color:#322820; }
-.apt-status { padding:4rpx 14rpx; border-radius:16rpx; font-size:20rpx; font-weight:700; }
-.apt-status.pending { background:#f8e6df; color:#a63a2b; }
-.apt-status.contacted { background:#e1f0e5; color:#2f5e3e; }
-.apt-meta { font-size:22rpx; color:#4d3d33; }
-.apt-actions { display:flex; flex-wrap:wrap; gap:8rpx; margin-top:4rpx; }
-.danger-mini { color:#a63a2b; background:#fbece9; }
+.service-modal { display:flex; flex-direction:column; gap:14rpx; }
+.service-meta-box { padding:16rpx; border-radius:16rpx; background:#f7f1e8; display:flex; flex-direction:column; gap:6rpx; }
+.service-shop-title { font-size:28rpx; font-weight:800; color:#322820; }
+.service-meta-line { font-size:22rpx; }
+.service-contact-btn { width:100%; margin:0; min-height:84rpx; line-height:84rpx; border-radius:42rpx; background:#594438; color:#fffdf8; font-size:27rpx; font-weight:700; }
+.service-copy-btn { width:100%; margin:0; min-height:78rpx; line-height:78rpx; border-radius:39rpx; background:#f1e7dc; color:#594438; font-size:25rpx; font-weight:700; }
+.service-contact-btn::after,.service-copy-btn::after { border:0; }
+.service-modal .modal-actions { margin-top:4rpx; }

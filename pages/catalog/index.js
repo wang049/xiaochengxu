@@ -15,21 +15,20 @@ const {
   groupProducts,
   withLocal
 } = require('../../data/catalog.js')
-const { readProducts } = require('../../data/local.js')
+const { readProducts, readRoomCoverOverrides } = require('../../data/local.js')
 const {
   getShopProfile,
   isOwnerMode,
   unlockOwnerMode,
-  lockOwnerMode
+  lockOwnerMode,
+  buildServiceConsultText,
+  buildContactCardProps
 } = require('../../data/store.js')
 const {
   getCloudStatus,
   syncProductsFromCloud,
   syncShopProfileFromCloud,
-  saveShopProfileToCloud,
-  syncAppointmentsFromCloud,
-  updateAppointmentStatusInCloud,
-  deleteAppointmentFromCloud
+  saveShopProfileToCloud
 } = require('../../data/cloud.js')
 const { buildCatalogShareMessage } = require('../../data/poster.js')
 const {
@@ -38,11 +37,6 @@ const {
   removeFromWishlist,
   buildCompareItems
 } = require('../../data/wishlist.js')
-const {
-  readAppointments,
-  updateAppointmentStatus,
-  deleteAppointment
-} = require('../../data/estimator.js')
 
 const PAGE_SIZE = 8
 const toast = title => wx.showToast && wx.showToast({ title, icon: 'none' })
@@ -80,26 +74,26 @@ Page({
     packages: resolvePackages(products),
     showPackageModal: false,
     activePackage: null,
-    appointments: [],
-    appointmentCount: 0,
-    showAppointmentsModal: false
+    showServiceModal: false,
+    contactCard: buildContactCardProps(),
+    consultSummary: ''
   },
   onShow() {
     this.source = withLocal(readProducts())
+    this.coverOverrides = readRoomCoverOverrides()
     this.broken = new Map()
     const cloudStatus = getCloudStatus()
     const wishlistIds = readWishlistIds()
-    const appointments = readAppointments()
+    const shopProfile = getShopProfile()
     this.setData({
-      shopProfile: getShopProfile(),
+      shopProfile,
       ownerMode: isOwnerMode(),
       cloudMode: cloudStatus.ready ? 'cloud' : 'local',
       wishlistIds,
       wishlistCount: wishlistIds.length,
       compareItems: buildCompareItems(wishlistIds, this.source),
       packages: resolvePackages(this.source, this.data.usageMode),
-      appointments,
-      appointmentCount: appointments.length
+      contactCard: buildContactCardProps({ shopProfile })
     })
     this.update({}, this.visibleCount)
     if (cloudStatus.ready) {
@@ -108,13 +102,15 @@ Page({
   },
   async refreshFromCloud() {
     try {
-      const [shopRes, prodRes, aptRes] = await Promise.all([
+      const [shopRes, prodRes] = await Promise.all([
         syncShopProfileFromCloud(),
-        syncProductsFromCloud(),
-        syncAppointmentsFromCloud()
+        syncProductsFromCloud()
       ])
       if (shopRes && shopRes.profile) {
-        this.setData({ shopProfile: shopRes.profile })
+        this.setData({
+          shopProfile: shopRes.profile,
+          contactCard: buildContactCardProps({ shopProfile: shopRes.profile })
+        })
       }
       if (prodRes && prodRes.ok) {
         this.source = withLocal(prodRes.items)
@@ -123,12 +119,6 @@ Page({
           compareItems: buildCompareItems(this.data.wishlistIds, this.source)
         })
         this.update({}, this.visibleCount)
-      }
-      if (aptRes && aptRes.ok) {
-        this.setData({
-          appointments: aptRes.items,
-          appointmentCount: aptRes.items.length
-        })
       }
     } catch (_) {}
   },
@@ -158,8 +148,10 @@ Page({
   },
   gallery() {
     const wishSet = new Set(Array.isArray(this.data.wishlistIds) ? this.data.wishlistIds : [])
+    const overrides = this.coverOverrides || {}
     return (this.items || []).slice(0, this.visibleCount).map(item => {
-      const cover = item.roomCover || item.image || item.posterPath
+      const overrideCover = overrides[item.id] && overrides[item.id].path
+      const cover = overrideCover || item.roomCover || item.image || item.posterPath
       const visibleCover = this.broken && this.broken.get(item.id) === cover ? '' : cover
       const tags = normalizeSellingTags(item)
       const { id, name, category, room, color, description, mediaType, mediaPath, fabricTexture, roomCover, cloudSynced } = item
@@ -264,7 +256,7 @@ Page({
   },
   exitOwnerMode() {
     const res = lockOwnerMode()
-    this.setData({ ownerMode: false, showShopEditor: false, showAppointmentsModal: false })
+    this.setData({ ownerMode: false, showShopEditor: false })
     toast(res.message)
   },
   toggleWishlistItem(e) {
@@ -320,49 +312,29 @@ Page({
       wx.navigateTo({ url: `/pages/detail/index?id=${encodeURIComponent(id)}` })
     }
   },
-  openAppointmentsModal() {
-    if (!this.data.ownerMode) {
-      this.openOwnerEntry()
-      return
-    }
-    const appointments = readAppointments()
+  openServiceModal() {
+    const shopProfile = getShopProfile()
     this.setData({
-      appointments,
-      appointmentCount: appointments.length,
-      showAppointmentsModal: true
+      shopProfile,
+      contactCard: buildContactCardProps({ shopProfile }),
+      consultSummary: buildServiceConsultText({ shopProfile }),
+      showServiceModal: true
     })
   },
-  closeAppointmentsModal() {
-    this.setData({ showAppointmentsModal: false })
+  closeServiceModal() {
+    this.setData({ showServiceModal: false })
   },
-  toggleAppointmentDone(e) {
-    const { id, status } = e.currentTarget.dataset
-    if (!id) return
-    const nextStatus = status === 'contacted' ? 'pending' : 'contacted'
-    const res = updateAppointmentStatus(id, nextStatus)
-    this.setData({ appointments: res.list, appointmentCount: res.list.length })
-    Promise.resolve(updateAppointmentStatusInCloud(id, nextStatus)).catch(() => {})
-    toast(nextStatus === 'contacted' ? '已标记为已联系' : '已恢复为待联系')
-  },
-  removeAppointmentItem(e) {
-    const id = e.currentTarget.dataset.id
-    if (!id) return
-    const res = deleteAppointment(id)
-    this.setData({ appointments: res.list, appointmentCount: res.list.length })
-    Promise.resolve(deleteAppointmentFromCloud(id)).catch(() => {})
-    toast('已删除预约线索')
-  },
-  copyAppointmentContact(e) {
-    const contact = e.currentTarget.dataset.contact
-    if (!contact) return
+  copyConsultInfo() {
+    const text = buildServiceConsultText({ shopProfile: this.data.shopProfile || getShopProfile() })
+    this.setData({ consultSummary: text })
     if (wx.setClipboardData) {
       wx.setClipboardData({
-        data: contact,
-        success: () => toast('联系方式已复制'),
-        fail: () => toast(`联系方式：${contact}`)
+        data: text,
+        success: () => toast('咨询信息已复制，可直接发给客服'),
+        fail: () => toast('复制失败，请稍后重试')
       })
     } else {
-      toast(`联系方式：${contact}`)
+      toast('已生成门店咨询信息')
     }
   },
   openShopEditor() {
