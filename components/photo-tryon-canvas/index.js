@@ -39,14 +39,30 @@ Component({
     layout: { type: Number, value: 0 },
     customBgImage: { type: String, value: '' },
     customWindowRect: { type: Object, value: null },
+    photoClosed: { type: String, value: '' },
+    photoOpen: { type: String, value: '' },
     viewAngle: { type: Number, value: 0 },
     forceFallback: { type: Boolean, value: false }
   },
   data: {
     renderMode: 'canvas2d',
-    fallbackScene: {}
+    fallbackScene: {},
+    usePhotoPair: false,
+    photoOpenOpacity: 1
   },
   observers: {
+    'photoClosed, photoOpen, customBgImage, forceFallback, opening': function (photoClosed, photoOpen, customBgImage, forceFallback, opening) {
+      const nextUse = Boolean(photoClosed && photoOpen && !customBgImage && !forceFallback)
+      const nextOpacity = Number(opening || 0) > 20 ? 1 : 0
+      const prevUse = this.data.usePhotoPair
+      if (nextUse !== prevUse || nextOpacity !== this.data.photoOpenOpacity) {
+        this.setData({ usePhotoPair: nextUse, photoOpenOpacity: nextOpacity }, () => {
+          if (this._destroyed || !this._ready) return
+          if (prevUse && !nextUse) this._tryInit()
+          else if (!prevUse && nextUse) this._releaseCanvas()
+        })
+      }
+    },
     'room, windowScene, lighting': function (room, windowScene, lighting) {
       this._syncState({ room, windowScene, lighting }, DIRTY_BG | DIRTY_SCENE)
       this._loadBgPhoto(this._resolveEffectiveBgSrc(this.properties.customBgImage, windowScene))
@@ -129,6 +145,15 @@ Component({
         customBgImage, customWindowRect, currentAngle: viewAngle, targetAngle: viewAngle, animating: false
       })
       this._angleAnim = null
+      const usePhotoPair = Boolean(
+        this.properties.photoClosed && this.properties.photoOpen && !customBgImage && !this.properties.forceFallback
+      )
+      const photoOpenOpacity = Number(opening || 0) > 20 ? 1 : 0
+      if (usePhotoPair) {
+        this.setData({ usePhotoPair: true, photoOpenOpacity })
+        this.triggerEvent('ready', { mode: 'photo-pair' })
+        return
+      }
       this._tryInit()
     },
     detached() {
@@ -185,6 +210,10 @@ Component({
     },
 
     exportImage(options = {}) {
+      if (this.data.usePhotoPair) {
+        const src = Number(this.properties.opening || 0) > 20 ? this.properties.photoOpen : this.properties.photoClosed
+        return Promise.resolve(src)
+      }
       const { fileType = 'png', quality = 0.92, destWidth = 1080 } = options
       return new Promise((resolve, reject) => {
         if (this.data.renderMode !== 'canvas2d' || !this._canvas || !this._readySent || (this._state.fabric && this._state.fabricTexture && !this._state.textureEntry)) {

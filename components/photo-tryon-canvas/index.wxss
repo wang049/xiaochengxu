@@ -55,4 +55,26 @@
 .photo-shade { background:linear-gradient(180deg,#1a100e57,transparent 20%,transparent 74%,#21140f40); }
 .photo-shade-0 { background:linear-gradient(90deg,#22160e60,#22160e28),linear-gradient(180deg,#1a100e42,transparent 23%,transparent 74%,#21140f40); }
 .photo-shade-1 { background:linear-gradient(90deg,#fff3d72b,#fff3d709),linear-gradient(180deg,#1a100e50,transparent 23%,transparent 74%,#21140f40); }
+.tryon-stage-photo {
+  height: 560rpx;
+  max-height: none;
+  border-radius: 0;
+  background: #f0ece6;
+}
+.photo-pair-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+.photo-pair-img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.photo-pair-open {
+  transition: opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
 .tryon-stage .pair-scene { height:100%; }
