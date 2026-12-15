@@ -289,7 +289,7 @@ test('selling tags: normalizes legacy data, filters by shading/style, and persis
   const fullShadingIds = selectProducts('全部', '', products, allRooms, { shading: '95% 全遮光' }).map(p => p.id)
   assert.ok(fullShadingIds.includes('blackout') && fullShadingIds.length >= 1)
   const frenchIds = selectProducts('全部', '', products, allRooms, { style: '法式复古' }).map(p => p.id)
-  assert.deepEqual(frenchIds, ['sheer'])
+  assert.deepEqual(frenchIds, ['sheer', 'marble-jacquard'])
   const chenilleIds = selectProducts('全部', '雪尼尔', products, allRooms).map(p => p.id)
   assert.ok(chenilleIds.includes('blackout') && chenilleIds.length >= 1)
 

@@ -89,7 +89,22 @@ const products = [
     ['/assets/samples/room-charcoal-tassel.jpg', '/assets/samples/room-roller.jpg'], 'both', false],
   ['mist-silk', '雾灰天丝绒垂感客厅布帘', 3, 3, 5, 1, '/assets/samples/room-mist-silk.jpg', '/assets/samples/fabric-mist-silk.jpg',
     { shadingRate: '85% 高遮光', materialTag: '天丝混纺绒面', priceLabel: '¥92/米起', styleTags: ['奶油风', '现代轻奢'] },
-    ['/assets/samples/room-mist-silk.jpg', '/assets/samples/room-sheer.jpg'], 'practical', false]
+    ['/assets/samples/room-mist-silk.jpg', '/assets/samples/room-sheer.jpg'], 'practical', false],
+  ['champagne-button', '香槟米白金扣高精密遮光帘', 0, 0, 1, 0, '/assets/samples/room-champagne-button.jpg', '/assets/samples/fabric-champagne-button.jpg',
+    { shadingRate: '95% 全遮光', materialTag: '高精密金丝雪尼尔', priceLabel: '¥98/米起', styleTags: ['现代轻奢', '奶油风'] },
+    ['/assets/samples/room-champagne-button.jpg', '/assets/samples/room-sheer.jpg'], 'practical', true],
+  ['oatmeal-medallion', '燕麦暖灰高定皮扣雪尼尔帘', 3, 1, 2, 0, '/assets/samples/room-oatmeal-medallion.jpg', '/assets/samples/fabric-oatmeal-medallion.jpg',
+    { shadingRate: '85% 高遮光', materialTag: '意式柔绒雪尼尔', priceLabel: '¥105/米起', styleTags: ['奶油风', '现代轻奢'] },
+    ['/assets/samples/room-oatmeal-medallion.jpg', '/assets/samples/room-sheer.jpg'], 'practical', false],
+  ['smoke-taupe', '烟咖灰重磅记忆定型遮光帘', 0, 1, 5, 0, '/assets/samples/room-smoke-taupe.jpg', '/assets/samples/fabric-smoke-taupe.jpg',
+    { shadingRate: '95% 全遮光', materialTag: '重磅黑丝记忆定型', priceLabel: '¥88/米起', styleTags: ['极简侘寂', '现代轻奢'] },
+    ['/assets/samples/room-smoke-taupe.jpg', '/assets/samples/room-blackout.jpg'], 'practical', false],
+  ['marble-jacquard', '冰川银云纹提花花边双层帘', 3, 0, 5, 1, '/assets/samples/room-marble-jacquard.jpg', '/assets/samples/fabric-marble-jacquard.jpg',
+    { shadingRate: '85% 高遮光', materialTag: '意式云纹提花缎面', priceLabel: '¥118/米起', styleTags: ['现代轻奢', '法式复古'] },
+    ['/assets/samples/room-marble-jacquard.jpg', '/assets/samples/room-pearl-grey.jpg'], 'practical', false],
+  ['ivory-roman-sheer', '象牙白高支柔光幻影窗纱', 1, 3, 1, 0, '/assets/samples/room-ivory-roman-sheer.jpg', '/assets/samples/fabric-ivory-roman-sheer.jpg',
+    { shadingRate: '透光窗纱', materialTag: '高支冰丝幻影柔纱', priceLabel: '¥48/米起', styleTags: ['奶油风', '原木风'] },
+    ['/assets/samples/room-ivory-roman-sheer.jpg', '/assets/samples/room-sheer.jpg'], 'practical', false]
 ].map(([id, name, kind, roomIndex, tone, layout, roomCover, fabricTexture, tags, casePhotos, usageMode, isHot]) => ({
   id, name, roomIndex, room: rooms[roomIndex].label, category: kinds[kind],
   tone, layout, scene: sceneFor({ room: roomIndex, tone, layout }), color: palette[tone].color,

@@ -79,7 +79,7 @@ async function main() {
   assert.deepEqual(classify('阳台百叶'), { kind: 2, room: 3 })
   assert.deepEqual(classify('客厅纱帘'), { kind: 1, room: 0 })
   assert.deepEqual(classify('书房棉麻帘'), { kind: 3, room: 2 })
-  assert.deepEqual(selectProducts('全部', ' SHEER ').map(p => p.id), ['sheer'])
+  assert.deepEqual(selectProducts('全部', ' SHEER ').map(p => p.id), ['sheer', 'ivory-roman-sheer'])
   assert.deepEqual(selectProducts('遮光帘', '书房'), [])
   assert.deepEqual(groupProducts([]), [])
   assert.deepEqual(selectProducts('全部', '奶咖 卧室', products, '卧室').map(p => p.id), ['blackout'])
