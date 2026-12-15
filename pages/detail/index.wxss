@@ -274,7 +274,10 @@
 .owner-ops { display:flex; gap:12rpx; }
 .owner-op-btn {
   flex:1;
-  margin:0;
+  width:auto !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 16rpx !important;
   height:68rpx;
   line-height:68rpx;
   text-align:center;
@@ -289,7 +292,10 @@
 
 .back-wrap { padding:20rpx 18rpx 0; }
 .back-btn {
-  width:100%;
+  width:100% !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 !important;
   height:76rpx;
   line-height:76rpx;
   border-radius:12rpx;
@@ -321,20 +327,24 @@
   flex:none;
 }
 .dock-ico-btn {
-  width:88rpx;
+  width:88rpx !important;
+  min-width:0 !important;
+  min-height:0 !important;
   display:flex;
   flex-direction:column;
   align-items:center;
   justify-content:center;
   gap:2rpx;
   color:#2c221e;
-  padding:4rpx 0;
+  padding:4rpx 0 !important;
+  margin:0 !important;
 }
 .share-reset {
-  margin:0;
-  padding:4rpx 0;
+  margin:0 !important;
+  padding:4rpx 0 !important;
   background:transparent;
   line-height:1.2;
+  font-weight:400;
 }
 .dock-ico-btn.saved { color:#b83b2a; }
 .dock-ico { font-size:32rpx; line-height:1.1; }
@@ -342,7 +352,10 @@
 .dock-ico-btn.saved .dock-lbl { color:#b83b2a; }
 .dock-cta {
   flex:1;
-  margin:0;
+  width:auto !important;
+  min-height:0 !important;
+  margin:0 !important;
+  padding:0 24rpx !important;
   height:84rpx;
   line-height:84rpx;
   border-radius:12rpx;
@@ -359,11 +372,11 @@
 .poster-modal-card { width:100%; max-height:90vh; background:#ffffff; border-radius:20rpx; padding:24rpx; box-sizing:border-box; display:flex; flex-direction:column; gap:14rpx; }
 .poster-modal-head { display:flex; align-items:center; justify-content:space-between; }
 .poster-modal-title { font-size:30rpx; font-weight:800; color:#1c1715; }
-.poster-close-btn { width:auto; min-width:0; margin:0; padding:0 20rpx; min-height:54rpx; line-height:54rpx; border-radius:8rpx; font-size:22rpx; background:#f3f1ee; color:#2c221e; }
+.poster-close-btn { width:auto !important; min-width:0 !important; min-height:0 !important; margin:0 !important; padding:0 20rpx !important; height:54rpx; line-height:54rpx; border-radius:8rpx; font-size:22rpx; background:#f3f1ee; color:#2c221e; }
 .poster-preview-img { width:100%; height:62vh; border-radius:12rpx; background:#f6f5f3; }
 .poster-tip { font-size:22rpx; text-align:center; }
 .poster-modal-actions { display:flex; gap:12rpx; }
-.secondary { flex:1; margin:0; height:76rpx; line-height:76rpx; border-radius:10rpx; font-size:25rpx; font-weight:700; background:#f3f1ee; color:#2c221e; }
+.secondary { flex:1; width:auto !important; min-height:0 !important; margin:0 !important; padding:0 16rpx !important; height:76rpx; line-height:76rpx; border-radius:10rpx; font-size:25rpx; font-weight:700; background:#f3f1ee; color:#2c221e; }
 .secondary.primary { background:#2c221e; color:#ffffff; }
 .service-modal-card { gap:14rpx; }
 .service-shop-meta { padding:16rpx; border-radius:12rpx; background:#faf9f7; display:flex; flex-direction:column; gap:6rpx; }
@@ -372,7 +385,7 @@
 .service-summary-box { padding:16rpx; border-radius:12rpx; background:#faf9f7; border:1rpx solid #ece8e3; display:flex; flex-direction:column; gap:8rpx; }
 .service-summary-title { font-size:23rpx; font-weight:700; color:#2c221e; }
 .service-summary-text { font-size:22rpx; line-height:1.55; color:#4d3d33; white-space:pre-wrap; }
-.service-contact-btn { width:100%; margin:0; height:84rpx; line-height:84rpx; border-radius:12rpx; background:#2c221e; color:#ffffff; font-size:27rpx; font-weight:700; }
-.service-copy-btn { width:100%; margin:0; height:78rpx; line-height:78rpx; border-radius:12rpx; background:#f3f1ee; color:#2c221e; font-size:25rpx; font-weight:700; }
+.service-contact-btn { width:100% !important; min-height:0 !important; margin:0 !important; padding:0 !important; height:84rpx; line-height:84rpx; border-radius:12rpx; background:#2c221e; color:#ffffff; font-size:27rpx; font-weight:700; }
+.service-copy-btn { width:100% !important; min-height:0 !important; margin:0 !important; padding:0 !important; height:78rpx; line-height:78rpx; border-radius:12rpx; background:#f3f1ee; color:#2c221e; font-size:25rpx; font-weight:700; }
 .option { width:auto; min-width:0; margin:0; }
 .options { display:flex; flex-wrap:wrap; gap:10rpx; }

@@ -61,7 +61,8 @@
 .icon-pill.accent { background:#2c221e; color:#ffffff; }
 .icon-pill.ready { background:#fdf0ee; color:#b83b2a; }
 .icon-pill.ghost { background:#efebe6; color:#4f4640; font-weight:700; }
-button.chip, button.mini-close, button.compare-go, button.foot-btn { width:auto !important; min-height:0 !important; }
+button.chip, button.mini-close, button.compare-go, button.foot-btn { width:auto !important; min-height:0 !important; margin:0 !important; }
+button.service-contact-btn, button.service-copy-btn { width:100% !important; min-height:0 !important; margin:0 !important; }
 
 .search-row {
   display:flex;
