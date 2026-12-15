@@ -248,6 +248,18 @@ Page({
       toast(`门店电话：${phone}`)
     }
   },
+  copyAddress() {
+    const address = this.data.shopProfile && this.data.shopProfile.address
+    if (!address) { toast('暂未设置门店地址'); return }
+    if (wx.setClipboardData) {
+      wx.setClipboardData({
+        data: address,
+        success: () => toast('门店地址已复制，可粘贴到地图导航')
+      })
+    } else {
+      toast('门店地址：' + address)
+    }
+  },
   copyWechat() {
     const wechat = this.data.shopProfile && this.data.shopProfile.wechat
     if (!wechat) { toast('暂未设置门店微信号'); return }

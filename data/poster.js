@@ -221,7 +221,7 @@ async function drawSelectionPoster(canvas, ctx, model, options = {}) {
     ctx.fillRect(imgX + imgW - 200, imgY + 46, 130, imgH - 80)
     ctx.fillStyle = '#594438'
     ctx.font = '24px sans-serif'
-    ctx.fillText('暖居窗帘选款预览', imgX + imgW / 2 - 96, imgY + imgH / 2)
+    ctx.fillText('美格窗帘选款预览', imgX + imgW / 2 - 96, imgY + imgH / 2)
   }
   ctx.restore()
 
