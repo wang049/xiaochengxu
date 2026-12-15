@@ -130,24 +130,24 @@ const WHOLE_HOUSE_PACKAGES = Object.freeze([
     highlight: '立省约 ¥360 · 含全屋双轨与免费安装',
     cover: '/assets/samples/room-sheer.jpg',
     rooms: [
-      { room: '客厅落地窗', productId: 'sheer', note: '燕麦白柔纱配奶咖布帘，白天柔光通透' },
-      { room: '主卧飘窗', productId: 'blackout', note: '95% 全遮光雪尼尔，周末睡到自然醒' },
-      { room: '次卧 / 阳台', productId: 'linen', note: '鼠尾草绿棉麻垂感，清新耐看' }
+      { room: '客厅落地窗', productId: 'sheer', note: '奶油法式幻影柔光金刚纱，白天柔光通透不透人' },
+      { room: '主卧飘窗', productId: 'blackout', note: '奶咖高精密黑丝遮光帘，95% 全遮光安睡' },
+      { room: '次卧 / 阳台', productId: 'linen', note: '奶杏生态亚麻蕾丝花边帘，垂感自然清新耐看' }
     ]
   },
   {
     id: 'wood-blackout',
     title: '温馨原木高遮光组合',
-    subtitle: '棉麻肌理 + 书房干练卷帘，质感统一',
+    subtitle: '生态亚麻肌理 + 书房简约遮光帘，质感统一',
     styleTag: '原木风',
     usageMode: 'practical',
     priceRange: '¥2,680 起',
     highlight: '适合 90-120㎡ 三居 · 48小时快装',
     cover: '/assets/samples/room-linen.jpg',
     rooms: [
-      { room: '客厅', productId: 'linen', note: '天然棉麻半遮光，呼应原木家具暖调' },
-      { room: '主卧', productId: 'blackout', note: '奶咖全遮光，隔热隔音一步到位' },
-      { room: '书房平窗', productId: 'roller', note: '雾霾蓝卷帘省空间，防眩光不占地' }
+      { room: '客厅', productId: 'linen', note: '奶杏生态亚麻半遮光，呼应原木家具暖调' },
+      { room: '主卧', productId: 'blackout', note: '奶咖高精密全遮光，隔热隔音一步到位' },
+      { room: '书房平窗', productId: 'roller', note: '烟灰米白撞色工程遮光帘，利落防眩光不占地' }
     ]
   },
   {
