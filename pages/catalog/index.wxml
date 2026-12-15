@@ -165,7 +165,7 @@
 
   <view class="store-footer">
     <view class="store-footer-name">{{shopProfile.shopName}}</view>
-    <view class="muted store-footer-meta">{{shopProfile.address}} · {{shopProfile.businessHours}}</view>
+    <view class="muted store-footer-meta" bindtap="copyAddress">{{shopProfile.address}} · {{shopProfile.businessHours}}（点击复制地址）</view>
     <view class="store-footer-btns">
       <button class="foot-btn" bindtap="callShop">拨打电话</button>
       <button class="foot-btn" bindtap="copyWechat">复制微信</button>
