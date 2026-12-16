@@ -400,7 +400,9 @@ test('4. 取消预约上门量尺，统一升级为客服咨询服务（在线�
   assert.equal(card.path, `/pages/detail/index?id=${product.id}`)
   assert.equal(card.sessionFrom, `curtain_product_${product.id}`)
 
-  // 详情页客服咨询面板交互
+  // 详情页客服咨询面板交互（在显式配置门店联系方式后验证拨号与复制微信）
+  const { saveShopProfile } = require(path.join(ROOT, 'data/store.js'))
+  const configuredShop = saveShopProfile({ shopName: '窗边光影志', phone: '13800001111', wechat: 'window_test' })
   const detail = loadPageInstance('pages/detail/index.js', { id: 'blackout' })
   assert.equal(typeof detail.openAppointModal, 'undefined')
   detail.openServiceModal()
@@ -409,9 +411,9 @@ test('4. 取消预约上门量尺，统一升级为客服咨询服务（在线�
   detail.copyConsultList()
   assert.ok(copied.length >= 1 && copied[copied.length - 1].includes('奶咖高精密黑丝遮光帘'))
   detail.callShop()
-  assert.equal(dialed[dialed.length - 1], shopProfile.phone)
+  assert.equal(dialed[dialed.length - 1], configuredShop.phone)
   detail.copyWechat()
-  assert.equal(copied[copied.length - 1], shopProfile.wechat)
+  assert.equal(copied[copied.length - 1], configuredShop.wechat)
   detail.closeServiceModal()
   assert.equal(detail.data.showServiceModal, false)
 

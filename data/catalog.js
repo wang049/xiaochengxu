@@ -75,7 +75,7 @@ const products = [
   ['sheer', '奶油法式幻影柔光金刚纱', 1, 0, 1, 0, '/assets/samples/room-sheer.jpg', '/assets/samples/fabric-sheer.jpg',
     { shadingRate: '透光窗纱', materialTag: '高支金刚柔光纱', priceLabel: '¥42/米起', styleTags: ['奶油风', '法式复古'] },
     ['/assets/samples/room-sheer.jpg', '/assets/samples/room-linen.jpg'], 'practical', true],
-  ['roller', '烟灰米白撞色工程遮光帘', 2, 2, 5, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
+  ['roller', '烟灰米白撞色简约遮光帘', 2, 2, 5, 3, '/assets/samples/room-roller.jpg', '/assets/samples/fabric-roller.jpg',
     { shadingRate: '85% 高遮光', materialTag: '防污涂层面料', priceLabel: '¥85/㎡起', styleTags: ['现代轻奢', '极简侘寂'] },
     ['/assets/samples/room-roller.jpg', '/assets/samples/room-charcoal-tassel.jpg'], 'both', false],
   ['pearl-grey', '珍珠灰银丝滚边高精密帘', 0, 0, 5, 0, '/assets/samples/room-pearl-grey.jpg', '/assets/samples/fabric-pearl-grey.jpg',
@@ -116,68 +116,68 @@ const products = [
   isHot: Boolean(isHot),
   casePhotos: normalizeCasePhotos(casePhotos),
   ...normalizeSellingTags(tags),
-  summary: '门店实拍 · ' + rooms[roomIndex].label
+  summary: '窗景实拍 · ' + rooms[roomIndex].label
 }))
 
 const WHOLE_HOUSE_PACKAGES = Object.freeze([
   {
     id: 'cream-3b2l',
-    title: '三室两厅奶油风整屋方案',
+    title: '奶油风三居光影搭配笔记',
     subtitle: '客厅柔纱采光 + 主次卧高遮光安睡',
     styleTag: '奶油风',
     usageMode: 'practical',
     priceRange: '¥3,280 起',
-    highlight: '立省约 ¥360 · 含全屋双轨与免费安装',
+    highlight: '暖白柔纱与奶咖遮光帘层次过渡，白天柔和、夜间静谧',
     cover: '/assets/samples/room-sheer.jpg',
     rooms: [
-      { room: '客厅落地窗', productId: 'sheer', note: '奶油法式幻影柔光金刚纱，白天柔光通透不透人' },
+      { room: '客厅落地窗', productId: 'sheer', note: '奶油法式幻影柔光金刚纱，白天柔光通透' },
       { room: '主卧飘窗', productId: 'blackout', note: '奶咖高精密黑丝遮光帘，95% 全遮光安睡' },
       { room: '次卧 / 阳台', productId: 'linen', note: '奶杏生态亚麻蕾丝花边帘，垂感自然清新耐看' }
     ]
   },
   {
     id: 'wood-blackout',
-    title: '温馨原木高遮光组合',
+    title: '原木风自然肌理光影组合',
     subtitle: '生态亚麻肌理 + 书房简约遮光帘，质感统一',
     styleTag: '原木风',
     usageMode: 'practical',
     priceRange: '¥2,680 起',
-    highlight: '适合 90-120㎡ 三居 · 48小时快装',
+    highlight: '亚麻自然织纹呼应原木色调，兼顾采光与书房防眩光',
     cover: '/assets/samples/room-linen.jpg',
     rooms: [
       { room: '客厅', productId: 'linen', note: '奶杏生态亚麻半遮光，呼应原木家具暖调' },
-      { room: '主卧', productId: 'blackout', note: '奶咖高精密全遮光，隔热隔音一步到位' },
-      { room: '书房平窗', productId: 'roller', note: '烟灰米白撞色工程遮光帘，利落防眩光不占地' }
+      { room: '主卧', productId: 'blackout', note: '奶咖高精密全遮光，夜间光线静谧柔和' },
+      { room: '书房平窗', productId: 'roller', note: '烟灰米白撞色简约遮光帘，利落防眩光不占地' }
     ]
   },
   {
     id: 'cozy-2b1l',
-    title: '精致两居轻盈透光方案',
-    subtitle: '小户型显大秘诀 · 暖系浅调不压抑',
+    title: '小户型轻盈透光窗景记录',
+    subtitle: '小空间显高思路 · 暖系浅调不压抑',
     styleTag: '极简轻奢',
     usageMode: 'practical',
     priceRange: '¥1,890 起',
-    highlight: '含静音铝合金轨 · 免费上门量尺',
+    highlight: '浅色柔纱拉伸空间纵深感，适合日常采光与窗景欣赏',
     cover: '/assets/samples/room-blackout.jpg',
     rooms: [
       { room: '客厅', productId: 'sheer', note: '单层或双层柔纱，视觉拉伸层高' },
       { room: '主卧', productId: 'blackout', note: '奶咖高精密遮光，夜灯下温润柔和' },
-      { room: '书房 / 飘窗', productId: 'roller', note: '防水防尘易打理，利落显大' }
+      { room: '书房 / 飘窗', productId: 'roller', note: '防污耐用易打理，利落显大' }
     ]
   },
   {
     id: 'office-antiglare',
-    title: '商务办公 / 会议室防眩光方案',
-    subtitle: '玻璃幕墙防眩光卷帘 + 会议室全遮光投影配套',
-    styleTag: '商务工程',
+    title: '书房 / 办公空间防眩光记录',
+    subtitle: '玻璃幕墙防眩光卷帘 + 静谧遮光布艺搭配',
+    styleTag: '极简办公',
     usageMode: 'business',
     priceRange: '¥4,580 起',
-    highlight: '按㎡工程核价 · 支持电动卷帘与夜间施工安装',
+    highlight: '高遮光防眩光与柔光窗纱结合，记录高效办公光影氛围',
     cover: '/assets/samples/room-roller.jpg',
     rooms: [
-      { room: '高层幕墙办公区', productId: 'roller', note: '85% 高遮光防水卷帘，阻隔强光反光不占通道' },
-      { room: '商务会议室', productId: 'blackout', note: '95% 全遮光垂感布帘，投影演示清晰不反光' },
-      { room: '酒店 / 接待厅', productId: 'sheer', note: '挑高柔纱柔和采光，兼顾商务隐私与通透感' }
+      { room: '高层采光区', productId: 'roller', note: '85% 高遮光卷帘，阻隔强光反光不占通道' },
+      { room: '影音 / 会议区', productId: 'blackout', note: '95% 全遮光垂感布帘，画面清晰不反光' },
+      { room: '阅读 / 接待区', productId: 'sheer', note: '挑高柔纱柔和采光，兼顾通透感与静谧氛围' }
     ]
   }
 ])
@@ -210,17 +210,17 @@ const categories = ['全部', HOT_CATEGORY, '遮光帘', '布艺帘', '纱帘', 
 const CATEGORY_SHOWCASE = Object.freeze([
   { category: '遮光帘', title: '遮光布帘', sub: '高精密全遮光' },
   { category: '布艺帘', title: '棉麻雪尼尔', sub: '垂感肌理布艺' },
-  { category: '纱帘', title: '透光窗纱', sub: '柔光不透人' },
-  { category: '卷帘 / 百叶', title: '卷帘 / 工程', sub: '极简防污耐用' }
+  { category: '纱帘', title: '透光窗纱', sub: '柔光漫射层次' },
+  { category: '卷帘 / 百叶', title: '简约卷帘', sub: '利落防眩光' }
 ])
 const allRooms = '不限房间'
 const roomFilters = [allRooms, ...rooms.map(room => room.label)]
 const guides = [
-  '想减少外面光线时，先看遮光帘；实际遮光效果以商品实测为准。',
-  '想让白天光线柔和些，可以先看纱帘；夜间开灯时，注意另配遮挡层。',
-  '想让窗边少占空间，可先看卷帘或百叶；选购前量窗框并确认安装深度。',
-  '想看布料质感和垂坠效果，可以先看布艺帘；实物颜色和清洁方式请向卖家确认。',
-  '这款尚未归类，选购前先确认用途、尺寸和安装方式。'
+  '高密遮光布艺可有效柔化强光，营造静谧舒适的室内光影氛围。',
+  '轻盈透光窗纱能让白天自然光更柔和，夜间常与遮光布帘双层搭配。',
+  '简约卷帘与百叶线条利落不占地，适合书房、飘窗等清爽空间记录。',
+  '棉麻与雪尼尔布艺重在自然肌理与垂坠光泽，不同光线下色泽略有层次变化。',
+  '日常窗景与布艺光影记录，可自由标注空间、遮光与材质笔记。'
 ]
 
 function describeProduct(product) {

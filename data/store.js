@@ -3,18 +3,20 @@ const OWNER_MODE_KEY = 'curtain-showroom-owner-mode-v1'
 const OWNER_PIN_HASH_KEY = 'curtain-showroom-owner-pin-hash-v1'
 const CLOUD_ENV_KEY = 'curtain-showroom-cloud-env-v1'
 
-// 按 CLOUD_SETUP.md 开通微信云开发后，把环境 ID 填到这里即可开启全店跨设备同步；留空则自动降级为本机展厅模式。
+// 按 CLOUD_SETUP.md 开通微信云开发后，把环境 ID 填到这里即可开启跨设备同步；留空则自动降级为本机模式。
 const DEFAULT_CLOUD_ENV_ID = ''
 const DEFAULT_OWNER_PIN = '761121'
+// 个人备案 / 纯记录观赏模式：true 时前台隐藏价格、套餐报价、预算估算、客服咨询与门店联系方式，100% 适配个人记录与观赏定位。
+const PERSONAL_RECORD_MODE = true
 
 const DEFAULT_SHOP_PROFILE = Object.freeze({
-  shopName: '美格窗帘',
-  slogan: '严选垂感面料 · 实景先试搭再定制',
-  address: '浙江省三门县装饰城一楼B区',
-  businessHours: '09:30 - 19:30',
-  servicePromise: '专属软装顾问 · 实时搭配咨询',
-  phone: '15967613379',
-  wechat: '15967613379'
+  shopName: '窗边光影志',
+  slogan: '记录窗边光影与布艺纹理 · 个人日常观赏笔记',
+  address: '个人居家光影与软装笔记',
+  businessHours: '日常持续记录',
+  servicePromise: '居家布艺纹理与窗边光影记录',
+  phone: '',
+  wechat: ''
 })
 
 function safeGetStorage(key) {
@@ -110,14 +112,14 @@ function setOwnerMode(enabled) {
 }
 
 function unlockOwnerMode(pin) {
-  if (!verifyOwnerPin(pin)) return { ok: false, message: '店主口令不正确，请重试' }
+  if (!verifyOwnerPin(pin)) return { ok: false, message: '管理口令不正确，请重试' }
   setOwnerMode(true)
-  return { ok: true, message: '已进入老板管理模式' }
+  return { ok: true, message: '已进入个人管理模式' }
 }
 
 function lockOwnerMode() {
   setOwnerMode(false)
-  return { ok: true, message: '已切换回顾客浏览模式' }
+  return { ok: true, message: '已切换回日常观赏模式' }
 }
 
 function updateOwnerPin(oldPin, newPin) {
@@ -127,7 +129,7 @@ function updateOwnerPin(oldPin, newPin) {
     return { ok: false, message: '新口令需为 4-16 位字符' }
   }
   safeSetStorage(OWNER_PIN_HASH_KEY, hashPin(clean))
-  return { ok: true, message: '店主口令已更新' }
+  return { ok: true, message: '管理口令已更新' }
 }
 
 /**
@@ -221,6 +223,7 @@ module.exports = {
   DEFAULT_CLOUD_ENV_ID,
   DEFAULT_OWNER_PIN,
   DEFAULT_OWNER_PIN_HASH,
+  PERSONAL_RECORD_MODE,
   DEFAULT_SHOP_PROFILE,
   hashPin,
   normalizeShopProfile,

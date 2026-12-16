@@ -12,6 +12,7 @@ const { readProducts, persistMedia, discardMedia, upsert } = require('../../data
 const { DEFAULT_AUTO_CROP, CROP_PRESETS, normalizeCropRect, autoDetectCropFromImage } = require('../../data/fabric-crop.js')
 const { analyzeCurtainImage } = require('../../data/image-analyzer.js')
 const { getCloudStatus, uploadMediaIfCloud, saveProductToCloud } = require('../../data/cloud.js')
+const { PERSONAL_RECORD_MODE } = require('../../data/store.js')
 
 const toast = title => wx.showToast({ title, icon: 'none' })
 
@@ -28,6 +29,7 @@ function cropViewStyle(rect) {
 
 Page({
   data: {
+    personalMode: PERSONAL_RECORD_MODE,
     name: '',
     description: '',
     shadingRate: '',

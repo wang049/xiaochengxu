@@ -11,7 +11,7 @@ const {
   normalizeScheme
 } = require('./curtains.js')
 const { normalizeSellingTags } = require('./catalog.js')
-const { normalizeShopProfile } = require('./store.js')
+const { normalizeShopProfile, PERSONAL_RECORD_MODE } = require('./store.js')
 
 function formatPosterDate(now = new Date()) {
   const d = now instanceof Date ? now : new Date(now)
@@ -50,7 +50,7 @@ function buildPairingSummary(rawScheme) {
   }
 }
 
-function buildPosterModel({ product, scheme, shopProfile, previewImage = '', previewView = 'tryon', now } = {}) {
+function buildPosterModel({ product, scheme, shopProfile, previewImage = '', previewView = 'tryon', now, personalMode = PERSONAL_RECORD_MODE } = {}) {
   const prod = product && typeof product === 'object' ? product : {}
   const tags = normalizeSellingTags(prod)
   const shop = normalizeShopProfile(shopProfile)
@@ -64,30 +64,31 @@ function buildPosterModel({ product, scheme, shopProfile, previewImage = '', pre
   const resolvedImage = previewImage || prod.roomCover || prod.image || prod.posterPath || ''
   return {
     productId: prod.id || '',
-    title: prod.name || '窗帘选款方案',
-    categoryRoom: [prod.category || '窗帘', prod.room || ''].filter(Boolean).join(' · '),
-    priceLabel: tags.priceLabel || '到店享专属定制价',
+    title: prod.name || '窗边光影记录',
+    categoryRoom: [prod.category || '布艺光影', prod.room || ''].filter(Boolean).join(' · '),
+    priceLabel: personalMode ? '' : (tags.priceLabel || '到店享专属定制价'),
     tags: badgeList,
     shadingRate: tags.shadingRate,
     materialTag: tags.materialTag,
     styleTags: tags.styleTags,
     description: typeof prod.description === 'string' ? prod.description.trim().slice(0, 60) : '',
     previewImage: resolvedImage,
-    previewBadge: previewView === 'room' ? '实景主图参考' : '交互试搭效果',
+    previewBadge: previewView === 'room' ? '实景光影记录' : '光影开合预览',
     pairingLines: pairing.lines,
     pairingShort: pairing.shortText,
     shop,
+    personalMode: Boolean(personalMode),
     generatedDate: formatPosterDate(now)
   }
 }
 
-function buildShareAppMessage({ product, shopProfile, sceneSummary } = {}) {
+function buildShareAppMessage({ product, shopProfile, sceneSummary, personalMode = PERSONAL_RECORD_MODE } = {}) {
   const shop = normalizeShopProfile(shopProfile)
   if (!product || !product.id) {
     return buildCatalogShareMessage({ shopProfile: shop })
   }
   const tags = normalizeSellingTags(product)
-  const pricePart = tags.priceLabel ? ` ${tags.priceLabel}` : ''
+  const pricePart = (!personalMode && tags.priceLabel) ? ` ${tags.priceLabel}` : ''
   const shadingPart = tags.shadingRate ? `｜${tags.shadingRate}` : ''
   const title = `${product.name}${pricePart}${shadingPart} - ${shop.shopName}`
   const imageUrl = product.roomCover || product.image || product.posterPath || undefined
@@ -101,7 +102,7 @@ function buildShareAppMessage({ product, shopProfile, sceneSummary } = {}) {
 
 function buildCatalogShareMessage({ shopProfile, totalCount } = {}) {
   const shop = normalizeShopProfile(shopProfile)
-  const countText = Number.isFinite(totalCount) && totalCount > 0 ? `（${totalCount}款实景试搭）` : ''
+  const countText = Number.isFinite(totalCount) && totalCount > 0 ? `（${totalCount}款光影图鉴）` : ''
   return {
     title: `${shop.shopName}${countText}｜${shop.servicePromise}`.slice(0, 48),
     path: '/pages/catalog/index'
@@ -184,7 +185,10 @@ async function drawSelectionPoster(canvas, ctx, model, options = {}) {
   drawClippedText(ctx, model.shop.shopName, 64, 84, 460)
   ctx.fillStyle = '#e7d9cc'
   ctx.font = '22px sans-serif'
-  drawClippedText(ctx, `专属窗帘选款方案 · ${model.shop.servicePromise}`, 64, 122, 500)
+  const headSub = model.personalMode
+    ? `个人窗景光影手记 · ${model.shop.servicePromise}`
+    : `专属窗帘选款方案 · ${model.shop.servicePromise}`
+  drawClippedText(ctx, headSub, 64, 122, 500)
   ctx.fillStyle = '#e7d9cc'
   ctx.font = '20px sans-serif'
   ctx.fillText(model.generatedDate, width - 178, 82)
@@ -221,7 +225,7 @@ async function drawSelectionPoster(canvas, ctx, model, options = {}) {
     ctx.fillRect(imgX + imgW - 200, imgY + 46, 130, imgH - 80)
     ctx.fillStyle = '#594438'
     ctx.font = '24px sans-serif'
-    ctx.fillText('美格窗帘选款预览', imgX + imgW / 2 - 96, imgY + imgH / 2)
+    ctx.fillText(model.personalMode ? '窗边光影志预览' : `${model.shop.shopName}选款预览`, imgX + imgW / 2 - 96, imgY + imgH / 2)
   }
   ctx.restore()
 
@@ -229,17 +233,19 @@ async function drawSelectionPoster(canvas, ctx, model, options = {}) {
   fillRoundRect(ctx, imgX + 16, imgY + 16, 178, 42, 21, 'rgba(50, 40, 32, 0.78)')
   ctx.fillStyle = '#fffdf8'
   ctx.font = '21px sans-serif'
-  ctx.fillText(model.previewBadge || '选款效果图', imgX + 34, imgY + 44)
+  ctx.fillText(model.previewBadge || '光影图鉴卡', imgX + 34, imgY + 44)
 
-  // 4. 商品名称、参考价与卖点标签
+  // 4. 名称与属性标签
   const infoY = imgY + imgH + 46
   ctx.fillStyle = '#322820'
   ctx.font = 'bold 36px sans-serif'
-  drawClippedText(ctx, model.title, imgX, infoY, 410)
+  drawClippedText(ctx, model.title, imgX, infoY, model.personalMode ? imgW : 410)
 
-  ctx.fillStyle = '#9a4f2b'
-  ctx.font = 'bold 30px sans-serif'
-  drawClippedText(ctx, model.priceLabel, width - 260, infoY, 200)
+  if (!model.personalMode && model.priceLabel) {
+    ctx.fillStyle = '#9a4f2b'
+    ctx.font = 'bold 30px sans-serif'
+    drawClippedText(ctx, model.priceLabel, width - 260, infoY, 200)
+  }
 
   ctx.fillStyle = '#7c6b5f'
   ctx.font = '23px sans-serif'
@@ -277,17 +283,25 @@ async function drawSelectionPoster(canvas, ctx, model, options = {}) {
     lineY += 34
   }
 
-  // 6. 底部门店名片区
+  // 6. 底部说明区
   const footerY = pairY + pairH + 20
   const footerH = height - footerY - 32
   fillRoundRect(ctx, 36, footerY, width - 72, footerH, 24, '#3c2e26')
   ctx.fillStyle = '#fffdf8'
   ctx.font = 'bold 26px sans-serif'
-  drawClippedText(ctx, `${model.shop.shopName} · 在线客服与实样咨询`, 64, footerY + 44, width - 128)
-  ctx.fillStyle = '#e7d9cc'
-  ctx.font = '22px sans-serif'
-  drawClippedText(ctx, `电话：${model.shop.phone}    微信：${model.shop.wechat}`, 64, footerY + 84, width - 128)
-  drawClippedText(ctx, `地址：${model.shop.address}（${model.shop.businessHours}）`, 64, footerY + 118, width - 128)
+  if (model.personalMode) {
+    drawClippedText(ctx, `${model.shop.shopName} · 窗边光影与布艺纹理手记`, 64, footerY + 44, width - 128)
+    ctx.fillStyle = '#e7d9cc'
+    ctx.font = '22px sans-serif'
+    drawClippedText(ctx, '日常记录居家窗帘垂感、透光层次与配色灵感', 64, footerY + 84, width - 128)
+    drawClippedText(ctx, '仅作个人记录与观赏使用', 64, footerY + 118, width - 128)
+  } else {
+    drawClippedText(ctx, `${model.shop.shopName} · 在线客服与实样咨询`, 64, footerY + 44, width - 128)
+    ctx.fillStyle = '#e7d9cc'
+    ctx.font = '22px sans-serif'
+    drawClippedText(ctx, `电话：${model.shop.phone}    微信：${model.shop.wechat}`, 64, footerY + 84, width - 128)
+    drawClippedText(ctx, `地址：${model.shop.address}（${model.shop.businessHours}）`, 64, footerY + 118, width - 128)
+  }
 
   return { width, height, dpr, hasImage: !!(img && img.width && img.height) }
 }
