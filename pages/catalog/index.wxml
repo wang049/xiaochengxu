@@ -8,10 +8,10 @@
       </view>
       <view class="brand-actions">
         <view class="icon-pill {{wishlistCount >= 2 ? 'ready' : ''}}" bindtap="openWishlistModal">♡ {{wishlistCount}}</view>
-        <view class="icon-pill accent" bindtap="openServiceModal">客服</view>
+        <view wx:if="{{!personalMode}}" class="icon-pill accent" bindtap="openServiceModal">客服</view>
         <block wx:if="{{ownerMode}}">
-          <navigator wx:if="{{ownerMode}}" class="icon-pill accent" url="/pages/editor/index">＋上新</navigator>
-          <view class="icon-pill ghost" bindtap="openShopEditor">名片</view>
+          <navigator wx:if="{{ownerMode}}" class="icon-pill accent" url="/pages/editor/index">{{personalMode ? '＋记录' : '＋上新'}}</navigator>
+          <view wx:if="{{!personalMode}}" class="icon-pill ghost" bindtap="openShopEditor">名片</view>
           <view class="icon-pill ghost" bindtap="exitOwnerMode">退出</view>
         </block>
       </view>
@@ -20,7 +20,7 @@
     <view class="search-row">
       <view class="search-box">
         <text class="search-ico">⌕</text>
-        <input class="search-input" type="text" value="{{query}}" aria-label="搜索产品" placeholder="搜款式 / 材质 / 遮光率 / 房间" bindinput="onSearch" />
+        <input class="search-input" type="text" value="{{query}}" aria-label="搜索布艺图鉴" placeholder="搜布艺 / 材质 / 遮光率 / 空间" bindinput="onSearch" />
         <text wx:if="{{query}}" class="search-clear" bindtap="clearSearch">✕</text>
       </view>
       <view class="filter-trigger {{showRooms || room !== roomFilters[0] || shading !== shadingFilters[0] || style !== styleFilters[0] ? 'active' : ''}}" bindtap="toggleRooms">{{(room !== roomFilters[0] || shading !== shadingFilters[0] || style !== styleFilters[0]) ? '已筛选' : '筛选'}}</view>
@@ -62,10 +62,10 @@
     <view wx:if="{{hotItems.length}}" class="hot-section" aria-label="首页热门精选">
       <view class="section-head-row">
         <view class="section-title-group">
-          <text class="section-title">热门精选</text>
-          <text class="hot-pill">门店热卖</text>
+          <text class="section-title">{{personalMode ? '精选图鉴' : '热门精选'}}</text>
+          <text class="hot-pill">{{personalMode ? '光影精选' : '门店热卖'}}</text>
         </view>
-        <text class="section-link" data-category="热门" bindtap="onCategory">全部热门 ›</text>
+        <text class="section-link" data-category="热门" bindtap="onCategory">{{personalMode ? '全部精选 ›' : '全部热门 ›'}}</text>
       </view>
       <scroll-view class="hot-scroll" scroll-x show-scrollbar="{{false}}">
         <view class="hot-row">
@@ -76,7 +76,7 @@
             <view class="hot-info">
               <view class="hot-name">{{item.name}}</view>
               <view class="hot-foot">
-                <text class="hot-price">{{item.priceLabel}}</text>
+                <text class="hot-price">{{personalMode ? (item.shadingRate || item.materialTag) : item.priceLabel}}</text>
                 <text class="hot-cat">{{item.category}}</text>
               </view>
             </view>
@@ -86,7 +86,7 @@
     </view>
 
     <view class="catalog-divider-head">
-      <text class="section-title">全店窗帘窗纱</text>
+      <text class="section-title">{{personalMode ? '全部窗景图鉴' : '全店窗帘窗纱'}}</text>
       <text class="muted section-sub">{{totalCount}} 款实拍</text>
     </view>
   </view>
@@ -111,10 +111,10 @@
       <view class="info">
         <view class="name">{{item.name}}</view>
         <view class="card-foot">
-          <text class="price-text">{{item.priceLabel || '到店定制'}}</text>
+          <text class="price-text">{{personalMode ? (item.materialTag || item.category) : (item.priceLabel || '到店定制')}}</text>
           <view class="foot-right">
             <text wx:if="{{item.shadingRate}}" class="meta-lite">{{item.shadingRate}}</text>
-            <text class="wish-inline {{item.wishlisted ? 'saved' : ''}}" data-id="{{item.id}}" catchtap="toggleWishlistItem" aria-label="{{item.wishlisted ? '取消收藏' : '加入心愿单'}}">{{item.wishlisted ? '♥' : '♡'}}</text>
+            <text class="wish-inline {{item.wishlisted ? 'saved' : ''}}" data-id="{{item.id}}" catchtap="toggleWishlistItem" aria-label="{{item.wishlisted ? '取消收藏' : '加入收藏夹'}}">{{item.wishlisted ? '♥' : '♡'}}</text>
           </view>
         </view>
       </view>
@@ -123,29 +123,29 @@
   <view wx:elif="{{totalCount}}" class="index">
     <view class="group" wx:for="{{groups}}" wx:for-item="group" wx:key="category">
       <view class="group-head">
-        <text>{{group.category}}</text><text class="muted">{{group.products.length}} 件</text>
+        <text>{{group.category}}</text><text class="muted">{{group.products.length}} 款</text>
       </view>
       <navigator wx:for="{{group.products}}" wx:for-item="product" wx:key="id" class="index-row" url="/pages/detail/index?id={{product.id}}" hover-class="card-pressed">
         <view>
           <view class="name">{{product.name}}</view>
-          <view class="muted code">{{product.room}}<text wx:if="{{product.shadingRate}}"> · {{product.shadingRate}}</text><text wx:if="{{product.priceLabel}}"> · {{product.priceLabel}}</text></view>
+          <view class="muted code">{{product.room}}<text wx:if="{{product.shadingRate}}"> · {{product.shadingRate}}</text><text wx:if="{{!personalMode && product.priceLabel}}"> · {{product.priceLabel}}</text></view>
         </view>
         <text class="cta">›</text>
       </navigator>
     </view>
   </view>
   <view wx:else class="empty">
-    <view>没有匹配的产品</view>
+    <view>没有匹配的记录</view>
     <button class="chip active reset" bindtap="clearFilters">清除筛选</button>
   </view>
   <view wx:if="{{mode === 'gallery' && totalCount > galleryItems.length}}" class="more">
     <button class="chip" bindtap="showMore">查看更多（{{galleryItems.length}} / {{totalCount}}）</button>
   </view>
 
-  <view wx:if="{{packages.length}}" class="package-section" aria-label="全屋搭配套餐推荐">
+  <view wx:if="{{packages.length}}" class="package-section" aria-label="空间光影搭配灵感">
     <view class="section-head-row">
-      <view class="section-title">{{usageMode === 'business' ? '商务工程方案' : '整屋搭配灵感'}}</view>
-      <text class="muted section-sub">点开看房间配款</text>
+      <view class="section-title">{{usageMode === 'business' ? '办公光影灵感' : '整屋光影灵感'}}</view>
+      <text class="muted section-sub">点开看空间笔记</text>
     </view>
     <scroll-view class="package-scroll" scroll-x show-scrollbar="{{false}}">
       <view class="package-row">
@@ -154,7 +154,7 @@
           <view class="package-body">
             <view class="package-top">
               <text class="package-tag">{{item.styleTag}}</text>
-              <text class="package-price">{{item.priceRange}}</text>
+              <text wx:if="{{!personalMode}}" class="package-price">{{item.priceRange}}</text>
             </view>
             <view class="package-title">{{item.title}}</view>
           </view>
@@ -163,7 +163,11 @@
     </scroll-view>
   </view>
 
-  <view class="store-footer">
+  <view wx:if="{{personalMode}}" class="store-footer">
+    <view class="store-footer-name">{{shopProfile.shopName}}</view>
+    <view class="muted store-footer-meta">个人窗景光影与布艺纹理记录 · 仅作日常记录与观赏</view>
+  </view>
+  <view wx:else class="store-footer">
     <view class="store-footer-name">{{shopProfile.shopName}}</view>
     <view class="muted store-footer-meta" bindtap="copyAddress">{{shopProfile.address}} · {{shopProfile.businessHours}}（点击复制地址）</view>
     <view class="store-footer-btns">
@@ -175,9 +179,9 @@
 
   <view wx:if="{{showPinModal}}" class="modal-mask" catchtap="closePinModal">
     <view class="modal-card" catchtap="noop">
-      <view class="modal-title">进入老板管理模式</view>
-      <view class="muted modal-desc">输入店主口令以解锁上新、编辑、删除与修改门店名片。</view>
-      <input class="modal-input" password="{{true}}" value="{{pinInput}}" maxlength="16" placeholder="请输入店主口令" bindinput="onPinInput" />
+      <view class="modal-title">{{personalMode ? '进入个人管理模式' : '进入老板管理模式'}}</view>
+      <view class="muted modal-desc">{{personalMode ? '输入管理口令以解锁记录、编辑与删除。' : '输入店主口令以解锁上新、编辑、删除与修改门店名片。'}}</view>
+      <input class="modal-input" password="{{true}}" value="{{pinInput}}" maxlength="16" placeholder="{{personalMode ? '请输入管理口令' : '请输入店主口令'}}" bindinput="onPinInput" />
       <view class="modal-actions">
         <button class="chip" bindtap="closePinModal">取消</button>
         <button class="chip active" bindtap="submitOwnerPin">确认解锁</button>
@@ -204,12 +208,12 @@
   <view wx:if="{{showWishlistModal}}" class="modal-mask" catchtap="closeWishlistModal">
     <view class="modal-card wide-modal" catchtap="noop">
       <view class="modal-head-row">
-        <view class="modal-title">心愿单同屏对比（{{compareItems.length}}/4）</view>
+        <view class="modal-title">{{personalMode ? '收藏同屏对比' : '心愿单同屏对比'}}（{{compareItems.length}}/4）</view>
         <button class="mini-close" bindtap="closeWishlistModal">关闭</button>
       </view>
-      <view wx:if="{{!compareItems.length}}" class="muted modal-desc">还没有收藏款式。点商品卡片右上角「♡」加入 2–4 款，即可同屏对比价格、遮光率与面料。</view>
+      <view wx:if="{{!compareItems.length}}" class="muted modal-desc">{{personalMode ? '还没有收藏款式。点卡片右上角「♡」加入 2–4 款，即可同屏对比遮光率、面料与风格。' : '还没有收藏款式。点商品卡片右上角「♡」加入 2–4 款，即可同屏对比价格、遮光率与面料。'}}</view>
       <block wx:else>
-        <view wx:if="{{compareItems.length < 2}}" class="muted modal-desc">再收藏 1 款即可同屏并排对比，也可先点击下方款式试搭。</view>
+        <view wx:if="{{compareItems.length < 2}}" class="muted modal-desc">再收藏 1 款即可同屏并排对比，也可先点击下方款式预览光影。</view>
         <view class="compare-grid">
           <view wx:for="{{compareItems}}" wx:key="id" class="compare-card">
             <view class="compare-poster" style="background-color:{{item.color}}">
@@ -217,11 +221,11 @@
               <text class="compare-remove" data-id="{{item.id}}" catchtap="removeCompareItem">移出</text>
             </view>
             <view class="compare-name">{{item.name}}</view>
-            <view class="compare-price">{{item.priceLabel}}</view>
+            <view wx:if="{{!personalMode}}" class="compare-price">{{item.priceLabel}}</view>
             <view class="compare-kv"><text class="muted">遮光：</text><text>{{item.shadingRate}}</text></view>
             <view class="compare-kv"><text class="muted">材质：</text><text>{{item.materialTag}}</text></view>
             <view class="compare-kv"><text class="muted">风格：</text><text>{{item.styleTags.length ? item.styleTags.join(' / ') : '百搭暖系'}}</text></view>
-            <button class="compare-go" data-id="{{item.id}}" bindtap="jumpToProduct">去试搭 ›</button>
+            <button class="compare-go" data-id="{{item.id}}" bindtap="jumpToProduct">{{personalMode ? '看光影 ›' : '去试搭 ›'}}</button>
           </view>
         </view>
       </block>
@@ -236,7 +240,7 @@
       </view>
       <view class="pkg-modal-meta">
         <text class="package-tag">{{activePackage.styleTag}}</text>
-        <text class="pkg-modal-price">{{activePackage.priceRange}}</text>
+        <text wx:if="{{!personalMode}}" class="pkg-modal-price">{{activePackage.priceRange}}</text>
       </view>
       <view class="muted modal-desc">{{activePackage.highlight}}</view>
       <view class="pkg-room-list">
@@ -245,18 +249,18 @@
           <view class="pkg-room-info">
             <view class="pkg-room-head">
               <text class="pkg-room-label">{{item.room}}</text>
-              <text class="pkg-room-price">{{item.productPrice}}</text>
+              <text wx:if="{{!personalMode}}" class="pkg-room-price">{{item.productPrice}}</text>
             </view>
             <view class="pkg-room-name">{{item.productName}}</view>
             <view class="muted pkg-room-note">{{item.note}}</view>
           </view>
-          <text class="cta">试搭 ›</text>
+          <text class="cta">{{personalMode ? '欣赏 ›' : '试搭 ›'}}</text>
         </view>
       </view>
     </view>
   </view>
 
-  <view wx:if="{{showServiceModal}}" class="modal-mask" catchtap="closeServiceModal">
+  <view wx:if="{{!personalMode && showServiceModal}}" class="modal-mask" catchtap="closeServiceModal">
     <view class="modal-card service-modal" catchtap="noop">
       <view class="modal-head-row">
         <view class="modal-title">客服咨询服务</view>

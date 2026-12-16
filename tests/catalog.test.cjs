@@ -154,7 +154,7 @@ async function main() {
 
   const detail = load('detail', { id: photo.id })
   assert.equal(detail.data.scheme.room, 1)
-  assert.match(detail.data.product.guide, /以商品实测为准/)
+  assert.match(detail.data.product.guide, /高密遮光布艺/)
   assert.equal(detail.data.product.description, photo.description)
   assert.equal(load('detail', { id: 'sheer' }).data.product.description, undefined)
   assert.equal(detail.data.scene.fabricTexture, photo.fabricTexture)

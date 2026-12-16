@@ -1,16 +1,16 @@
 <view class="wrap editor-wrap" wx:if="{{!missing}}">
   <view class="editor panel">
-    <view class="eyebrow muted">{{cloudReady ? '云端同步 · 上架后顾客扫码立即可见' : '本机展厅 · 接入云开发后可全店同步'}}</view>
-    <view class="heading">{{editing ? '编辑窗帘信息' : '拍照一键上新'}}</view>
-    <view class="muted sub-intro">选好窗帘照片后，系统会自动按图片 AI 分析品名、风格、遮光与参考价；不改可直接点底部一键上架，也可自由修改全部信息。</view>
+    <view class="eyebrow muted">{{personalMode ? '个人图鉴记录 · 仅保存在本机供日常欣赏' : (cloudReady ? '云端同步 · 上架后顾客扫码立即可见' : '本机展厅 · 接入云开发后可全店同步')}}</view>
+    <view class="heading">{{editing ? (personalMode ? '编辑光影记录' : '编辑窗帘信息') : (personalMode ? '拍照一键记录' : '拍照一键上新')}}</view>
+    <view class="muted sub-intro">{{personalMode ? '选好窗帘照片后，系统会自动按图片分析名称、风格、遮光与材质；不改可直接点底部一键保存，也可自由修改全部笔记。' : '选好窗帘照片后，系统会自动按图片 AI 分析品名、风格、遮光与参考价；不改可直接点底部一键上架，也可自由修改全部信息。'}}</view>
 
-    <view class="field">1. 商品实拍照片或视频 <text class="required">*</text></view>
+    <view class="field">1. {{personalMode ? '窗景实拍照片或视频' : '商品实拍照片或视频'}} <text class="required">*</text></view>
     <view wx:if="{{preview}}" class="media-preview">
       <image wx:if="{{mediaType === 'image'}}" src="{{preview}}" mode="aspectFit" />
       <video wx:else src="{{preview}}" poster="{{posterPath}}" controls object-fit="contain" />
     </view>
     <view class="actions">
-      <view class="act-btn primary-lite" bindtap="pickMedia" data-type="image">{{preview && mediaType === 'image' ? '更换商品照片' : '拍照 / 选照片'}}</view>
+      <view class="act-btn primary-lite" bindtap="pickMedia" data-type="image">{{preview && mediaType === 'image' ? '更换实拍照片' : '拍照 / 选照片'}}</view>
       <view class="act-btn" bindtap="pickMedia" data-type="video">选视频</view>
     </view>
 
@@ -22,18 +22,20 @@
       <view class="ai-summary">{{aiSummary || '已就绪：若下方信息不手动修改，保存时将自动按 AI 分析结论一键完成。'}}</view>
     </view>
 
-    <view class="field">2. 商品名称（AI 自动生成，可改）<text class="required">*</text></view>
-    <input class="name-input" value="{{name}}" maxlength="40" placeholder="选照片后自动生成专业品名，也可手动修改" bindinput="onName" disabled="{{saving}}" />
+    <view class="field">2. {{personalMode ? '图鉴名称' : '商品名称'}}（AI 自动生成，可改）<text class="required">*</text></view>
+    <input class="name-input" value="{{name}}" maxlength="40" placeholder="选照片后自动生成名称，也可手动修改" bindinput="onName" disabled="{{saving}}" />
     <view class="counter muted">{{name.length}}/40</view>
 
     <view class="selling-panel">
-      <view class="selling-title">3. 价格、风格与卖点（全部可改）</view>
+      <view class="selling-title">3. {{personalMode ? '风格、遮光与材质笔记（全部可改）' : '价格、风格与卖点（全部可改）'}}</view>
 
-      <view class="sub-field">参考价格</view>
-      <view class="preset-row">
-        <view wx:for="{{pricePresets}}" wx:key="*this" class="preset-chip {{priceLabel === item ? 'active' : ''}}" data-field="priceLabel" data-value="{{item}}" bindtap="pickTagPreset">{{item}}</view>
-      </view>
-      <input class="tag-input" value="{{priceLabel}}" maxlength="20" placeholder="手动修改任意价格，如：¥68/米起 或 ¥128/㎡" data-field="priceLabel" bindinput="onTagInput" disabled="{{saving}}" />
+      <block wx:if="{{!personalMode}}">
+        <view class="sub-field">参考价格</view>
+        <view class="preset-row">
+          <view wx:for="{{pricePresets}}" wx:key="*this" class="preset-chip {{priceLabel === item ? 'active' : ''}}" data-field="priceLabel" data-value="{{item}}" bindtap="pickTagPreset">{{item}}</view>
+        </view>
+        <input class="tag-input" value="{{priceLabel}}" maxlength="20" placeholder="手动修改任意价格，如：¥68/米起 或 ¥128/㎡" data-field="priceLabel" bindinput="onTagInput" disabled="{{saving}}" />
+      </block>
 
       <view class="sub-field">装修风格（可多选，最多 4 项）</view>
       <view class="preset-row">
@@ -69,16 +71,16 @@
         <view class="pick"><text>展厅排序</text><text class="pick-val">{{positions[position]}} ›</text></view>
       </picker>
       <view class="pick" bindtap="toggleHot">
-        <text>挂到首页「热门精选」</text>
+        <text>{{personalMode ? '挂到首页「精选图鉴」' : '挂到首页「热门精选」'}}</text>
         <text class="hot-switch {{isHot ? 'on' : ''}}">{{isHot ? '已开启' : '未开启'}}</text>
       </view>
     </view>
 
-    <view class="field">商品介绍（选填，AI 已预填）</view>
-    <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可自由修改面料、垂感或定制说明" bindinput="onDescription" disabled="{{saving}}" />
+    <view class="field">{{personalMode ? '光影与材质随记（选填，AI 已预填）' : '商品介绍（选填，AI 已预填）'}}</view>
+    <textarea class="description-input" value="{{description}}" maxlength="180" placeholder="可自由记录面料、垂感或光影搭配感受" bindinput="onDescription" disabled="{{saving}}" />
     <view class="counter muted">{{description.length}}/180</view>
 
-    <view class="field">客户安装实拍案例图（选填，最多 {{maxCasePhotos}} 张）</view>
+    <view class="field">{{personalMode ? '更多角度实拍图' : '客户安装实拍案例图'}}（选填，最多 {{maxCasePhotos}} 张）</view>
     <view class="case-editor-grid">
       <view wx:for="{{casePhotos}}" wx:key="*this" class="case-editor-item">
         <image class="case-editor-img" src="{{item}}" mode="aspectFill" />
@@ -124,6 +126,6 @@
   </view>
 
   <view class="editor-actions">
-    <button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">{{editing ? '保存修改' : (cloudReady ? '一键上架并同步全店' : '一键保存上架')}}</button>
+    <button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">{{editing ? '保存修改' : (personalMode ? '一键保存记录' : (cloudReady ? '一键上架并同步全店' : '一键保存上架'))}}</button>
   </view>
 </view>

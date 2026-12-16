@@ -10,7 +10,7 @@ const {
 const { angles, photoSource } = require('../../data/photo-preview.js')
 const { normalizeCropRect } = require('../../data/fabric-crop.js')
 const { ENHANCE_PRESETS, getEnhancePreset, exportEnhancedImage } = require('../../data/image-enhance.js')
-const { getShopProfile, isOwnerMode, buildServiceConsultText, buildContactCardProps } = require('../../data/store.js')
+const { PERSONAL_RECORD_MODE, getShopProfile, isOwnerMode, buildServiceConsultText, buildContactCardProps } = require('../../data/store.js')
 const { deleteProductFromCloud } = require('../../data/cloud.js')
 const { buildPosterModel, drawSelectionPoster, buildShareAppMessage } = require('../../data/poster.js')
 const { isWishlisted, toggleWishlist, readWishlistIds } = require('../../data/wishlist.js')
@@ -90,6 +90,7 @@ Page({
     enhancingCover: false,
     roomCoverDirty: false,
     ownerMode: false,
+    personalMode: PERSONAL_RECORD_MODE,
     shopProfile: getShopProfile(),
     posterGenerating: false,
     posterVisible: false,
@@ -900,7 +901,10 @@ Page({
   remove() {
     const product = this.data.product
     if (!product || !product.mediaPath) return
-    wx.showModal({ title: '删除商品？', content: '将从门店展厅移除该商品及其素材。', success: result => {
+    wx.showModal({
+      title: this.data.personalMode ? '删除这条记录？' : '删除商品？',
+      content: this.data.personalMode ? '将从个人图鉴中移除该条记录及其素材。' : '将从门店展厅移除该商品及其素材。',
+      success: result => {
       if (!result.confirm) return
       try { removeProduct(product) } catch (_) { toast('删除失败'); return }
       Promise.resolve(deleteProductFromCloud(product.id)).catch(() => {})

@@ -47,11 +47,13 @@
         </view>
       </view>
 
-      <!-- 得物极简单品信息卡 -->
+      <!-- 顶部单品信息卡 -->
       <view class="info-card">
         <view class="price-row">
-          <text class="price-main">{{product.priceLabel || '到店享定制价'}}</text>
-          <text wx:if="{{product.shadingRate}}" class="spec-badge">{{product.shadingRate}}</text>
+          <text wx:if="{{!personalMode}}" class="price-main">{{product.priceLabel || '到店享定制价'}}</text>
+          <text wx:else class="price-main">{{product.shadingRate || product.category}}</text>
+          <text wx:if="{{!personalMode && product.shadingRate}}" class="spec-badge">{{product.shadingRate}}</text>
+          <text wx:elif="{{personalMode && product.materialTag}}" class="spec-badge">{{product.materialTag}}</text>
         </view>
         <view class="product-title">{{product.name}}</view>
         <view class="spec-line">
@@ -64,7 +66,7 @@
         <view wx:else class="product-desc muted">{{product.guide}}</view>
       </view>
 
-      <!-- 客户安装实拍（有图时简洁展示） -->
+      <!-- 实拍细节（有图时简洁展示） -->
       <view wx:if="{{product.casePhotos && product.casePhotos.length}}" class="section-card">
         <view class="section-head">
           <text class="section-title">实拍细节</text>
@@ -75,8 +77,8 @@
         </view>
       </view>
 
-      <!-- 可折叠预算估算器（默认收起，保持页面清爽） -->
-      <view class="section-card">
+      <!-- 可折叠预算估算器（个人记录模式下隐藏） -->
+      <view wx:if="{{!personalMode}}" class="section-card">
         <view class="section-head clickable" bindtap="toggleEstimator">
           <view>
             <text class="section-title">预算估算</text>
@@ -108,21 +110,21 @@
         </view>
       </view>
 
-      <!-- 老板管理入口（仅老板模式可见） -->
+      <!-- 管理入口（仅管理模式可见） -->
       <view wx:if="{{ownerMode}}" class="tools">
         <view wx:if="{{product.mediaPath}}" class="section-card owner-ops">
-          <navigator class="owner-op-btn" url="/pages/editor/index?id={{product.id}}">编辑商品</navigator>
-          <button class="owner-op-btn danger" bindtap="remove">删除商品</button>
+          <navigator class="owner-op-btn" url="/pages/editor/index?id={{product.id}}">{{personalMode ? '编辑记录' : '编辑商品'}}</navigator>
+          <button class="owner-op-btn danger" bindtap="remove">{{personalMode ? '删除记录' : '删除商品'}}</button>
         </view>
       </view>
 
       <view wx:if="{{showBack}}" class="back-wrap">
-        <button class="back-btn" bindtap="goBack">返回窗帘展厅</button>
+        <button class="back-btn" bindtap="goBack">{{personalMode ? '返回光影图鉴' : '返回窗帘展厅'}}</button>
       </view>
       <view class="bottom-spacer"></view>
     </scroll-view>
 
-    <!-- 得物风固定吸底操作栏 -->
+    <!-- 固定吸底操作栏 -->
     <view class="sticky-dock">
       <view class="dock-icons">
         <view class="dock-ico-btn {{wishlisted ? 'saved' : ''}}" bindtap="toggleWishlist">
@@ -131,28 +133,29 @@
         </view>
         <view class="dock-ico-btn" bindtap="generateSelectionPoster">
           <text class="dock-ico">◫</text>
-          <text class="dock-lbl">{{posterGenerating ? '生成中' : '海报'}}</text>
+          <text class="dock-lbl">{{posterGenerating ? '生成中' : (personalMode ? '图鉴卡' : '海报')}}</text>
         </view>
         <button class="dock-ico-btn share-reset" open-type="share">
           <text class="dock-ico">↗</text>
           <text class="dock-lbl">转发</text>
         </button>
       </view>
-      <button class="dock-cta" bindtap="openServiceModal">客服咨询服务</button>
+      <button wx:if="{{personalMode}}" class="dock-cta" bindtap="generateSelectionPoster">{{posterGenerating ? '正在生成图鉴卡…' : '保存光影图鉴卡'}}</button>
+      <button wx:else class="dock-cta" bindtap="openServiceModal">客服咨询服务</button>
     </view>
 
     <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;"></canvas>
     <canvas type="2d" id="room-enhance-canvas" class="poster-offscreen-canvas" style="width:960px;height:720px;"></canvas>
 
-    <!-- 选款海报弹窗 -->
+    <!-- 光影图鉴卡 / 选款海报弹窗 -->
     <view wx:if="{{posterVisible}}" class="poster-modal-mask" catchtap="closePosterModal">
       <view class="poster-modal-card" catchtap="noop">
         <view class="poster-modal-head">
-          <text class="poster-modal-title">专属选款海报</text>
+          <text class="poster-modal-title">{{personalMode ? '窗边光影图鉴卡' : '专属选款海报'}}</text>
           <button class="poster-close-btn" bindtap="closePosterModal">关闭</button>
         </view>
         <image wx:if="{{posterImagePath}}" class="poster-preview-img" src="{{posterImagePath}}" mode="aspectFit" bindtap="previewPosterFull" />
-        <view class="muted poster-tip">已附带当前款式与门店名片，可保存发给家人或客服。</view>
+        <view class="muted poster-tip">{{personalMode ? '已附带当前布艺与光影参数，可保存至相册留存观赏。' : '已附带当前款式与门店名片，可保存发给家人或客服。'}}</view>
         <view class="poster-modal-actions">
           <button class="secondary" bindtap="previewPosterFull">大图查看</button>
           <button class="secondary primary" loading="{{posterSaving}}" disabled="{{posterSaving}}" bindtap="savePosterToAlbum">保存到相册</button>
@@ -160,8 +163,8 @@
       </view>
     </view>
 
-    <!-- 客服咨询弹窗 -->
-    <view wx:if="{{showServiceModal}}" class="poster-modal-mask" catchtap="closeServiceModal">
+    <!-- 客服咨询弹窗（个人记录模式下隐藏） -->
+    <view wx:if="{{!personalMode && showServiceModal}}" class="poster-modal-mask" catchtap="closeServiceModal">
       <view class="poster-modal-card service-modal-card" catchtap="noop">
         <view class="poster-modal-head">
           <text class="poster-modal-title">客服咨询服务</text>
@@ -186,7 +189,7 @@
     </view>
   </block>
   <view wx:else class="missing">
-    <view class="info-card">没有找到这个商品，可能已从目录移除。</view>
-    <button class="back-btn" bindtap="goBack">返回窗帘展厅</button>
+    <view class="info-card">没有找到这条记录，可能已从图鉴移除。</view>
+    <button class="back-btn" bindtap="goBack">{{personalMode ? '返回光影图鉴' : '返回窗帘展厅'}}</button>
   </view>
 </view>

@@ -19,6 +19,7 @@ const {
 } = require('../../data/catalog.js')
 const { readProducts, readRoomCoverOverrides } = require('../../data/local.js')
 const {
+  PERSONAL_RECORD_MODE,
   getShopProfile,
   isOwnerMode,
   unlockOwnerMode,
@@ -68,6 +69,7 @@ Page({
       count: products.filter(p => p.category === tile.category).length
     })),
     shopProfile: getShopProfile(),
+    personalMode: PERSONAL_RECORD_MODE,
     ownerMode: false,
     cloudMode: 'local',
     showPinModal: false,
@@ -147,6 +149,7 @@ Page({
           category: item.category,
           priceLabel: item.priceLabel || '到店定制',
           shadingRate: item.shadingRate || '',
+          materialTag: item.materialTag || '',
           cover: (overrides[item.id] && overrides[item.id].path) || item.roomCover || item.image || ''
         }))
       : []

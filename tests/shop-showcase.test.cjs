@@ -230,13 +230,17 @@ test('owner mode & shop card: default customer mode hides admin controls, PIN un
 
   const catalog = loadPage('pages/catalog/index')
   assert.equal(catalog.data.ownerMode, false)
-  assert.equal(catalog.data.shopProfile.shopName, DEFAULT_SHOP_PROFILE.shopName)
+  assert.equal(catalog.data.personalMode, true)
+  assert.equal(catalog.data.shopProfile.shopName, '窗边光影志')
+  assert.equal(DEFAULT_SHOP_PROFILE.phone, '')
 
-  // 一键拨号 & 复制微信
+  // 配置联系方式后测试拨号 & 复制微信能力
+  const savedCard = saveShopProfile({ phone: '13800138000', wechat: 'curtain_demo' })
+  catalog.setData({ shopProfile: savedCard })
   catalog.callShop()
   catalog.copyWechat()
-  assert.equal(calls.phoneCalls[0], DEFAULT_SHOP_PROFILE.phone)
-  assert.equal(calls.clipboard[0], DEFAULT_SHOP_PROFILE.wechat)
+  assert.equal(calls.phoneCalls[0], savedCard.phone)
+  assert.equal(calls.clipboard[0], savedCard.wechat)
 
   // 解锁老板模式
   catalog.openOwnerEntry()
@@ -342,7 +346,8 @@ test('poster generator & WeChat sharing: builds model, renders canvas 2D, handle
     now: new Date('2026-12-07T03:00:00Z')
   })
   assert.equal(model.title, '奶咖高精密黑丝遮光帘')
-  assert.equal(model.priceLabel, '¥68/米起')
+  assert.equal(model.personalMode, true)
+  assert.equal(model.priceLabel, '')
   assert.ok(model.tags.includes('95% 全遮光'))
   assert.equal(model.shop.shopName, '暖居测试门店')
   assert.equal(model.pairingLines.length, 4)
@@ -363,10 +368,10 @@ test('poster generator & WeChat sharing: builds model, renders canvas 2D, handle
   assert.equal(resFallback.hasImage, false)
   assert.ok(ctxFallback.ops.some(op => Array.isArray(op) && op[0] === 'fillText' && op[1].includes('奶咖高精密黑丝遮光帘')))
 
-  // 分享配置
+  // 分享配置（个人记录模式不附带价格）
   const detailShare = buildShareAppMessage({ product: sample, shopProfile: getShopProfile(), sceneSummary: '飘窗·午后暖阳' })
   assert.match(detailShare.title, /奶咖高精密黑丝遮光帘/)
-  assert.match(detailShare.title, /¥68\/米起/)
+  assert.ok(!detailShare.title.includes('¥'))
   assert.match(detailShare.path, /^\/pages\/detail\/index\?id=blackout/)
   assert.equal(detailShare.imageUrl, sample.roomCover)
 
