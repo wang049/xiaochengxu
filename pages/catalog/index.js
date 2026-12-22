@@ -190,7 +190,7 @@ Page({
       const { id, name, category, room, color, description, mediaType, mediaPath, fabricTexture, roomCover, cloudSynced } = item
       const scene = !visibleCover ? item.scene || sceneFor({ room: item.roomIndex, layout: category === kinds[2] ? 3 : 0 }) : undefined
       return {
-        id, name, category, room, color, description, mediaType,
+        id, name, category, room, color, description, mediaType, hidden: !!item.hidden,
         shadingRate: tags.shadingRate,
         materialTag: tags.materialTag,
         priceLabel: tags.priceLabel,
@@ -439,6 +439,9 @@ Page({
   },
   async saveShopEditor() {
     if (!isOwnerMode() || this.data.savingShop) return
+    const { phone, shopName } = this.data.shopDraft
+    if (!String(shopName || '').trim()) return toast('请填写门店名称')
+    if (phone && !/^\+?[\d -]{6,23}$/.test(phone.trim())) return toast('请检查联系电话')
     this.setData({ savingShop: true })
     try {
       const res = await saveShopProfileToCloud(this.data.shopDraft)

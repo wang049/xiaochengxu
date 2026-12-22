@@ -7,4 +7,4 @@ for (const f of files) {
   else console.error('FAIL', f, run.error || '', run.stderr, run.stdout)
 }
 console.log(`${passed}/${files.length} suites`)
-if (passed !== files.length || passed < 11) process.exitCode = 1
+if (passed !== files.length || passed < 12) process.exitCode = 1

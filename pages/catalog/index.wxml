@@ -109,7 +109,7 @@
         <text wx:if="{{item.mediaType === 'video'}}" class="video-cover">▶</text>
       </view>
       <view class="info">
-        <view class="name">{{item.name}}</view>
+        <view class="name">{{item.hidden ? '已下架 · ' : ''}}{{item.name}}</view>
         <view class="card-foot">
           <text class="price-text">{{personalMode ? (item.materialTag || item.category) : (item.priceLabel || '到店定制')}}</text>
           <view class="foot-right">
@@ -169,7 +169,7 @@
   </view>
   <view wx:else class="store-footer">
     <view class="store-footer-name">{{shopProfile.shopName}}</view>
-    <view class="muted store-footer-meta" bindtap="copyAddress">{{shopProfile.address}} · {{shopProfile.businessHours}}（点击复制地址）</view>
+    <view class="muted store-footer-meta" bindtap="copyAddress">{{shopProfile.address}} · {{shopProfile.businessHours}}</view>
     <view class="store-footer-btns">
       <button class="foot-btn" bindtap="callShop">拨打电话</button>
       <button class="foot-btn" bindtap="copyWechat">复制微信</button>
@@ -179,6 +179,7 @@
 
   <view class="store-footer">
     <text>{{cloudMode === 'cloud' ? '已拉取云端数据' : cloudMode === 'loading' ? '同步中' : cloudMode === 'offline' ? '同步异常 · 显示缓存' : '仅本机保存'}}</text>
+    <view class="muted">内置款式为展示样板，库存与报价请向门店确认。</view>
     <view class="muted">拍照、选图用于试搭；保存海报需相册授权。复制将写入剪贴板，拨号需确认。拒绝后仍可浏览。</view>
     <button class="chip" wx:if="{{ownerMode}}" bindtap="changePin">修改本机管理口令</button>
     <button class="chip" wx:else bindtap="openOwnerEntry">管理入口</button>

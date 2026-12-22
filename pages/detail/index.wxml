@@ -47,6 +47,33 @@
         </view>
       </view>
 
+      <view wx:if="{{previewView === 'tryon'}}" class="section-card">
+        <view class="chip-row">
+          <text class="mini-tab" bindtap="nextTone">换色</text>
+          <text class="mini-tab" bindtap="reset">还原</text>
+          <text class="mini-tab" bindtap="save">保存搭配</text>
+          <navigator class="mini-tab" url="/pkg-model/index">旋转 3D 样板</navigator>
+        </view>
+        <view class="muted">窗户照片仅用于本机试搭，请避开人脸和隐私信息。拒绝授权可继续使用样板。</view>
+        <view class="chip-row">
+          <text class="mini-tab" bindtap="chooseCustomWindowPhoto">选自家窗户照片</text>
+          <text wx:if="{{customBgImage}}" class="mini-tab" bindtap="clearCustomWindowPhoto">移除照片</text>
+        </view>
+        <block wx:if="{{customBgImage}}">
+          <view class="chip-row">
+            <text wx:for="{{customWindowPresets}}" wx:key="key" data-key="{{item.key}}" class="mini-tab" bindtap="chooseCustomWindowPreset">{{item.label}}</text>
+            <text class="mini-tab" bindtap="toggleCustomWindowTune">微调窗洞</text>
+          </view>
+          <view wx:if="{{showCustomTune}}">
+            <view>左距（%）</view><slider min="0" max="100" value="{{cwX}}" data-field="x" bindchange="onCustomWindowSlider" />
+            <view>上距（%）</view><slider min="0" max="100" value="{{cwY}}" data-field="y" bindchange="onCustomWindowSlider" />
+            <view>宽（%）</view><slider min="0" max="100" value="{{cwW}}" data-field="w" bindchange="onCustomWindowSlider" />
+            <view>高（%）</view><slider min="0" max="100" value="{{cwH}}" data-field="h" bindchange="onCustomWindowSlider" />
+          </view>
+        </block>
+      </view>
+      <video wx:if="{{product.mediaType === 'video' && product.mediaPath && !mediaError}}" src="{{product.mediaPath}}" controls data-src="{{product.mediaPath}}" binderror="onMediaError" />
+      <view wx:if="{{mediaError}}" class="muted">视频暂不可用，请切换试搭。</view>
       <!-- 顶部单品信息卡 -->
       <view class="info-card">
         <view class="price-row">
@@ -87,6 +114,15 @@
           <text class="section-sub muted">{{showEstimator ? '收起 ▲' : '自定义尺寸 ▼'}}</text>
         </view>
         <view wx:if="{{showEstimator}}" class="est-body">
+          <view class="chip-row">
+            <text wx:for="{{estimateModes}}" wx:key="id" class="mini-tab {{estMode === item.id ? 'active' : ''}}" data-mode="{{item.id}}" bindtap="pickEstMode">{{item.label}}</text>
+          </view>
+          <view wx:if="{{budget.unitType === 'sqm'}}">
+            <view class="control-label">窗高 {{estHeight}} 米 · {{estWindowCount}} 扇</view>
+            <view class="chip-row"><text wx:for="{{heightPresets}}" wx:key="*this" class="mini-tab" data-height="{{item}}" bindtap="pickEstHeight">{{item}}m</text></view>
+            <view class="chip-row"><text wx:for="{{windowCountPresets}}" wx:key="*this" class="mini-tab" data-count="{{item}}" bindtap="pickEstWindowCount">{{item}} 扇</text></view>
+          </view>
+          <view class="muted">估算仅供参考，实际报价以门店量尺为准。</view>
           <view class="control-label">窗宽 · {{estWidth}} 米</view>
           <view class="chip-row">
             <text wx:for="{{widthPresets}}" wx:key="*this" class="mini-tab {{estWidth === item ? 'active' : ''}}" data-width="{{item}}" bindtap="pickEstWidth">{{item}}m</text>
@@ -181,7 +217,7 @@
           <text class="service-summary-text">{{consultSummary}}</text>
         </view>
         <button class="service-contact-btn" open-type="contact" show-message-card="true" send-message-title="{{contactCard.title}}" send-message-path="{{contactCard.path}}" send-message-img="{{contactCard.img}}" session-from="{{contactCard.sessionFrom}}">微信在线客服</button>
-        <button class="service-copy-btn" bindtap="copyConsultList">一键复制选款清单</button>
+        <button class="service-copy-btn" bindtap="copyConsultList">复制选款清单 · 发给客服预约量尺</button>
         <view class="poster-modal-actions">
           <button class="secondary" bindtap="callShop">拨打电话</button>
           <button class="secondary" bindtap="copyWechat">复制微信</button>
@@ -190,7 +226,7 @@
     </view>
   </block>
   <view wx:else class="missing">
-    <view class="info-card">没有找到这条记录，可能已从图鉴移除。</view>
+    <view class="info-card">款式不存在或已下架，请返回展厅刷新。</view>
     <button class="back-btn" bindtap="goBack">{{personalMode ? '返回光影图鉴' : '返回窗帘展厅'}}</button>
   </view>
 </view>

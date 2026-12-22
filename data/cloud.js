@@ -227,7 +227,7 @@ async function deleteProductFromCloud(productId) {
     return {
       ok: false,
       mode: 'local',
-      reason: `云端删除失败，本机已移除：${err && err.message ? err.message : '网络异常'}`
+      reason: `云端删除失败，请刷新核对：${err && err.message ? err.message : '网络异常'}`
     }
   }
 }
@@ -251,6 +251,7 @@ async function syncShopProfileFromCloud() {
       }
     }
     if (doc) {
+      if (getShopProfile().updatedAt !== localProfile.updatedAt) return { ok: false, profile: getShopProfile() }
       const normalized = saveShopProfile(normalizeShopProfile(doc))
       cloudState.syncedAt = Date.now()
       return { ok: true, mode: 'cloud', profile: normalized }
@@ -384,7 +385,7 @@ async function deleteAppointmentFromCloud(id) {
     return {
       ok: false,
       mode: 'local',
-      reason: `云端删除失败，本机已移除：${err && err.message ? err.message : '网络异常'}`
+      reason: `云端删除失败，请刷新核对：${err && err.message ? err.message : '网络异常'}`
     }
   }
 }

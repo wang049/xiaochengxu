@@ -6,13 +6,13 @@ const CLOUD_ENV_KEY = 'curtain-showroom-cloud-env-v1'
 // 按 CLOUD_SETUP.md 开通微信云开发后，把环境 ID 填到这里即可开启跨设备同步；留空则自动降级为本机模式。
 const DEFAULT_CLOUD_ENV_ID = ''
 const DEFAULT_OWNER_PIN = '8888'
-// 个人备案 / 纯记录观赏模式：true 时前台隐藏价格、套餐报价、预算估算、客服咨询与门店联系方式，100% 适配个人记录与观赏定位。
+// 个人备案 / 纯记录观赏模式：true 时前台隐藏价格、套餐报价、预算估算、客服咨询与门店联系方式，实际审核以微信平台为准。
 const PERSONAL_RECORD_MODE = false
 
 const DEFAULT_SHOP_PROFILE = Object.freeze({
   shopName: '窗边光影志',
   slogan: '记录窗边光影与布艺纹理 · 门店选款与试搭',
-  address: '地址待门店补充',
+  address: '',
   businessHours: '营业时间请咨询门店',
   servicePromise: '选款试搭 · 预约量尺',
   phone: '',
