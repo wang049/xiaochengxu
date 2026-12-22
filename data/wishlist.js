@@ -99,6 +99,7 @@ function buildCompareItems(wishlistIds, allProducts = [], maxCount = MAX_COMPARE
       priceLabel: p.priceLabel || '到店享定制价',
       shadingRate: p.shadingRate || '以实物为准',
       materialTag: p.materialTag || '垂感优选面料',
+      styleText: Array.isArray(p.styleTags) ? p.styleTags.slice(0, 3).join(' / ') : '',
       styleTags: Array.isArray(p.styleTags) ? p.styleTags.slice(0, 3) : []
     })
     if (items.length >= limit) break

@@ -177,11 +177,21 @@
     </view>
   </view>
 
+  <view class="store-footer">
+    <text>{{cloudMode === 'cloud' ? '已拉取云端数据' : cloudMode === 'loading' ? '同步中' : cloudMode === 'offline' ? '同步异常 · 显示缓存' : '仅本机保存'}}</text>
+    <view class="muted">拍照、选图用于试搭；保存海报需相册授权。复制将写入剪贴板，拨号需确认。拒绝后仍可浏览。</view>
+    <button class="chip" wx:if="{{ownerMode}}" bindtap="changePin">修改本机管理口令</button>
+    <button class="chip" wx:else bindtap="openOwnerEntry">管理入口</button>
+  </view>
   <view wx:if="{{showPinModal}}" class="modal-mask" catchtap="closePinModal">
     <view class="modal-card" catchtap="noop">
       <view class="modal-title">{{personalMode ? '进入个人管理模式' : '进入老板管理模式'}}</view>
       <view class="muted modal-desc">{{personalMode ? '输入管理口令以解锁记录、编辑与删除。' : '输入店主口令以解锁上新、编辑、删除与修改门店名片。'}}</view>
       <input class="modal-input" password="{{true}}" value="{{pinInput}}" maxlength="16" placeholder="{{personalMode ? '请输入管理口令' : '请输入店主口令'}}" bindinput="onPinInput" />
+      <block wx:if="{{rotate}}">
+        <input class="modal-input" password maxlength="16" placeholder="新口令（6–16 位字母或数字）" bindinput="onNewPin" />
+        <input class="modal-input" password maxlength="16" placeholder="再输入一次新口令" bindinput="onConfirmPin" />
+      </block>
       <view class="modal-actions">
         <button class="chip" bindtap="closePinModal">取消</button>
         <button class="chip active" bindtap="submitOwnerPin">确认解锁</button>
@@ -214,6 +224,7 @@
       <view wx:if="{{!compareItems.length}}" class="muted modal-desc">{{personalMode ? '还没有收藏款式。点卡片右上角「♡」加入 2–4 款，即可同屏对比遮光率、面料与风格。' : '还没有收藏款式。点商品卡片右上角「♡」加入 2–4 款，即可同屏对比价格、遮光率与面料。'}}</view>
       <block wx:else>
         <view wx:if="{{compareItems.length < 2}}" class="muted modal-desc">再收藏 1 款即可同屏并排对比，也可先点击下方款式预览光影。</view>
+        <button wx:if="{{!personalMode}}" class="chip active" bindtap="copyWishlist">复制选款清单 · 发给门店预约量尺</button>
         <view class="compare-grid">
           <view wx:for="{{compareItems}}" wx:key="id" class="compare-card">
             <view class="compare-poster" style="background-color:{{item.color}}">
@@ -224,7 +235,7 @@
             <view wx:if="{{!personalMode}}" class="compare-price">{{item.priceLabel}}</view>
             <view class="compare-kv"><text class="muted">遮光：</text><text>{{item.shadingRate}}</text></view>
             <view class="compare-kv"><text class="muted">材质：</text><text>{{item.materialTag}}</text></view>
-            <view class="compare-kv"><text class="muted">风格：</text><text>{{item.styleTags.length ? item.styleTags.join(' / ') : '百搭暖系'}}</text></view>
+            <view class="compare-kv"><text class="muted">风格：</text><text>{{item.styleTags.length ? item.styleText : '百搭暖系'}}</text></view>
             <button class="compare-go" data-id="{{item.id}}" bindtap="jumpToProduct">{{personalMode ? '看光影 ›' : '去试搭 ›'}}</button>
           </view>
         </view>

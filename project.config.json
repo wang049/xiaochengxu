@@ -21,6 +21,10 @@
       {
         "type": "folder",
         "value": "tools"
+      },
+      {
+        "type": "file",
+        "value": "CLOUD_SETUP.md"
       }
     ]
   }

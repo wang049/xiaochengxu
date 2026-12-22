@@ -104,6 +104,7 @@ async function main() {
   assert.match(detailMarkup, /class="hero-stage"[\s\S]+<photo-tryon-canvas[\s\S]+bindtap="setCurtainState"[\s\S]+class="sticky-dock"/)
   const sceneMarkup = fs.readFileSync(path.join(miniRoot, 'templates/pair-scene.wxml'), 'utf8')
   assert.equal((sceneMarkup.match(/binderror="onTextureError"/g) || []).length, 1)
+  require('../data/store.js').setOwnerMode(true)
   const editor = load('editor')
   await editor.save()
   assert.equal(toasts.pop(), '请填写窗帘名称')
