@@ -12,7 +12,7 @@ const { readProducts, persistMedia, discardMedia, upsert } = require('../../data
 const { DEFAULT_AUTO_CROP, CROP_PRESETS, normalizeCropRect, autoDetectCropFromImage } = require('../../data/fabric-crop.js')
 const { analyzeCurtainImage } = require('../../data/image-analyzer.js')
 const { getCloudStatus, uploadMediaIfCloud, saveProductToCloud } = require('../../data/cloud.js')
-const { PERSONAL_RECORD_MODE } = require('../../data/store.js')
+const { PERSONAL_RECORD_MODE, isOwnerMode } = require('../../data/store.js')
 
 const toast = title => wx.showToast({ title, icon: 'none' })
 
@@ -70,6 +70,7 @@ Page({
     picking: false
   },
   onLoad({ id } = {}) {
+    if (!isOwnerMode()) { this.setData({ missing: true }); toast('请先进入管理模式'); wx.reLaunch({ url: '/pages/catalog/index' }); return }
     this.overrides = {}
     const cloudStatus = getCloudStatus()
     this.setData({ cloudReady: !!cloudStatus.ready })
@@ -201,6 +202,7 @@ Page({
       toast('请先选择商品照片')
       return
     }
+    if (!isOwnerMode()) { this.setData({ missing: true }); toast('请先进入管理模式'); wx.reLaunch({ url: '/pages/catalog/index' }); return }
     this.overrides = {}
     this._runAiAnalysis(this.data.preview, { force: true })
   },
@@ -211,6 +213,7 @@ Page({
     this.setData({ [field]: Number(e.detail.value) })
   },
   resetSuggestions() {
+    if (!isOwnerMode()) { this.setData({ missing: true }); toast('请先进入管理模式'); wx.reLaunch({ url: '/pages/catalog/index' }); return }
     this.overrides = {}
     this.setData(classify(this.data.name))
   },
@@ -241,7 +244,7 @@ Page({
           }
         }
       },
-      fail: err => { if (!/cancel/i.test(err.errMsg || '')) toast('无法选择素材，请检查权限') },
+      fail: err => { if (!/cancel/i.test((err && err.errMsg) || '')) toast('无法选择素材，请检查权限') },
       complete: () => this.setData({ picking: false })
     })
   },
@@ -329,6 +332,7 @@ Page({
     this.setData({ casePhotos: current })
   },
   async save() {
+    if (!isOwnerMode()) return toast('请重新解锁')
     let form = this.data
     if (form.missing || form.saving || form.picking || this.saved) return
     // 已选照片但老板未手动填名称时，自动按 AI 分析结论补齐全部信息实现一键上架
@@ -386,13 +390,14 @@ Page({
 
       product = upsert({ ...form, casePhotos: finalCasePhotos, cloudSynced }, this.existing, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
 
-      if (cloudReady) {
+      if (cloudReady && [finalMediaPath, finalTexturePath, finalPosterPath, ...finalCasePhotos].filter(Boolean).every(path => path.startsWith('cloud://'))) {
         const syncRes = await saveProductToCloud(product)
         if (syncRes && syncRes.ok) {
           product = upsert({ ...form, casePhotos: finalCasePhotos, cloudSynced: true }, product, finalMediaPath, finalTexturePath, finalPosterPath, form.fabricCrop)
         }
       }
     } catch (_) {
+      if (product) { this.setData({ saving: false }); return toast('本机已保存，请核对同步状态') }
       discardMedia(newPoster)
       discardMedia(newPath)
       discardMedia(newTexture)
@@ -409,6 +414,7 @@ Page({
       for (const path of new Set(paths(this.existing))) if (!keep.has(path)) discardMedia(path)
     }
     this.saved = true
+    toast(product.cloudSynced ? '已同步到云端' : '仅保存到本机')
     const url = '/pages/detail/index?id=' + product.id
     if (this.existing) wx.navigateBack()
     else wx.redirectTo({ url, fail: () => wx.reLaunch({ url: '/pages/catalog/index' }) })

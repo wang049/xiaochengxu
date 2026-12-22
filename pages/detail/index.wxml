@@ -114,6 +114,7 @@
       <view wx:if="{{ownerMode}}" class="tools">
         <view wx:if="{{product.mediaPath}}" class="section-card owner-ops">
           <navigator class="owner-op-btn" url="/pages/editor/index?id={{product.id}}">{{personalMode ? '编辑记录' : '编辑商品'}}</navigator>
+          <button class="owner-op-btn" bindtap="toggleShelf">{{product.hidden ? '上架' : '下架'}}</button>
           <button class="owner-op-btn danger" bindtap="remove">{{personalMode ? '删除记录' : '删除商品'}}</button>
         </view>
       </view>

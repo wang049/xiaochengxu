@@ -5,16 +5,16 @@ const CLOUD_ENV_KEY = 'curtain-showroom-cloud-env-v1'
 
 // 按 CLOUD_SETUP.md 开通微信云开发后，把环境 ID 填到这里即可开启跨设备同步；留空则自动降级为本机模式。
 const DEFAULT_CLOUD_ENV_ID = ''
-const DEFAULT_OWNER_PIN = '761121'
+const DEFAULT_OWNER_PIN = '8888'
 // 个人备案 / 纯记录观赏模式：true 时前台隐藏价格、套餐报价、预算估算、客服咨询与门店联系方式，100% 适配个人记录与观赏定位。
-const PERSONAL_RECORD_MODE = true
+const PERSONAL_RECORD_MODE = false
 
 const DEFAULT_SHOP_PROFILE = Object.freeze({
   shopName: '窗边光影志',
-  slogan: '记录窗边光影与布艺纹理 · 个人日常观赏笔记',
-  address: '个人居家光影与软装笔记',
-  businessHours: '日常持续记录',
-  servicePromise: '居家布艺纹理与窗边光影记录',
+  slogan: '记录窗边光影与布艺纹理 · 门店选款与试搭',
+  address: '地址待门店补充',
+  businessHours: '营业时间请咨询门店',
+  servicePromise: '选款试搭 · 预约量尺',
   phone: '',
   wechat: ''
 })
@@ -101,34 +101,44 @@ function verifyOwnerPin(pin) {
   return hashPin(trimmed) === getStoredPinHash()
 }
 
+let session = false
+let failures = 0
+let blockedUntil = 0
 function isOwnerMode() {
-  return safeGetStorage(OWNER_MODE_KEY) === true
+  return session
 }
 
 function setOwnerMode(enabled) {
   const flag = !!enabled
-  safeSetStorage(OWNER_MODE_KEY, flag)
+  session = flag
   return flag
 }
 
 function unlockOwnerMode(pin) {
-  if (!verifyOwnerPin(pin)) return { ok: false, message: '管理口令不正确，请重试' }
+  if (Date.now() < blockedUntil) return { ok: false, message: '请稍后再试' }
+  if (!verifyOwnerPin(pin)) {
+    if (++failures >= 5) { blockedUntil = Date.now() + 60000; failures = 0 }
+    return { ok: false, message: '管理口令不正确，请重试' }
+  }
+  failures = 0
+  if (getStoredPinHash() === DEFAULT_OWNER_PIN_HASH) return { ok: false, rotate: true, message: '首次使用请设置新口令' }
   setOwnerMode(true)
-  return { ok: true, message: '已进入个人管理模式' }
+  return { ok: true, message: '已进入管理模式' }
 }
 
 function lockOwnerMode() {
   setOwnerMode(false)
-  return { ok: true, message: '已切换回日常观赏模式' }
+  return { ok: true, message: '已退出管理模式' }
 }
 
 function updateOwnerPin(oldPin, newPin) {
   if (!verifyOwnerPin(oldPin)) return { ok: false, message: '原口令不正确' }
   const clean = String(newPin || '').trim()
-  if (clean.length < 4 || clean.length > 16) {
-    return { ok: false, message: '新口令需为 4-16 位字符' }
+  if (!/^[A-Za-z0-9]{6,16}$/.test(clean) || /^(.)\1+$/.test(clean) || verifyOwnerPin(clean) || clean === "123456") {
+    return { ok: false, message: '新口令需为 6-16 位非重复字母或数字' }
   }
-  safeSetStorage(OWNER_PIN_HASH_KEY, hashPin(clean))
+  try { safeSetStorage(OWNER_PIN_HASH_KEY, hashPin(clean)) } catch (_) {}
+  if (!verifyOwnerPin(clean)) return { ok: false, message: '口令保存失败，请检查存储空间' }
   return { ok: true, message: '管理口令已更新' }
 }
 
@@ -190,7 +200,9 @@ function buildServiceConsultText({
     lines.push(`预算估算：${budget.rangeLabel}${dimText ? `（${dimText}）` : ''}`)
   }
 
-  lines.push(`客服在线：${shop.businessHours} · 微信 ${shop.wechat}`)
+  lines.push(shop.businessHours)
+  lines.push('希望预约量尺，请联系确认时间。')
+  if (shop.wechat) lines.push(`微信 ${shop.wechat}`)
   return lines.join('\n')
 }
 

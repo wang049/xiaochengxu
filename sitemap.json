@@ -1,0 +1,1 @@
+{"rules":[{"action":"disallow","page":"pages/editor/index"},{"action":"allow","page":"*"}]}

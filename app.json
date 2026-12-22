@@ -19,5 +19,7 @@
     "navigationBarTextStyle": "black",
     "backgroundColor": "#f6f5f3"
   },
-  "style": "v2"
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "__usePrivacyCheck__": true
 }

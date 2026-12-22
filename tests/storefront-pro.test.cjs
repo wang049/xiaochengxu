@@ -341,6 +341,7 @@ test('whole-house packages, casePhotos normalization, editor case management & c
   global.wx = wxMock
   global.getCurrentPages = () => [{}, {}]
 
+  require('../data/store.js').setOwnerMode(true)
   const editor = loadPage('editor')
   editor.onName({ detail: { value: '客厅奶油遮光帘' } })
   editor.pickMedia({ currentTarget: { dataset: { type: 'image' } } })

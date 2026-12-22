@@ -7,7 +7,7 @@ const schemeKey = 'curtain-showroom-schemes-v1'
 const roomCoverKey = 'curtain-showroom-room-covers-v1'
 
 function normalizeLocalProduct(item) {
-  if (!item || typeof item.id !== 'string') return null
+  if (!item || typeof item.id !== 'string' || !item.id.trim() || typeof item.name !== 'string' || !item.name.trim()) return null
   return {
     ...item,
     ...normalizeSellingTags(item),
@@ -59,6 +59,7 @@ function upsert(form, existing, mediaPath, fabricTexture = '', posterPath = '', 
     image: form.mediaType === 'image' ? mediaPath : '', fabricTexture, posterPath,
     fabricCrop: cropRect,
     casePhotos,
+    hidden: !!(existing && existing.hidden),
     cloudSynced: !!(form && form.cloudSynced)
   }
   const others = items.filter(p => p.id !== product.id)

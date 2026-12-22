@@ -1,5 +1,5 @@
 const { getProduct, describeProduct, withLocal } = require('../../data/catalog.js')
-const { readProducts, getScheme, saveScheme, removeProduct, persistMedia, getRoomCoverOverride, saveRoomCoverOverride } = require('../../data/local.js')
+const { replaceProductsCache, readProducts, getScheme, saveScheme, removeProduct, persistMedia, getRoomCoverOverride, saveRoomCoverOverride } = require('../../data/local.js')
 const {
   rooms, WINDOW_SCENE_GROUPS, windowScenes, CUSTOM_WINDOW_PRESETS, normalizeWindowRect,
   lightingModes, defaultWindowSceneForRoom, defaultWindowSceneForProduct,
@@ -11,7 +11,7 @@ const { angles, photoSource } = require('../../data/photo-preview.js')
 const { normalizeCropRect } = require('../../data/fabric-crop.js')
 const { ENHANCE_PRESETS, getEnhancePreset, exportEnhancedImage } = require('../../data/image-enhance.js')
 const { PERSONAL_RECORD_MODE, getShopProfile, isOwnerMode, buildServiceConsultText, buildContactCardProps } = require('../../data/store.js')
-const { deleteProductFromCloud } = require('../../data/cloud.js')
+const { getCloudStatus, saveProductToCloud, deleteProductFromCloud } = require('../../data/cloud.js')
 const { buildPosterModel, drawSelectionPoster, buildShareAppMessage } = require('../../data/poster.js')
 const { isWishlisted, toggleWishlist, readWishlistIds } = require('../../data/wishlist.js')
 const {
@@ -453,7 +453,7 @@ Page({
     }
   },
   _syncDetailOnEnter() {
-    const localList = readProducts()
+    const localList = readProducts().filter(p => isOwnerMode() || !p.hidden)
     const allProducts = withLocal(localList)
     const product = getProduct(this.id, localList)
     const old = this.data.product
@@ -898,16 +898,35 @@ Page({
       toast('搭配已保存到本机')
     } catch (_) { toast('保存失败，请检查本机存储空间') }
   },
+  async toggleShelf() {
+    if (!isOwnerMode() || this.shelfBusy || !this.data.product) return
+    this.shelfBusy = true
+    try {
+      const items = readProducts(true)
+      const p = items.find(item => item.id === this.data.product.id)
+      if (!p) return toast('款式已不存在')
+      p.hidden = !p.hidden
+      if (getCloudStatus().ready) {
+        if (!p.cloudSynced) return toast('请先编辑并同步商品')
+        if (!(await saveProductToCloud(p)).ok) return toast('云端操作失败，请刷新')
+      }
+      replaceProductsCache(readProducts(true).map(item => item.id === p.id ? p : item))
+      this._syncDetailOnEnter()
+      toast(p.hidden ? '已下架' : '已上架')
+    } catch (_) { toast('操作异常，请刷新') } finally { this.shelfBusy = false }
+  },
   remove() {
+    if (!isOwnerMode()) return
     const product = this.data.product
     if (!product || !product.mediaPath) return
     wx.showModal({
       title: this.data.personalMode ? '删除这条记录？' : '删除商品？',
       content: this.data.personalMode ? '将从个人图鉴中移除该条记录及其素材。' : '将从门店展厅移除该商品及其素材。',
-      success: result => {
-      if (!result.confirm) return
+      success: async result => {
+      if (!result.confirm || !isOwnerMode()) return
+      if (product.cloudSynced && !(await deleteProductFromCloud(product.id)).ok) return toast('云端删除失败，请重试')
       try { removeProduct(product) } catch (_) { toast('删除失败'); return }
-      Promise.resolve(deleteProductFromCloud(product.id)).catch(() => {})
+
       this.goBack()
     } })
   },

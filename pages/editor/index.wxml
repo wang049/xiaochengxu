@@ -1,8 +1,8 @@
 <view class="wrap editor-wrap" wx:if="{{!missing}}">
   <view class="editor panel">
-    <view class="eyebrow muted">{{personalMode ? '个人图鉴记录 · 仅保存在本机供日常欣赏' : (cloudReady ? '云端同步 · 上架后顾客扫码立即可见' : '本机展厅 · 接入云开发后可全店同步')}}</view>
+    <view class="eyebrow muted">{{personalMode ? '个人图鉴记录 · 仅保存在本机供日常欣赏' : (cloudReady ? '保存时素材会上传云端供顾客浏览，请确认已获授权' : '本机展厅 · 接入云开发后可全店同步')}}</view>
     <view class="heading">{{editing ? (personalMode ? '编辑光影记录' : '编辑窗帘信息') : (personalMode ? '拍照一键记录' : '拍照一键上新')}}</view>
-    <view class="muted sub-intro">{{personalMode ? '选好窗帘照片后，系统会自动按图片分析名称、风格、遮光与材质；不改可直接点底部一键保存，也可自由修改全部笔记。' : '选好窗帘照片后，系统会自动按图片 AI 分析品名、风格、遮光与参考价；不改可直接点底部一键上架，也可自由修改全部信息。'}}</view>
+    <view class="muted sub-intro">{{personalMode ? '选好窗帘照片后，系统会自动按图片分析名称、风格、遮光与材质；不改可直接点底部一键保存，也可自由修改全部笔记。' : '选好窗帘照片后，本机分析仅供参考，请核实材质、价格与遮光率再上架。'}}</view>
 
     <view class="field">1. {{personalMode ? '窗景实拍照片或视频' : '商品实拍照片或视频'}} <text class="required">*</text></view>
     <view wx:if="{{preview}}" class="media-preview">

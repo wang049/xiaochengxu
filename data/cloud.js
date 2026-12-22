@@ -101,7 +101,7 @@ async function uploadMediaIfCloud(localPath, folder = 'curtains') {
   const ext = (String(localPath).match(/\.[a-z0-9]{1,8}$/i) || ['.jpg'])[0]
   const cloudPath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 9)}${ext}`
   try {
-    const res = await new Promise((resolve, reject) => {
+    const res = await bounded(new Promise((resolve, reject) => {
       const ret = wx.cloud.uploadFile({
         cloudPath,
         filePath: localPath,
@@ -109,7 +109,7 @@ async function uploadMediaIfCloud(localPath, folder = 'curtains') {
         fail: reject
       })
       if (ret && typeof ret.then === 'function') ret.then(resolve, reject)
-    })
+    }))
     if (res && res.fileID) {
       return { path: res.fileID, uploaded: true }
     }
@@ -131,6 +131,14 @@ function stripCloudMeta(doc) {
   return { ...rest, id, cloudSynced: true }
 }
 
+function bounded(request, ms = 10000) {
+  let timer
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('云端请求超时，请刷新核对')), ms)
+  })
+  return Promise.race([request, timeout]).finally(() => clearTimeout(timer))
+}
+
 async function syncProductsFromCloud() {
   const localItems = readProducts()
   const db = getDatabase()
@@ -138,13 +146,26 @@ async function syncProductsFromCloud() {
     return { ok: false, mode: 'local', items: localItems, reason: cloudState.reason }
   }
   try {
-    const res = await db.collection(COLLECTIONS.products).limit(100).get()
-    const cloudDocs = Array.isArray(res && res.data) ? res.data.map(stripCloudMeta).filter(Boolean) : []
-    const byId = new Map()
-    for (const item of localItems) byId.set(item.id, item)
-    for (const item of cloudDocs) byId.set(item.id, item)
-    const merged = Array.from(byId.values())
-    replaceProductsCache(merged)
+    const col = db.collection(COLLECTIONS.products)
+    const cloudDocs = []
+    for (let offset = 0; ; offset += 20) {
+      const query = offset ? col.skip(offset) : col
+      const res = await bounded(query.limit(20).get())
+      if (!res || !Array.isArray(res.data)) throw new Error('云端数据异常')
+      cloudDocs.push(...res.data.map(stripCloudMeta).filter(Boolean))
+      if (res.data.length < 20) break
+      if (offset >= 9980) throw new Error('请缩小展厅规模')
+    }
+    const byId = new Map(cloudDocs.map(p => [p.id, p]))
+    // 拉取期间的本机编辑不能被旧快照覆盖。
+    const before = new Map(localItems.map(p => [p.id, JSON.stringify(p)]))
+    const current = readProducts(true)
+    for (const p of current) {
+      if (!p.cloudSynced || before.get(p.id) !== JSON.stringify(p)) byId.set(p.id, p)
+      before.delete(p.id)
+    }
+    for (const id of before.keys()) byId.delete(id)
+    const merged = replaceProductsCache(Array.from(byId.values()))
     cloudState.syncedAt = Date.now()
     return { ok: true, mode: 'cloud', items: merged, cloudCount: cloudDocs.length }
   } catch (err) {
@@ -173,12 +194,12 @@ async function saveProductToCloud(product) {
     if (typeof col.doc === 'function') {
       const docRef = col.doc(product.id)
       if (typeof docRef.set === 'function') {
-        await docRef.set({ data: payload })
+        await bounded(docRef.set({ data: payload }))
       } else {
-        await col.add({ data: { _id: product.id, ...payload } })
+        await bounded(col.add({ data: { _id: product.id, ...payload } }))
       }
     } else {
-      await col.add({ data: { _id: product.id, ...payload } })
+      await bounded(col.add({ data: { _id: product.id, ...payload } }))
     }
     cloudState.syncedAt = Date.now()
     return { ok: true, mode: 'cloud', id: product.id }
@@ -198,7 +219,7 @@ async function deleteProductFromCloud(productId) {
   try {
     const col = db.collection(COLLECTIONS.products)
     if (typeof col.doc === 'function') {
-      await col.doc(productId).remove()
+      await bounded(col.doc(productId).remove())
     }
     cloudState.syncedAt = Date.now()
     return { ok: true, mode: 'cloud' }
@@ -222,10 +243,10 @@ async function syncShopProfileFromCloud() {
     let doc = null
     if (typeof col.doc === 'function') {
       try {
-        const res = await col.doc(SHOP_PROFILE_DOC_ID).get()
+        const res = await bounded(col.doc(SHOP_PROFILE_DOC_ID).get())
         doc = res && res.data ? res.data : null
       } catch (_) {
-        const listRes = await col.limit(1).get()
+        const listRes = await bounded(col.limit(1).get())
         doc = Array.isArray(listRes && listRes.data) && listRes.data[0] ? listRes.data[0] : null
       }
     }
@@ -257,9 +278,9 @@ async function saveShopProfileToCloud(profile) {
   try {
     const col = db.collection(COLLECTIONS.shopProfile)
     if (typeof col.doc === 'function' && typeof col.doc(SHOP_PROFILE_DOC_ID).set === 'function') {
-      await col.doc(SHOP_PROFILE_DOC_ID).set({ data: payload })
+      await bounded(col.doc(SHOP_PROFILE_DOC_ID).set({ data: payload }))
     } else {
-      await col.add({ data: { _id: SHOP_PROFILE_DOC_ID, ...payload } })
+      await bounded(col.add({ data: { _id: SHOP_PROFILE_DOC_ID, ...payload } }))
     }
     cloudState.syncedAt = Date.now()
     return { ok: true, mode: 'cloud', profile: saved }
@@ -287,9 +308,9 @@ async function saveAppointmentToCloud(appointment) {
   try {
     const col = db.collection(COLLECTIONS.appointments)
     if (typeof col.doc === 'function' && typeof col.doc(appointment.id).set === 'function') {
-      await col.doc(appointment.id).set({ data: payload })
+      await bounded(col.doc(appointment.id).set({ data: payload }))
     } else {
-      await col.add({ data: { _id: appointment.id, ...payload } })
+      await bounded(col.add({ data: { _id: appointment.id, ...payload } }))
     }
     markAppointmentCloudSynced(appointment.id)
     cloudState.syncedAt = Date.now()
@@ -310,7 +331,7 @@ async function syncAppointmentsFromCloud() {
     return { ok: false, mode: 'local', items: localItems, reason: cloudState.reason }
   }
   try {
-    const res = await db.collection(COLLECTIONS.appointments).limit(100).get()
+    const res = await bounded(db.collection(COLLECTIONS.appointments).limit(100).get())
     const cloudDocs = Array.isArray(res && res.data) ? res.data.map(stripCloudMeta).filter(Boolean) : []
     const byId = new Map()
     for (const item of localItems) byId.set(item.id, item)
@@ -335,7 +356,7 @@ async function updateAppointmentStatusInCloud(id, status) {
   try {
     const col = db.collection(COLLECTIONS.appointments)
     if (typeof col.doc === 'function' && typeof col.doc(id).update === 'function') {
-      await col.doc(id).update({ data: { status, updatedAt: Date.now() } })
+      await bounded(col.doc(id).update({ data: { status, updatedAt: Date.now() } }))
     }
     cloudState.syncedAt = Date.now()
     return { ok: true, mode: 'cloud' }
@@ -355,7 +376,7 @@ async function deleteAppointmentFromCloud(id) {
   try {
     const col = db.collection(COLLECTIONS.appointments)
     if (typeof col.doc === 'function') {
-      await col.doc(id).remove()
+      await bounded(col.doc(id).remove())
     }
     cloudState.syncedAt = Date.now()
     return { ok: true, mode: 'cloud' }
@@ -369,6 +390,7 @@ async function deleteAppointmentFromCloud(id) {
 }
 
 module.exports = {
+  bounded,
   COLLECTIONS,
   SHOP_PROFILE_DOC_ID,
   initCloud,

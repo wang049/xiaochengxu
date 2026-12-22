@@ -230,7 +230,7 @@ test('owner mode & shop card: default customer mode hides admin controls, PIN un
 
   const catalog = loadPage('pages/catalog/index')
   assert.equal(catalog.data.ownerMode, false)
-  assert.equal(catalog.data.personalMode, true)
+  assert.equal(catalog.data.personalMode, false)
   assert.equal(catalog.data.shopProfile.shopName, '窗边光影志')
   assert.equal(DEFAULT_SHOP_PROFILE.phone, '')
 
@@ -247,6 +247,9 @@ test('owner mode & shop card: default customer mode hides admin controls, PIN un
   assert.equal(catalog.data.showPinModal, true)
   catalog.onPinInput({ detail: { value: DEFAULT_OWNER_PIN } })
   catalog.submitOwnerPin()
+  assert.equal(catalog.data.ownerMode, false)
+  catalog.setData({ nextPin: 'test392', confirmPin: 'test392' })
+  catalog.submitOwnerPin()
   assert.equal(catalog.data.ownerMode, true)
   assert.equal(isOwnerMode(), true)
 
@@ -259,11 +262,11 @@ test('owner mode & shop card: default customer mode hides admin controls, PIN un
   assert.equal(getShopProfile().wechat, 'yunjin_888')
 
   // 修改口令并退出老板模式
-  assert.equal(updateOwnerPin(DEFAULT_OWNER_PIN, '6666').ok, true)
+  assert.equal(updateOwnerPin('test392', 'test817').ok, true)
   catalog.exitOwnerMode()
   assert.equal(catalog.data.ownerMode, false)
   assert.equal(unlockOwnerMode(DEFAULT_OWNER_PIN).ok, false)
-  assert.equal(unlockOwnerMode('6666').ok, true)
+  assert.equal(unlockOwnerMode('test817').ok, true)
   lockOwnerMode()
 
   // 验证 WXML 模板中顾客态隐藏录入/编辑/删除
@@ -340,6 +343,7 @@ test('poster generator & WeChat sharing: builds model, renders canvas 2D, handle
   const model = buildPosterModel({
     product: sample,
     scheme: { room: 1, windowScene: 1, lighting: 1, layerMode: 0, opening: 45 },
+    personalMode: true,
     shopProfile: getShopProfile(),
     previewImage: sample.roomCover,
     previewView: 'room',
@@ -369,7 +373,7 @@ test('poster generator & WeChat sharing: builds model, renders canvas 2D, handle
   assert.ok(ctxFallback.ops.some(op => Array.isArray(op) && op[0] === 'fillText' && op[1].includes('奶咖高精密黑丝遮光帘')))
 
   // 分享配置（个人记录模式不附带价格）
-  const detailShare = buildShareAppMessage({ product: sample, shopProfile: getShopProfile(), sceneSummary: '飘窗·午后暖阳' })
+  const detailShare = buildShareAppMessage({ personalMode: true, product: sample, shopProfile: getShopProfile(), sceneSummary: '飘窗·午后暖阳' })
   assert.match(detailShare.title, /奶咖高精密黑丝遮光帘/)
   assert.ok(!detailShare.title.includes('¥'))
   assert.match(detailShare.path, /^\/pages\/detail\/index\?id=blackout/)

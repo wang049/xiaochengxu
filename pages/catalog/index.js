@@ -22,7 +22,7 @@ const {
   PERSONAL_RECORD_MODE,
   getShopProfile,
   isOwnerMode,
-  unlockOwnerMode,
+  unlockOwnerMode, updateOwnerPin,
   lockOwnerMode,
   buildServiceConsultText,
   buildContactCardProps
@@ -89,7 +89,7 @@ Page({
     consultSummary: ''
   },
   onShow() {
-    this.source = withLocal(readProducts())
+    this.source = withLocal(readProducts().filter(p => isOwnerMode() || !p.hidden))
     this.coverOverrides = readRoomCoverOverrides()
     this.broken = new Map()
     const cloudStatus = getCloudStatus()
@@ -98,7 +98,7 @@ Page({
     this.setData({
       shopProfile,
       ownerMode: isOwnerMode(),
-      cloudMode: cloudStatus.ready ? 'cloud' : 'local',
+      cloudMode: cloudStatus.ready ? 'loading' : 'local',
       wishlistIds,
       wishlistCount: wishlistIds.length,
       compareItems: buildCompareItems(wishlistIds, this.source),
@@ -116,6 +116,7 @@ Page({
         syncShopProfileFromCloud(),
         syncProductsFromCloud()
       ])
+      this.setData({ cloudMode: shopRes.ok && prodRes.ok ? 'cloud' : 'offline' })
       if (shopRes && shopRes.profile) {
         this.setData({
           shopProfile: shopRes.profile,
@@ -123,14 +124,14 @@ Page({
         })
       }
       if (prodRes && prodRes.ok) {
-        this.source = withLocal(prodRes.items)
+        this.source = withLocal(prodRes.items.filter(p => isOwnerMode() || !p.hidden))
         this.setData({
           packages: resolvePackages(this.source, this.data.usageMode),
           compareItems: buildCompareItems(this.data.wishlistIds, this.source)
         })
         this.update({}, this.visibleCount)
       }
-    } catch (_) {}
+    } catch (_) { this.setData({ cloudMode: 'offline' }) }
   },
   onHide() { clearTimeout(this.searchTimer) },
   onUnload() { this.onHide() },
@@ -298,7 +299,20 @@ Page({
     }
     this.setData({ showPinModal: true, pinInput: '' })
   },
+  copyWishlist() {
+    const lines = this.data.compareItems.map(p => `${p.name} · ${p.priceLabel || '价格待确认'}`)
+    if (!lines.length) return toast('请先收藏款式')
+    if (!wx.setClipboardData) return toast('当前版本不支持复制')
+    wx.setClipboardData({ data: ['希望预约量尺，意向款式：', ...lines, '请确认报价和时间'].join('\n'),
+      success: () => toast('已复制，请发送给门店'), fail: () => toast('复制失败，请检查权限') })
+  },
+  changePin() {
+    this.setData({ showPinModal: true, rotate: true, pinInput: '', nextPin: '', confirmPin: '' })
+  },
+  onNewPin(e) { this.setData({ nextPin: e.detail.value }) },
+  onConfirmPin(e) { this.setData({ confirmPin: e.detail.value }) },
   closePinModal() {
+    this.setData({ rotate: false, nextPin: '', confirmPin: '' })
     this.setData({ showPinModal: false, pinInput: '' })
   },
   noop() {},
@@ -306,16 +320,27 @@ Page({
     this.setData({ pinInput: e.detail.value })
   },
   submitOwnerPin() {
-    const res = unlockOwnerMode(this.data.pinInput)
+    let pin = this.data.pinInput
+    if (this.data.rotate) {
+      if (this.data.nextPin !== this.data.confirmPin) return toast('两次口令不一致')
+      const changed = updateOwnerPin(pin, this.data.nextPin)
+      if (!changed.ok) return toast(changed.message)
+      pin = this.data.nextPin
+    }
+    const res = unlockOwnerMode(pin)
+    if (res.rotate) this.setData({ rotate: true })
     if (!res.ok) {
       toast(res.message)
       return
     }
-    this.setData({ ownerMode: true, showPinModal: false, pinInput: '' })
+    this.closePinModal()
+    this.onShow()
     toast(res.message)
   },
   exitOwnerMode() {
     const res = lockOwnerMode()
+    this.closePinModal()
+    this.onShow()
     this.setData({ ownerMode: false, showShopEditor: false })
     toast(res.message)
   },
@@ -413,12 +438,12 @@ Page({
     this.setData({ [`shopDraft.${field}`]: e.detail.value })
   },
   async saveShopEditor() {
-    if (this.data.savingShop) return
+    if (!isOwnerMode() || this.data.savingShop) return
     this.setData({ savingShop: true })
     try {
       const res = await saveShopProfileToCloud(this.data.shopDraft)
       this.setData({
-        shopProfile: res.profile,
+        shopProfile: res.profile, contactCard: buildContactCardProps({ shopProfile: res.profile }),
         showShopEditor: false
       })
       toast(res.ok ? '门店名片已同步云端' : '门店名片已保存到本机')
