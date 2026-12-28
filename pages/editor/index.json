@@ -1,4 +1,7 @@
 {
-  "navigationBarTitleText": "记录布艺光影",
-  "usingComponents": {}
+  "navigationBarTitleText": "商品录入与编辑",
+  "usingComponents": {
+    "ai-job-bar": "/components/ai-job-bar/index",
+    "privacy-modal": "/components/privacy-modal/index"
+  }
 }

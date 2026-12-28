@@ -1,5 +1,12 @@
 <view class="detail-shell">
-  <block wx:if="{{product}}">
+  <view wx:if="{{loading}}" class="detail-skeleton">
+    <view class="skeleton-media shimmer" style="height:620rpx;"></view>
+    <view class="info-card">
+      <view class="skeleton-line lg shimmer"></view>
+      <view class="skeleton-line sm shimmer"></view>
+    </view>
+  </view>
+  <block wx:elif="{{product}}">
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
       <!-- 顶部沉浸式展示舞台：实景 / 试搭 极简切换 -->
       <view class="hero-stage">
@@ -10,7 +17,12 @@
 
         <view wx:if="{{previewView === 'room'}}" class="room-stage">
           <image wx:if="{{roomCoverUrl && !roomCoverError}}" class="room-cover-image" src="{{roomCoverUrl}}" mode="aspectFill" binderror="onRoomCoverError" />
-          <view wx:else class="room-cover-empty muted">暂无实景主图，可切至「试搭」预览</view>
+          <view wx:else class="img-fallback-card">
+            <text class="img-fallback-icon">🖼️</text>
+            <text class="img-fallback-title">{{roomCoverError ? '实景图加载失败' : '暂无实景主图'}}</text>
+            <text class="muted" style="font-size:22rpx;">可点击重试或切至「试搭」查看实时效果</text>
+            <text wx:if="{{roomCoverError}}" class="img-fallback-btn" bindtap="retryRoomCover">重新加载</text>
+          </view>
         </view>
 
         <view wx:else class="tryon-stage">
@@ -44,6 +56,9 @@
             <text wx:for="{{enhancePresets}}" wx:key="id" class="mini-tab {{enhancePreset === item.id ? 'active' : ''}}" data-preset="{{item.id}}" bindtap="selectEnhancePreset">{{item.label}}</text>
           </view>
           <text wx:if="{{roomCoverDirty}}" class="mini-action primary" bindtap="applyEnhancedRoomCover">保存</text>
+          <view style="width:100%;">
+            <ai-job-bar id="detail-ai-job-bar" file-id="{{roomCoverRawUrl || roomCoverUrl}}" compact="{{true}}" bind:apply="onAiJobApply" />
+          </view>
         </view>
       </view>
 
@@ -177,6 +192,8 @@
       bind:close="closeBookingModal"
       bind:submitted="onBookingSubmitted"
     />
+
+    <privacy-modal id="privacy-modal" scene="album" />
 
     <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;"></canvas>
     <canvas type="2d" id="room-enhance-canvas" class="poster-offscreen-canvas" style="width:960px;height:720px;"></canvas>

@@ -20,6 +20,7 @@
         <text class="ai-rerun" bindtap="onReanalyzeImage">按图重新分析</text>
       </view>
       <view class="ai-summary">{{aiSummary || '已就绪：若下方信息不手动修改，保存时将自动按 AI 分析结论一键完成。'}}</view>
+      <ai-job-bar id="editor-ai-job-bar" file-id="{{preview}}" bind:apply="onAiJobApply" />
     </view>
 
     <view class="field">2. {{personalMode ? '图鉴名称' : '商品名称'}}（AI 自动生成，可改）<text class="required">*</text></view>
@@ -128,4 +129,5 @@
   <view class="editor-actions">
     <button class="primary" loading="{{saving}}" disabled="{{saving || picking}}" bindtap="save">{{editing ? '保存修改' : (personalMode ? '一键保存记录' : (cloudReady ? '一键上架并同步全店' : '一键保存上架'))}}</button>
   </view>
+  <privacy-modal id="privacy-modal" scene="album" />
 </view>

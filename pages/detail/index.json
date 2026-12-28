@@ -6,6 +6,8 @@
     "photo-tryon-canvas": "/components/photo-tryon-canvas/index",
     "quote-calculator": "/components/quote-calculator/index",
     "share-poster": "/components/share-poster/index",
-    "booking-modal": "/components/booking-modal/index"
+    "booking-modal": "/components/booking-modal/index",
+    "ai-job-bar": "/components/ai-job-bar/index",
+    "privacy-modal": "/components/privacy-modal/index"
   }
 }

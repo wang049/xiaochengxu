@@ -204,6 +204,13 @@ Page({
     this.overrides = {}
     this._runAiAnalysis(this.data.preview, { force: true })
   },
+  onAiJobApply(e) {
+    const resultUrl = e && e.detail && e.detail.resultUrl
+    if (!resultUrl) return
+    this.temp = resultUrl
+    this.setData({ preview: resultUrl, mediaType: 'image' })
+    toast('已应用异步生成的实景效果图')
+  },
   onPicker(e) {
     const field = e.currentTarget.dataset.field
     if (!['kind', 'room', 'position'].includes(field)) return

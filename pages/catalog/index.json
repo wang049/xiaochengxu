@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "窗帘展厅",
   "usingComponents": {
-    "booking-modal": "/components/booking-modal/index"
+    "booking-modal": "/components/booking-modal/index",
+    "privacy-modal": "/components/privacy-modal/index"
   }
 }

@@ -1,0 +1,14 @@
+<view class="aj-bar {{status}} {{compact ? 'compact' : ''}}">
+  <view class="aj-top">
+    <view class="aj-left">
+      <text class="aj-badge {{status}}">{{badge}}</text>
+      <text wx:if="{{(status === 'queued' || status === 'running') && elapsedSec > 0}}" class="aj-time">{{elapsedSec}}s</text>
+    </view>
+    <view class="aj-actions">
+      <text wx:if="{{status === 'idle'}}" class="aj-btn primary" bindtap="startJob">异步生成实景</text>
+      <text wx:elif="{{status === 'failed' || status === 'degraded'}}" class="aj-btn retry" bindtap="retryJob">重试</text>
+      <text wx:elif="{{status === 'succeeded' && resultUrl}}" class="aj-btn primary" bindtap="applyResult">应用实景图</text>
+    </view>
+  </view>
+  <view class="aj-msg">{{message}}</view>
+</view>

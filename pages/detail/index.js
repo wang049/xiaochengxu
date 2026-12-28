@@ -18,6 +18,7 @@ const {
   WIDTH_PRESETS, HEIGHT_PRESETS, WINDOW_COUNT_PRESETS, ESTIMATE_MODES,
   PLEAT_OPTIONS, HARDWARE_OPTIONS, estimateCurtainBudget
 } = require('../../data/estimator.js')
+const { getAuthRole } = require('../../components/service-bridge.js')
 
 const CUSTOM_WINDOW_INDEX = windowScenes.findIndex(item => item.isCustomPhoto)
 const PRACTICAL_SCENES = windowScenes.map((item, idx) => ({ ...item, sceneIndex: idx })).filter(item => item.sceneGroup !== 'business')
@@ -83,6 +84,8 @@ function isAlbumPermissionDenied(err) {
 
 Page({
   data: {
+    loading: false,
+    authRole: 'customer',
     product: null, mediaError: false, tab: 'tryon', previewView: 'tryon',
     roomCoverUrl: '', roomCoverRawUrl: '', roomCoverSource: 'room', roomCoverError: false,
     enhancePresets: ENHANCE_PRESETS,
@@ -194,6 +197,21 @@ Page({
   },
   onRoomCoverError() {
     this.setData({ roomCoverError: true })
+  },
+  retryRoomCover() {
+    if (!this.data.roomCoverUrl) return
+    this.setData({ roomCoverError: false })
+  },
+  onAiJobApply(e) {
+    const resultUrl = e && e.detail && e.detail.resultUrl
+    if (!resultUrl) return
+    this.setData({
+      previewView: 'room',
+      roomCoverUrl: resultUrl,
+      roomCoverError: false,
+      roomCoverDirty: true
+    })
+    toast('已应用云端实景图，点击保存可持久化')
   },
   _queryEnhanceCanvas() {
     return new Promise((resolve, reject) => {
@@ -476,9 +494,12 @@ Page({
     const described = product ? describeProduct(product) : null
     const isBusinessProduct = !!(described && (described.usageMode === 'business' || (described.usageMode === 'both' && /卷帘|百叶/.test(described.category || ''))))
     const shopProfile = getShopProfile()
+    const authRole = getAuthRole()
     const nextPatch = {
+      loading: false,
+      authRole,
       forceFallback,
-      ownerMode: isOwnerMode(),
+      ownerMode: authRole === 'merchant',
       shopProfile,
       product: described,
       sheerProducts: listSheerProducts(allProducts),

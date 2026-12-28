@@ -1,0 +1,21 @@
+<view wx:if="{{visible}}" class="pm-mask" catchtap="noop">
+  <view class="pm-card" catchtap="noop">
+    <view class="pm-title">{{title}}</view>
+    <view class="pm-desc">{{purpose}}</view>
+    <view class="pm-meta">{{retention}}</view>
+    <view class="pm-link-row">
+      <text class="pm-hint">请仔细阅读</text>
+      <text class="pm-link" bindtap="openContract">{{contractName}}</text>
+    </view>
+    <view class="pm-actions">
+      <button class="pm-btn ghost" bindtap="handleDisagree">暂不同意</button>
+      <button
+        id="agree-privacy-btn"
+        class="pm-btn primary"
+        open-type="agreePrivacyAuthorization"
+        bindagreeprivacyauthorization="handleAgree"
+        bindtap="handleAgree"
+      >同意并继续</button>
+    </view>
+  </view>
+</view>

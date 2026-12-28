@@ -40,6 +40,15 @@ const {
   removeFromWishlist,
   buildCompareItems
 } = require('../../data/wishlist.js')
+const {
+  getAppServices,
+  getAuthRole,
+  loginMerchant,
+  logoutMerchant,
+  loadProductsFromBridge,
+  loadStoreFromBridge,
+  saveStoreViaBridge
+} = require('../../components/service-bridge.js')
 
 const PAGE_SIZE = 8
 const toast = title => wx.showToast && wx.showToast({ title, icon: 'none' })
@@ -70,7 +79,11 @@ Page({
     })),
     shopProfile: getShopProfile(),
     personalMode: PERSONAL_RECORD_MODE,
+    authRole: 'customer',
     ownerMode: false,
+    loading: false,
+    networkError: false,
+    networkErrorMsg: '',
     cloudMode: 'local',
     showPinModal: false,
     pinInput: '',
@@ -101,9 +114,11 @@ Page({
     const cloudStatus = getCloudStatus()
     const wishlistIds = readWishlistIds()
     const shopProfile = getShopProfile()
+    const authRole = getAuthRole()
     this.setData({
       shopProfile,
-      ownerMode: isOwnerMode(),
+      authRole,
+      ownerMode: authRole === 'merchant',
       cloudMode: cloudStatus.ready ? 'cloud' : 'local',
       wishlistIds,
       wishlistCount: wishlistIds.length,
@@ -112,12 +127,38 @@ Page({
       contactCard: buildContactCardProps({ shopProfile })
     })
     this.update({}, this.visibleCount)
-    if (cloudStatus.ready) {
+    const services = getAppServices()
+    if (cloudStatus.ready || (services && services.ProductRepo)) {
       this.refreshFromCloud()
     }
   },
   async refreshFromCloud() {
+    this.setData({ loading: true, networkError: false, networkErrorMsg: '' })
     try {
+      const services = getAppServices()
+      if (services && services.ProductRepo) {
+        const [storeRes, prodRes] = await Promise.all([
+          loadStoreFromBridge(),
+          loadProductsFromBridge()
+        ])
+        if (storeRes && storeRes.profile) {
+          this.setData({
+            shopProfile: storeRes.profile,
+            contactCard: buildContactCardProps({ shopProfile: storeRes.profile })
+          })
+        }
+        if (prodRes && prodRes.items) {
+          this.source = prodRes.items
+          this.setData({
+            packages: resolvePackages(this.source, this.data.usageMode),
+            compareItems: buildCompareItems(this.data.wishlistIds, this.source),
+            networkError: !!prodRes.networkError,
+            networkErrorMsg: prodRes.message || ''
+          })
+          this.update({}, this.visibleCount)
+        }
+        return
+      }
       const [shopRes, prodRes] = await Promise.all([
         syncShopProfileFromCloud(),
         syncProductsFromCloud()
@@ -136,7 +177,17 @@ Page({
         })
         this.update({}, this.visibleCount)
       }
-    } catch (_) {}
+    } catch (err) {
+      this.setData({
+        networkError: true,
+        networkErrorMsg: (err && err.message) || '网络同步异常，已展示本地缓存'
+      })
+    } finally {
+      this.setData({ loading: false })
+    }
+  },
+  retryLoadCatalog() {
+    return this.refreshFromCloud()
   },
   onHide() { clearTimeout(this.searchTimer) },
   onUnload() { this.onHide() },
@@ -190,7 +241,8 @@ Page({
     return (this.items || []).slice(0, this.visibleCount).map(item => {
       const overrideCover = overrides[item.id] && overrides[item.id].path
       const cover = overrideCover || item.roomCover || item.image || item.posterPath
-      const visibleCover = this.broken && this.broken.get(item.id) === cover ? '' : cover
+      const coverBroken = !!(this.broken && this.broken.get(item.id) === cover)
+      const visibleCover = coverBroken ? '' : cover
       const tags = normalizeSellingTags(item)
       const { id, name, category, room, color, description, mediaType, mediaPath, fabricTexture, roomCover, cloudSynced } = item
       const scene = !visibleCover ? item.scene || sceneFor({ room: item.roomIndex, layout: category === kinds[2] ? 3 : 0 }) : undefined
@@ -207,6 +259,7 @@ Page({
         hasRoomCover: !!roomCover,
         hasTryon: !!(fabricTexture || (mediaType === 'image' && mediaPath)),
         cover: visibleCover,
+        coverBroken,
         scene
       }
     })
@@ -312,17 +365,37 @@ Page({
     this.setData({ pinInput: e.detail.value })
   },
   submitOwnerPin() {
+    const services = getAppServices()
+    if (services && services.AuthService && typeof services.AuthService.login === 'function') {
+      return loginMerchant(this.data.pinInput).then(res => {
+        if (!res.ok) {
+          toast(res.message)
+          return res
+        }
+        this.setData({ authRole: 'merchant', ownerMode: true, showPinModal: false, pinInput: '' })
+        toast(res.message)
+        return res
+      })
+    }
     const res = unlockOwnerMode(this.data.pinInput)
     if (!res.ok) {
       toast(res.message)
       return
     }
-    this.setData({ ownerMode: true, showPinModal: false, pinInput: '' })
+    this.setData({ authRole: 'merchant', ownerMode: true, showPinModal: false, pinInput: '' })
     toast(res.message)
   },
   exitOwnerMode() {
+    const services = getAppServices()
+    if (services && services.AuthService && typeof services.AuthService.logout === 'function') {
+      return logoutMerchant().then(res => {
+        this.setData({ authRole: 'customer', ownerMode: false, showShopEditor: false })
+        toast(res.message)
+        return res
+      })
+    }
     const res = lockOwnerMode()
-    this.setData({ ownerMode: false, showShopEditor: false })
+    this.setData({ authRole: 'customer', ownerMode: false, showShopEditor: false })
     toast(res.message)
   },
   toggleWishlistItem(e) {
@@ -422,7 +495,7 @@ Page({
     if (this.data.savingShop) return
     this.setData({ savingShop: true })
     try {
-      const res = await saveShopProfileToCloud(this.data.shopDraft)
+      const res = await saveStoreViaBridge(this.data.shopDraft)
       this.setData({
         shopProfile: res.profile,
         showShopEditor: false
