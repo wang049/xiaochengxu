@@ -386,3 +386,29 @@ module.exports = {
   updateAppointmentStatusInCloud,
   deleteAppointmentFromCloud
 }
+
+// Existing pages import these functions before launch. Dispatch at call time.
+let services
+module.exports.bindServices = value => { services = value }
+const routes = {
+  syncProductsFromCloud: async s => ({items: replaceProductsCache(await s.ProductRepo.list())}),
+  syncShopProfileFromCloud: async s => ({profile: saveShopProfile(await s.StoreRepo.get())}),
+  saveProductToCloud: s => s.ProductRepo.save,
+  deleteProductFromCloud: s => s.ProductRepo.remove,
+  saveShopProfileToCloud: s => s.StoreRepo.save,
+  saveAppointmentToCloud: s => s.LeadRepo.create,
+  syncAppointmentsFromCloud: async s => ({items: await s.LeadRepo.list()}),
+  updateAppointmentStatusInCloud: s => s.LeadRepo.updateStatus,
+  deleteAppointmentFromCloud: s => s.LeadRepo.remove
+}
+Object.keys(routes).forEach(name => {
+  const original = module.exports[name]
+  module.exports[name] = async (...args) => {
+    if (!services) return original(...args)
+    try {
+      const action = routes[name](services)
+      const result = await (typeof action === 'function' ? action(...args) : action)
+      return {ok:true, mode:'cloud', ...result}
+    } catch (err) { return {ok:false, reason:err.message} }
+  }
+})

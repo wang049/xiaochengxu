@@ -102,6 +102,7 @@ function verifyOwnerPin(pin) {
 }
 
 function isOwnerMode() {
+  if (appAuth()) return appAuth().role === "merchant"
   return safeGetStorage(OWNER_MODE_KEY) === true
 }
 
@@ -111,13 +112,24 @@ function setOwnerMode(enabled) {
   return flag
 }
 
+function appAuth() {
+  const app = typeof getApp === "function" && getApp()
+  return app && app.services && app.services.AuthService
+}
 function unlockOwnerMode(pin) {
+  if (appAuth() && getCloudEnvId() && !verifyOwnerPin(pin)) return {ok:false,message:"口令错误"}
+  if (appAuth() && getCloudEnvId() && appAuth().role !== "merchant") {
+    appAuth().login().catch(() => setOwnerMode(false))
+    return {ok:false,message:"正在核验云端店员权限，稍后请重试"}
+  }
   if (!verifyOwnerPin(pin)) return { ok: false, message: '管理口令不正确，请重试' }
   setOwnerMode(true)
+  if (appAuth() && !getCloudEnvId()) appAuth().login(pin).catch(() => setOwnerMode(false))
   return { ok: true, message: '已进入个人管理模式' }
 }
 
 function lockOwnerMode() {
+  if (appAuth()) appAuth().logout()
   setOwnerMode(false)
   return { ok: true, message: '已切换回日常观赏模式' }
 }
