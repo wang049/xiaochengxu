@@ -96,6 +96,12 @@ Page({
     posterVisible: false,
     posterImagePath: '',
     posterSaving: false,
+    sharePosterVisible: false,
+    sharePosterPreview: '',
+    latestQuote: null,
+    bookingModalVisible: false,
+    bookingQuoteSummary: '',
+    bookingBudgetRange: '',
     showBack: false, forceFallback: false, activePreset: -1, ...openingStatus(36, false),
     textureError: false, photoAngle: 1,
     rooms, windowScenes, windowSceneGroups: WINDOW_SCENE_GROUPS,
@@ -141,6 +147,9 @@ Page({
   onLoad(options) {
     this.id = options && options.id
     this.setData({ showBack: typeof getCurrentPages !== 'function' || getCurrentPages().length <= 1 })
+    if (typeof wx !== 'undefined' && wx && typeof wx.showShareMenu === 'function') {
+      wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
+    }
     if (this.id) {
       try {
         this._syncDetailOnEnter()
@@ -915,16 +924,69 @@ Page({
     if (getCurrentPages().length > 1) wx.navigateBack()
     else wx.reLaunch({ url: '/pages/catalog/index' })
   },
+  onQuoteChange(e) {
+    const quote = e && e.detail && e.detail.quote
+    if (!quote) return
+    this.setData({ latestQuote: quote })
+  },
+  onQuoteBook(e) {
+    const detail = (e && e.detail) || {}
+    const quote = detail.quote || this.data.latestQuote
+    this.setData({
+      latestQuote: quote || this.data.latestQuote,
+      bookingQuoteSummary: detail.summaryText || (quote && quote.summaryText) || '',
+      bookingBudgetRange: detail.rangeLabel || (quote && quote.rangeLabel) || '',
+      bookingModalVisible: true
+    })
+  },
+  openBookingModal() {
+    const quote = this.data.latestQuote
+    this.setData({
+      bookingQuoteSummary: (quote && quote.summaryText) || (this.data.budget && this.data.budget.summaryText) || '',
+      bookingBudgetRange: (quote && quote.rangeLabel) || (this.data.budget && this.data.budget.rangeLabel) || '',
+      bookingModalVisible: true
+    })
+  },
+  closeBookingModal() {
+    this.setData({ bookingModalVisible: false })
+  },
+  onBookingSubmitted() {},
+  async openSharePoster() {
+    const product = this.data.product
+    if (!product) return
+    let previewImage = this.data.roomCoverUrl || resolveRoomCover(product)
+    if (this.data.previewView === 'tryon') {
+      const tryonCanvas = this.selectComponent && this.selectComponent('#photo-tryon')
+      if (tryonCanvas && typeof tryonCanvas.exportImage === 'function') {
+        try {
+          const exported = await tryonCanvas.exportImage()
+          if (exported) previewImage = exported
+        } catch (_) {}
+      }
+    }
+    this.setData({
+      sharePosterPreview: previewImage,
+      sharePosterVisible: true
+    })
+  },
+  closeSharePoster() {
+    this.setData({ sharePosterVisible: false })
+  },
   onShareAppMessage() {
     const product = this.data.product
     const win = windowScenes[this.data.scheme.windowScene]
     const light = lightingModes[this.data.scheme.lighting]
     const sceneSummary = win && light ? `${win.label}·${light.label}` : ''
-    return buildShareAppMessage({
+    const msg = buildShareAppMessage({
       product,
       shopProfile: this.data.shopProfile || getShopProfile(),
-      sceneSummary
+      sceneSummary,
+      personalMode: false
     })
+    return {
+      ...msg,
+      imageUrl: this.data.roomCoverUrl || msg.imageUrl || (product && (product.roomCover || product.image)) || undefined
+    }
   },
   onShareTimeline() {
     const msg = this.onShareAppMessage()

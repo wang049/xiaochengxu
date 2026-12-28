@@ -1,4 +1,6 @@
 {
-  "navigationBarTitleText": "窗边光影志",
-  "usingComponents": {}
+  "navigationBarTitleText": "窗帘展厅",
+  "usingComponents": {
+    "booking-modal": "/components/booking-modal/index"
+  }
 }

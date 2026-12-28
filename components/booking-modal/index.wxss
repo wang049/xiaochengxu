@@ -1,0 +1,249 @@
+.bm-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 130;
+  background: rgba(20, 18, 16, 0.62);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.bm-card {
+  width: 100%;
+  max-height: 88vh;
+  background: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  padding: 28rpx 26rpx;
+  padding-bottom: calc(28rpx + constant(safe-area-inset-bottom));
+  padding-bottom: calc(28rpx + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.bm-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.bm-title {
+  font-size: 32rpx;
+  font-weight: 800;
+  color: #1c1715;
+}
+.bm-sub {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: #78706a;
+}
+.bm-close {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 20rpx !important;
+  height: 54rpx;
+  line-height: 54rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  background: #f3f1ee;
+  color: #2c221e;
+}
+.bm-close::after, .bm-submit::after, .bm-btn::after {
+  border: 0;
+}
+
+.bm-form-scroll {
+  max-height: 70vh;
+}
+.bm-quote-banner {
+  padding: 16rpx 18rpx;
+  border-radius: 12rpx;
+  background: #faf5ef;
+  border: 1rpx solid #efe3d7;
+  margin-bottom: 16rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.bm-quote-title {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #2c221e;
+}
+.bm-quote-meta {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: #9e6342;
+}
+.bm-quote-detail {
+  font-size: 21rpx;
+  color: #685a50;
+  line-height: 1.45;
+}
+
+.bm-error {
+  padding: 12rpx 16rpx;
+  border-radius: 10rpx;
+  background: #fdf0ee;
+  color: #b83b2a;
+  font-size: 22rpx;
+  margin-bottom: 14rpx;
+}
+
+.bm-field {
+  margin-bottom: 16rpx;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+.bm-label {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: #4d413b;
+}
+.bm-input {
+  height: 76rpx;
+  padding: 0 20rpx;
+  border-radius: 10rpx;
+  background: #f6f4f1;
+  border: 1rpx solid #ece8e3;
+  font-size: 26rpx;
+  color: #1c1715;
+}
+.bm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+.bm-chip {
+  padding: 10rpx 18rpx;
+  border-radius: 8rpx;
+  background: #f3f1ee;
+  color: #5a524c;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.bm-chip.active {
+  background: #2c221e;
+  color: #ffffff;
+}
+
+.bm-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin: 12rpx 0 18rpx;
+}
+.bm-checkbox {
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 8rpx;
+  border: 2rpx solid #c9bfb5;
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22rpx;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2rpx;
+}
+.bm-checkbox.checked {
+  background: #2c221e;
+  border-color: #2c221e;
+}
+.bm-consent-text {
+  font-size: 21rpx;
+  color: #78706a;
+  line-height: 1.5;
+}
+
+.bm-submit {
+  width: 100% !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  height: 86rpx;
+  line-height: 86rpx;
+  border-radius: 12rpx;
+  background: #2c221e;
+  color: #ffffff;
+  font-size: 28rpx;
+  font-weight: 700;
+}
+
+.bm-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.bm-receipt-badge {
+  align-self: flex-start;
+  padding: 8rpx 18rpx;
+  border-radius: 999rpx;
+  background: #eef7f0;
+  color: #256f3d;
+  font-size: 23rpx;
+  font-weight: 700;
+}
+.bm-receipt-box {
+  padding: 20rpx;
+  border-radius: 14rpx;
+  background: #faf9f7;
+  border: 1rpx solid #ece8e3;
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+}
+.bm-kv {
+  display: flex;
+  justify-content: space-between;
+  gap: 16rpx;
+  font-size: 23rpx;
+}
+.bm-k {
+  color: #78706a;
+  flex: none;
+}
+.bm-v {
+  color: #1c1715;
+  font-weight: 600;
+  text-align: right;
+}
+.bm-v.accent {
+  color: #9e6342;
+  font-weight: 800;
+}
+.bm-sync-tag {
+  font-size: 21rpx;
+  color: #78706a;
+  text-align: center;
+}
+.bm-actions {
+  display: flex;
+  gap: 12rpx;
+}
+.bm-btn {
+  flex: 1;
+  width: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 16rpx !important;
+  height: 80rpx;
+  line-height: 80rpx;
+  border-radius: 10rpx;
+  font-size: 25rpx;
+  font-weight: 700;
+}
+.bm-btn.ghost {
+  background: #f3f1ee;
+  color: #2c221e;
+}
+.bm-btn.primary {
+  background: #2c221e;
+  color: #ffffff;
+}

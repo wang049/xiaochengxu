@@ -1,0 +1,131 @@
+.sp-offscreen-canvas {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  pointer-events: none;
+  opacity: 0;
+}
+.sp-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 120;
+  background: rgba(20, 18, 16, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28rpx;
+  box-sizing: border-box;
+}
+.sp-card {
+  width: 100%;
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: 20rpx;
+  padding: 24rpx;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 14rpx;
+}
+.sp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sp-title {
+  font-size: 30rpx;
+  font-weight: 800;
+  color: #1c1715;
+}
+.sp-close {
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 20rpx !important;
+  height: 54rpx;
+  line-height: 54rpx;
+  border-radius: 8rpx;
+  font-size: 22rpx;
+  background: #f3f1ee;
+  color: #2c221e;
+}
+.sp-close::after, .sp-btn::after, .sp-retry::after {
+  border: 0;
+}
+.sp-preview {
+  width: 100%;
+  height: 60vh;
+  border-radius: 12rpx;
+  background: #f6f5f3;
+}
+.sp-loading, .sp-error {
+  height: 46vh;
+  border-radius: 12rpx;
+  background: #faf9f7;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16rpx;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+.sp-loading-text, .sp-error-text {
+  font-size: 24rpx;
+  color: #78706a;
+  text-align: center;
+}
+.sp-retry {
+  width: auto !important;
+  min-height: 0 !important;
+  padding: 0 28rpx !important;
+  height: 64rpx;
+  line-height: 64rpx;
+  border-radius: 10rpx;
+  background: #2c221e;
+  color: #ffffff;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+.sp-tip {
+  font-size: 22rpx;
+  color: #78706a;
+  text-align: center;
+  line-height: 1.45;
+}
+.sp-denied-tip {
+  padding: 12rpx 16rpx;
+  border-radius: 10rpx;
+  background: #fbf5eb;
+  color: #8c5a2b;
+  font-size: 22rpx;
+  line-height: 1.45;
+}
+.sp-actions {
+  display: flex;
+  gap: 12rpx;
+}
+.sp-btn {
+  flex: 1;
+  width: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 16rpx !important;
+  height: 78rpx;
+  line-height: 78rpx;
+  border-radius: 10rpx;
+  font-size: 25rpx;
+  font-weight: 700;
+}
+.sp-btn.ghost {
+  background: #f3f1ee;
+  color: #2c221e;
+}
+.sp-btn.primary {
+  background: #2c221e;
+  color: #ffffff;
+}

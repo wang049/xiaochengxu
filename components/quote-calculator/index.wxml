@@ -1,0 +1,113 @@
+<view class="qc-card">
+  <view class="qc-head" bindtap="toggleExpand">
+    <view class="qc-head-left">
+      <view class="qc-title-row">
+        <text class="qc-title">智能窗帘报价器</text>
+        <text class="qc-badge">实时算价</text>
+      </view>
+      <view class="qc-summary-row">
+        <text class="qc-price">¥{{quote.totalCost}}</text>
+        <text class="qc-range">参考 {{quote.rangeLabel}} · 用料 {{quote.totalFabricMeters}}m</text>
+      </view>
+    </view>
+    <text class="qc-toggle">{{isExpanded ? '收起 ▲' : '调尺寸算价 ▼'}}</text>
+  </view>
+
+  <view wx:if="{{isExpanded}}" class="qc-body">
+    <view wx:if="{{errorMsg}}" class="qc-alert error">{{errorMsg}}</view>
+    <view wx:if="{{quote.warnings && quote.warnings.length}}" class="qc-alert warn">{{quote.warnings[0]}}</view>
+
+    <!-- 窗宽控制 -->
+    <view class="qc-field">
+      <view class="qc-label-row">
+        <text class="qc-label">窗宽（米）</text>
+        <view class="qc-input-wrap">
+          <input class="qc-num-input" type="digit" value="{{widthInput}}" maxlength="5" bindinput="onWidthInput" bindblur="onWidthBlur" />
+          <text class="qc-unit">m</text>
+        </view>
+      </view>
+      <slider value="{{widthSlider}}" min="10" max="60" step="1" activeColor="#2c221e" backgroundColor="#ece8e3" block-size="20" bindchange="onWidthSlider" />
+    </view>
+
+    <!-- 窗高控制 -->
+    <view class="qc-field">
+      <view class="qc-label-row">
+        <text class="qc-label">窗高（米）</text>
+        <view class="qc-input-wrap">
+          <input class="qc-num-input" type="digit" value="{{heightInput}}" maxlength="5" bindinput="onHeightInput" bindblur="onHeightBlur" />
+          <text class="qc-unit">m</text>
+        </view>
+      </view>
+      <slider value="{{heightSlider}}" min="15" max="40" step="1" activeColor="#2c221e" backgroundColor="#ece8e3" block-size="20" bindchange="onHeightSlider" />
+    </view>
+
+    <!-- 褶皱倍数 -->
+    <view class="qc-field">
+      <view class="qc-label">褶皱倍数</view>
+      <view class="qc-chips">
+        <view wx:for="{{pleatOptions}}" wx:key="value" class="qc-chip {{pleatRatio === item.value ? 'active' : ''}}" data-ratio="{{item.value}}" bindtap="selectPleat">
+          <text class="qc-chip-main">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 制作工艺 -->
+    <view class="qc-field">
+      <view class="qc-label">制作工艺</view>
+      <view class="qc-chips">
+        <view wx:for="{{craftOptions}}" wx:key="id" class="qc-chip {{craftId === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectCraft">
+          <text class="qc-chip-main">{{item.label}}</text>
+          <text class="qc-chip-sub">¥{{item.unitPrice}}/m</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 轨道配置 -->
+    <view class="qc-field">
+      <view class="qc-label">轨道选择</view>
+      <view class="qc-chips">
+        <view wx:for="{{trackOptions}}" wx:key="id" class="qc-chip {{trackId === item.id ? 'active' : ''}}" data-id="{{item.id}}" bindtap="selectTrack">
+          <text class="qc-chip-main">{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 配件增项 -->
+    <view class="qc-field">
+      <view class="qc-label">可选配件</view>
+      <view class="qc-chips">
+        <view wx:for="{{accessoryOptions}}" wx:key="id" class="qc-chip {{accessoryMap[item.id] ? 'active' : ''}}" data-id="{{item.id}}" bindtap="toggleAccessory">
+          <text class="qc-chip-main">{{accessoryMap[item.id] ? '✓ ' : '＋ '}}{{item.label}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 实时算价明细 -->
+    <view class="qc-result-box">
+      <view class="qc-result-head">
+        <text class="qc-result-title">用料与费用明细</text>
+        <text class="qc-meter-pill">主布 {{quote.totalFabricMeters}}m{{quote.sheerMeters > 0 ? ' · 窗纱 ' + quote.sheerMeters + 'm' : ''}}</text>
+      </view>
+      <view wx:for="{{quote.breakdown}}" wx:key="key" class="qc-line">
+        <view class="qc-line-left">
+          <text class="qc-line-name">{{item.label}}</text>
+          <text class="qc-line-detail">{{item.detail}}</text>
+        </view>
+        <text class="qc-line-amt">¥{{item.amount}}</text>
+      </view>
+      <view class="qc-total-row">
+        <text class="qc-total-lbl">总价估算</text>
+        <view class="qc-total-right">
+          <text class="qc-total-val">¥{{quote.totalCost}}</text>
+          <text class="qc-total-range">（{{quote.rangeLabel}}）</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 转化动作 -->
+    <view class="qc-actions">
+      <button class="qc-btn ghost" bindtap="copyQuoteSheet">一键复制报价单</button>
+      <button class="qc-btn primary" bindtap="carryToBooking">带入预约量尺</button>
+    </view>
+  </view>
+</view>

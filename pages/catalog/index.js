@@ -85,8 +85,14 @@ Page({
     showPackageModal: false,
     activePackage: null,
     showServiceModal: false,
+    bookingModalVisible: false,
     contactCard: buildContactCardProps(),
     consultSummary: ''
+  },
+  onLoad() {
+    if (typeof wx !== 'undefined' && wx && typeof wx.showShareMenu === 'function') {
+      wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage', 'shareTimeline'] })
+    }
   },
   onShow() {
     this.source = withLocal(readProducts())
@@ -428,17 +434,31 @@ Page({
       this.setData({ savingShop: false })
     }
   },
-  onShareAppMessage() {
-    return buildCatalogShareMessage({
-      shopProfile: this.data.shopProfile,
-      totalCount: this.data.totalCount
-    })
+  openBookingModal() {
+    this.setData({ bookingModalVisible: true })
   },
-  onShareTimeline() {
+  closeBookingModal() {
+    this.setData({ bookingModalVisible: false })
+  },
+  onBookingSubmitted() {},
+  onShareAppMessage() {
     const msg = buildCatalogShareMessage({
       shopProfile: this.data.shopProfile,
       totalCount: this.data.totalCount
     })
-    return { title: msg.title }
+    const firstItem = (this.data.hotItems && this.data.hotItems[0]) || (this.data.galleryItems && this.data.galleryItems[0])
+    const imageUrl = (firstItem && firstItem.cover) || undefined
+    return {
+      ...msg,
+      ...(imageUrl ? { imageUrl } : {})
+    }
+  },
+  onShareTimeline() {
+    const msg = this.onShareAppMessage()
+    return {
+      title: msg.title,
+      query: 'from=timeline',
+      ...(msg.imageUrl ? { imageUrl: msg.imageUrl } : {})
+    }
   }
 })

@@ -1,0 +1,31 @@
+<view class="sp-root">
+  <canvas type="2d" id="commercial-poster-canvas" class="sp-offscreen-canvas" style="width:750px;height:1220px;"></canvas>
+
+  <view wx:if="{{visible}}" class="sp-mask" catchtap="close">
+    <view class="sp-card" catchtap="noop">
+      <view class="sp-head">
+        <text class="sp-title">专属选款分享海报</text>
+        <button class="sp-close" bindtap="close">关闭</button>
+      </view>
+
+      <view wx:if="{{generating}}" class="sp-loading">
+        <text class="sp-loading-text">正在合成实景封面与报价海报…</text>
+      </view>
+      <view wx:elif="{{errorMsg}}" class="sp-error">
+        <text class="sp-error-text">{{errorMsg}}</text>
+        <button class="sp-retry" bindtap="generate">重新生成</button>
+      </view>
+      <image wx:elif="{{posterImagePath}}" class="sp-preview" src="{{posterImagePath}}" mode="aspectFit" bindtap="previewPoster" />
+
+      <view wx:if="{{albumDeniedHint}}" class="sp-denied-tip">
+        相册权限未开启：可点击「预览大图」后长按保存，或再次点「保存相册」前往设置开启权限。
+      </view>
+      <view wx:else class="sp-tip">已合成实景封面、面料标签、参考价与店铺名片，可直接保存发朋友圈或客户群。</view>
+
+      <view class="sp-actions">
+        <button class="sp-btn ghost" disabled="{{!posterImagePath}}" bindtap="previewPoster">预览大图</button>
+        <button class="sp-btn primary" loading="{{saving}}" disabled="{{saving || !posterImagePath}}" bindtap="saveToAlbum">保存到相册</button>
+      </view>
+    </view>
+  </view>
+</view>

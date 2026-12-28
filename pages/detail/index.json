@@ -1,8 +1,11 @@
 {
-  "navigationBarTitleText": "光影图鉴详情",
+  "navigationBarTitleText": "窗帘选款详情",
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
   "usingComponents": {
-    "photo-tryon-canvas": "/components/photo-tryon-canvas/index"
+    "photo-tryon-canvas": "/components/photo-tryon-canvas/index",
+    "quote-calculator": "/components/quote-calculator/index",
+    "share-poster": "/components/share-poster/index",
+    "booking-modal": "/components/booking-modal/index"
   }
 }
