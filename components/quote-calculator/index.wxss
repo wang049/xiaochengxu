@@ -1,0 +1,252 @@
+.qc-card {
+  margin: 16rpx 18rpx 0;
+  padding: 24rpx;
+  background: #ffffff;
+  border-radius: 16rpx;
+  border: 1rpx solid #ece8e3;
+}
+.qc-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.qc-head-left {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+.qc-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+.qc-title {
+  font-size: 28rpx;
+  font-weight: 800;
+  color: #1c1715;
+}
+.qc-badge {
+  padding: 2rpx 10rpx;
+  border-radius: 6rpx;
+  background: #f5ece6;
+  color: #9e6342;
+  font-size: 20rpx;
+  font-weight: 700;
+}
+.qc-summary-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+.qc-price {
+  font-size: 34rpx;
+  font-weight: 800;
+  color: #9e6342;
+}
+.qc-range {
+  font-size: 22rpx;
+  color: #78706a;
+}
+.qc-toggle {
+  font-size: 22rpx;
+  color: #78706a;
+  flex: none;
+}
+
+.qc-body {
+  margin-top: 18rpx;
+  padding-top: 18rpx;
+  border-top: 1rpx solid #f1eee9;
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+}
+.qc-alert {
+  padding: 12rpx 16rpx;
+  border-radius: 10rpx;
+  font-size: 22rpx;
+  line-height: 1.45;
+}
+.qc-alert.error {
+  background: #fdf0ee;
+  color: #b83b2a;
+}
+.qc-alert.warn {
+  background: #fbf5eb;
+  color: #8c5a2b;
+}
+
+.qc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+.qc-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.qc-label {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #4d413b;
+}
+.qc-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 4rpx 12rpx;
+  border-radius: 8rpx;
+  background: #f6f4f1;
+  border: 1rpx solid #e4ded7;
+}
+.qc-num-input {
+  width: 92rpx;
+  height: 44rpx;
+  text-align: right;
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #1c1715;
+}
+.qc-unit {
+  font-size: 22rpx;
+  color: #78706a;
+}
+
+.qc-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+.qc-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 10rpx 18rpx;
+  border-radius: 10rpx;
+  background: #f3f1ee;
+  color: #4d413b;
+  font-size: 22rpx;
+  font-weight: 600;
+}
+.qc-chip.active {
+  background: #2c221e;
+  color: #ffffff;
+}
+.qc-chip-sub {
+  font-size: 19rpx;
+  opacity: 0.78;
+}
+
+.qc-result-box {
+  padding: 18rpx;
+  border-radius: 12rpx;
+  background: #faf9f7;
+  border: 1rpx solid #ece8e3;
+  display: flex;
+  flex-direction: column;
+  gap: 10rpx;
+}
+.qc-result-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8rpx;
+  padding-bottom: 8rpx;
+  border-bottom: 1rpx solid #ece8e3;
+}
+.qc-result-title {
+  font-size: 24rpx;
+  font-weight: 800;
+  color: #1c1715;
+}
+.qc-meter-pill {
+  font-size: 21rpx;
+  color: #9e6342;
+  font-weight: 700;
+}
+.qc-line {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.qc-line-left {
+  display: flex;
+  flex-direction: column;
+  gap: 2rpx;
+  flex: 1;
+}
+.qc-line-name {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: #2c221e;
+}
+.qc-line-detail {
+  font-size: 20rpx;
+  color: #78706a;
+  line-height: 1.4;
+}
+.qc-line-amt {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #1c1715;
+  flex: none;
+}
+.qc-total-row {
+  margin-top: 6rpx;
+  padding-top: 12rpx;
+  border-top: 1rpx dashed #dfd9d2;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.qc-total-lbl {
+  font-size: 25rpx;
+  font-weight: 800;
+  color: #1c1715;
+}
+.qc-total-right {
+  display: flex;
+  align-items: baseline;
+  gap: 6rpx;
+}
+.qc-total-val {
+  font-size: 36rpx;
+  font-weight: 800;
+  color: #9e6342;
+}
+.qc-total-range {
+  font-size: 21rpx;
+  color: #78706a;
+}
+
+.qc-actions {
+  display: flex;
+  gap: 12rpx;
+}
+.qc-btn {
+  flex: 1;
+  width: auto !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 16rpx !important;
+  height: 78rpx;
+  line-height: 78rpx;
+  border-radius: 10rpx;
+  font-size: 25rpx;
+  font-weight: 700;
+}
+.qc-btn::after {
+  border: 0;
+}
+.qc-btn.ghost {
+  background: #f3f1ee;
+  color: #2c221e;
+}
+.qc-btn.primary {
+  background: #2c221e;
+  color: #ffffff;
+}

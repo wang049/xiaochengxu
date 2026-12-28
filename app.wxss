@@ -39,3 +39,160 @@ page {
 .pattern-1 { background-image:repeating-linear-gradient(90deg,#0003 0,#ffffff25 5rpx,transparent 13rpx), repeating-linear-gradient(90deg,transparent 0 20rpx,#fff9 20rpx 23rpx); }
 .pattern-2 { background-image:radial-gradient(circle,#fffb 1.8rpx,transparent 4rpx), repeating-linear-gradient(90deg,#0003 0,#ffffff25 5rpx,transparent 13rpx); background-size:20rpx 20rpx, auto; }
 .pattern-3 { background-image:repeating-linear-gradient(90deg,#fff6 0 3rpx,transparent 3rpx 21rpx),repeating-linear-gradient(0deg,#fff6 0 3rpx,transparent 3rpx 18rpx),repeating-linear-gradient(90deg,#0003 0,#ffffff25 5rpx,transparent 13rpx); }
+
+/* 商用导购底部动作栏通用样式 */
+.guide-action-bar {
+  display: flex;
+  align-items: center;
+  gap: 12rpx;
+  margin-top: 16rpx;
+}
+.guide-bar-btn {
+  flex: 1;
+  width: auto !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: 0 !important;
+  padding: 0 12rpx !important;
+  height: 76rpx;
+  line-height: 76rpx;
+  border-radius: 10rpx;
+  background: #f3f1ee;
+  color: #2c221e;
+  font-size: 24rpx;
+  font-weight: 700;
+}
+.guide-bar-btn::after { border: 0; }
+.guide-bar-btn.primary {
+  background: #2c221e;
+  color: #ffffff;
+}
+
+/* 商用多态体验：骨架屏 / 图片降级 / 空态引导 / 网络重试 / 商家模式低调入口 */
+@keyframes krowShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.shimmer {
+  background: linear-gradient(90deg, #efece8 25%, #f7f5f2 50%, #efece8 75%);
+  background-size: 200% 100%;
+  animation: krowShimmer 1.4s ease-in-out infinite;
+}
+.skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14rpx;
+  padding: 0 18rpx;
+}
+.skeleton-card {
+  background: #ffffff;
+  border-radius: 14rpx;
+  overflow: hidden;
+  padding-bottom: 18rpx;
+  border: 1rpx solid #ece8e3;
+}
+.skeleton-media {
+  width: 100%;
+  height: 360rpx;
+}
+.skeleton-line {
+  height: 24rpx;
+  border-radius: 6rpx;
+  margin: 14rpx 16rpx 0;
+}
+.skeleton-line.lg { width: 72%; }
+.skeleton-line.sm { width: 46%; height: 20rpx; }
+
+.net-error-bar {
+  margin: 12rpx 18rpx 10rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: #fbf5eb;
+  border: 1rpx solid #efe0c9;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.net-error-text {
+  font-size: 22rpx;
+  color: #8c5a2b;
+  flex: 1;
+}
+.net-retry-btn {
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  background: #2c221e;
+  color: #ffffff;
+  font-size: 21rpx;
+  font-weight: 700;
+  flex: none;
+}
+
+.img-fallback-badge {
+  position: absolute;
+  left: 12rpx;
+  right: 12rpx;
+  bottom: 12rpx;
+  padding: 6rpx 12rpx;
+  border-radius: 8rpx;
+  background: rgba(44, 34, 30, 0.72);
+  color: #fffdf8;
+  font-size: 19rpx;
+  text-align: center;
+}
+.img-fallback-card {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12rpx;
+  background: #f0ece6;
+  color: #78706a;
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+.img-fallback-icon { font-size: 52rpx; }
+.img-fallback-title { font-size: 25rpx; font-weight: 700; color: #4d413b; }
+.img-fallback-btn {
+  padding: 8rpx 22rpx;
+  border-radius: 8rpx;
+  background: #2c221e;
+  color: #ffffff;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+.empty-guide-card {
+  margin: 24rpx 18rpx;
+  padding: 48rpx 32rpx;
+  border-radius: 16rpx;
+  background: #ffffff;
+  border: 1rpx solid #ece8e3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12rpx;
+  text-align: center;
+}
+.empty-guide-icon { font-size: 56rpx; }
+.empty-guide-title { font-size: 28rpx; font-weight: 800; color: #1c1715; }
+.empty-guide-sub { font-size: 23rpx; line-height: 1.5; max-width: 520rpx; }
+.empty-guide-actions { display: flex; gap: 14rpx; margin-top: 10rpx; }
+
+.merchant-footer-entry {
+  margin-top: 20rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid #f1eee9;
+  text-align: center;
+}
+.merchant-link {
+  font-size: 21rpx;
+  color: #a1978f;
+}
+.merchant-link.active {
+  color: #9e6342;
+  font-weight: 700;
+}

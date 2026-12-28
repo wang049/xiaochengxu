@@ -1,0 +1,90 @@
+.aj-bar {
+  margin-top: 14rpx;
+  padding: 16rpx 18rpx;
+  border-radius: 12rpx;
+  background: #faf9f7;
+  border: 1rpx solid #ece8e3;
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+}
+.aj-bar.compact {
+  margin-top: 10rpx;
+  padding: 12rpx 14rpx;
+}
+.aj-bar.queued, .aj-bar.running {
+  background: #f5f7fb;
+  border-color: #dce4f2;
+}
+.aj-bar.succeeded {
+  background: #eef7f0;
+  border-color: #cfe7d5;
+}
+.aj-bar.failed {
+  background: #fdf0ee;
+  border-color: #f3d2cc;
+}
+.aj-bar.degraded {
+  background: #fbf5eb;
+  border-color: #efe0c9;
+}
+.aj-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+}
+.aj-left {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+.aj-badge {
+  padding: 4rpx 12rpx;
+  border-radius: 6rpx;
+  font-size: 20rpx;
+  font-weight: 700;
+  background: #ece8e3;
+  color: #4d413b;
+}
+.aj-badge.queued, .aj-badge.running {
+  background: #2c221e;
+  color: #ffffff;
+}
+.aj-badge.succeeded {
+  background: #256f3d;
+  color: #ffffff;
+}
+.aj-badge.failed {
+  background: #b83b2a;
+  color: #ffffff;
+}
+.aj-badge.degraded {
+  background: #9e6342;
+  color: #ffffff;
+}
+.aj-time {
+  font-size: 20rpx;
+  color: #78706a;
+}
+.aj-btn {
+  padding: 6rpx 16rpx;
+  border-radius: 8rpx;
+  font-size: 21rpx;
+  font-weight: 700;
+  background: #f3f1ee;
+  color: #2c221e;
+}
+.aj-btn.primary {
+  background: #2c221e;
+  color: #ffffff;
+}
+.aj-btn.retry {
+  background: #9e6342;
+  color: #ffffff;
+}
+.aj-msg {
+  font-size: 22rpx;
+  color: #5a524c;
+  line-height: 1.45;
+}

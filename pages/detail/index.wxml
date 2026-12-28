@@ -1,5 +1,12 @@
 <view class="detail-shell">
-  <block wx:if="{{product}}">
+  <view wx:if="{{loading}}" class="detail-skeleton">
+    <view class="skeleton-media shimmer" style="height:620rpx;"></view>
+    <view class="info-card">
+      <view class="skeleton-line lg shimmer"></view>
+      <view class="skeleton-line sm shimmer"></view>
+    </view>
+  </view>
+  <block wx:elif="{{product}}">
     <scroll-view class="detail-scroll" scroll-y show-scrollbar="{{false}}">
       <!-- 顶部沉浸式展示舞台：实景 / 试搭 极简切换 -->
       <view class="hero-stage">
@@ -10,7 +17,12 @@
 
         <view wx:if="{{previewView === 'room'}}" class="room-stage">
           <image wx:if="{{roomCoverUrl && !roomCoverError}}" class="room-cover-image" src="{{roomCoverUrl}}" mode="aspectFill" binderror="onRoomCoverError" />
-          <view wx:else class="room-cover-empty muted">暂无实景主图，可切至「试搭」预览</view>
+          <view wx:else class="img-fallback-card">
+            <text class="img-fallback-icon">🖼️</text>
+            <text class="img-fallback-title">{{roomCoverError ? '实景图加载失败' : '暂无实景主图'}}</text>
+            <text class="muted" style="font-size:22rpx;">可点击重试或切至「试搭」查看实时效果</text>
+            <text wx:if="{{roomCoverError}}" class="img-fallback-btn" bindtap="retryRoomCover">重新加载</text>
+          </view>
         </view>
 
         <view wx:else class="tryon-stage">
@@ -44,6 +56,9 @@
             <text wx:for="{{enhancePresets}}" wx:key="id" class="mini-tab {{enhancePreset === item.id ? 'active' : ''}}" data-preset="{{item.id}}" bindtap="selectEnhancePreset">{{item.label}}</text>
           </view>
           <text wx:if="{{roomCoverDirty}}" class="mini-action primary" bindtap="applyEnhancedRoomCover">保存</text>
+          <view style="width:100%;">
+            <ai-job-bar id="detail-ai-job-bar" file-id="{{roomCoverRawUrl || roomCoverUrl}}" compact="{{true}}" bind:apply="onAiJobApply" />
+          </view>
         </view>
       </view>
 
@@ -76,6 +91,15 @@
           <image wx:for="{{product.casePhotos}}" wx:key="*this" class="case-thumb" src="{{item}}" mode="aspectFill" data-url="{{item}}" bindtap="previewCasePhoto" />
         </view>
       </view>
+
+      <!-- 智能窗帘报价器（纯函数算价 · 一键复制 · 带入预约量尺） -->
+      <quote-calculator
+        id="quote-calculator"
+        product="{{product}}"
+        shop-profile="{{shopProfile}}"
+        bind:quotechange="onQuoteChange"
+        bind:book="onQuoteBook"
+      />
 
       <!-- 可折叠预算估算器（个人记录模式下隐藏） -->
       <view wx:if="{{!personalMode}}" class="section-card">
@@ -124,25 +148,52 @@
       <view class="bottom-spacer"></view>
     </scroll-view>
 
-    <!-- 固定吸底操作栏 -->
+    <!-- 固定吸底商用导购操作栏 -->
     <view class="sticky-dock">
       <view class="dock-icons">
         <view class="dock-ico-btn {{wishlisted ? 'saved' : ''}}" bindtap="toggleWishlist">
           <text class="dock-ico">{{wishlisted ? '♥' : '♡'}}</text>
           <text class="dock-lbl">{{wishlisted ? '已收藏' : '收藏'}}</text>
         </view>
-        <view class="dock-ico-btn" bindtap="generateSelectionPoster">
+        <view class="dock-ico-btn" bindtap="openSharePoster">
           <text class="dock-ico">◫</text>
-          <text class="dock-lbl">{{posterGenerating ? '生成中' : (personalMode ? '图鉴卡' : '海报')}}</text>
+          <text class="dock-lbl">海报</text>
         </view>
         <button class="dock-ico-btn share-reset" open-type="share">
           <text class="dock-ico">↗</text>
           <text class="dock-lbl">转发</text>
         </button>
       </view>
-      <button wx:if="{{personalMode}}" class="dock-cta" bindtap="generateSelectionPoster">{{posterGenerating ? '正在生成图鉴卡…' : '保存光影图鉴卡'}}</button>
-      <button wx:else class="dock-cta" bindtap="openServiceModal">客服咨询服务</button>
+      <view class="dock-guide-actions">
+        <button class="dock-sub-btn" bindtap="openServiceModal">联系客服</button>
+        <button class="dock-sub-btn" bindtap="callShop">一键拨号</button>
+        <button class="dock-cta" bindtap="openBookingModal">预约量尺</button>
+      </view>
     </view>
+
+    <share-poster
+      id="share-poster"
+      visible="{{sharePosterVisible}}"
+      product="{{product}}"
+      shop-profile="{{shopProfile}}"
+      preview-image="{{sharePosterPreview}}"
+      quote="{{latestQuote}}"
+      scene-summary="{{previewNote}}"
+      bind:close="closeSharePoster"
+    />
+
+    <booking-modal
+      id="booking-modal"
+      visible="{{bookingModalVisible}}"
+      product="{{product}}"
+      shop-profile="{{shopProfile}}"
+      quote-summary="{{bookingQuoteSummary}}"
+      budget-range="{{bookingBudgetRange}}"
+      bind:close="closeBookingModal"
+      bind:submitted="onBookingSubmitted"
+    />
+
+    <privacy-modal id="privacy-modal" scene="album" />
 
     <canvas type="2d" id="selection-poster-canvas" class="poster-offscreen-canvas" style="width:750px;height:1180px;"></canvas>
     <canvas type="2d" id="room-enhance-canvas" class="poster-offscreen-canvas" style="width:960px;height:720px;"></canvas>
@@ -163,8 +214,8 @@
       </view>
     </view>
 
-    <!-- 客服咨询弹窗（个人记录模式下隐藏） -->
-    <view wx:if="{{!personalMode && showServiceModal}}" class="poster-modal-mask" catchtap="closeServiceModal">
+    <!-- 客服咨询弹窗 -->
+    <view wx:if="{{showServiceModal}}" class="poster-modal-mask" catchtap="closeServiceModal">
       <view class="poster-modal-card service-modal-card" catchtap="noop">
         <view class="poster-modal-head">
           <text class="poster-modal-title">客服咨询服务</text>

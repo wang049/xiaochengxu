@@ -101,11 +101,27 @@
     </view>
   </view>
 
-  <view class="grid" wx:if="{{totalCount && mode === 'gallery'}}">
+  <view wx:if="{{networkError}}" class="net-error-bar">
+    <text class="net-error-text">{{networkErrorMsg || '网络同步异常，当前展示本地缓存'}}</text>
+    <text class="net-retry-btn" bindtap="retryLoadCatalog">点击重试</text>
+  </view>
+
+  <view wx:if="{{loading}}" class="skeleton-grid">
+    <view wx:for="{{[1,2,3,4]}}" wx:key="*this" class="skeleton-card">
+      <view class="skeleton-media shimmer"></view>
+      <view class="skeleton-line lg shimmer"></view>
+      <view class="skeleton-line sm shimmer"></view>
+    </view>
+  </view>
+
+  <view class="grid" wx:elif="{{totalCount && mode === 'gallery'}}">
     <navigator wx:for="{{galleryItems}}" wx:key="id" class="card" url="/pages/detail/index?id={{item.id}}" hover-class="card-pressed" aria-label="查看{{item.name}}">
       <view class="poster" style="background-color:{{item.color}}">
         <image wx:if="{{item.cover}}" class="product-image" mode="aspectFill" lazy-load="{{true}}" src="{{item.cover}}" data-id="{{item.id}}" data-src="{{item.cover}}" binderror="onCoverError" />
-        <block wx:else><template is="curtainScene" data="{{...item.scene, compact: true}}" /></block>
+        <block wx:else>
+          <template is="curtainScene" data="{{...item.scene, compact: true}}" />
+          <view wx:if="{{item.coverBroken}}" class="img-fallback-badge">实拍图加载失败 · 示意展示</view>
+        </block>
         <text wx:if="{{item.mediaType === 'video'}}" class="video-cover">▶</text>
       </view>
       <view class="info">
@@ -134,9 +150,14 @@
       </navigator>
     </view>
   </view>
-  <view wx:else class="empty">
-    <view>没有匹配的记录</view>
-    <button class="chip active reset" bindtap="clearFilters">清除筛选</button>
+  <view wx:else class="empty empty-guide-card">
+    <view class="empty-guide-icon">🪟</view>
+    <view class="empty-guide-title">暂无匹配的窗帘款式</view>
+    <view class="empty-guide-sub muted">可重置筛选条件浏览全部实拍，或直接预约量尺由导购携样推荐</view>
+    <view class="empty-guide-actions">
+      <button class="chip active reset" bindtap="clearFilters">清除筛选</button>
+      <button class="chip" bindtap="openBookingModal">预约导购推荐</button>
+    </view>
   </view>
   <view wx:if="{{mode === 'gallery' && totalCount > galleryItems.length}}" class="more">
     <button class="chip" bindtap="showMore">查看更多（{{galleryItems.length}} / {{totalCount}}）</button>
@@ -163,19 +184,29 @@
     </scroll-view>
   </view>
 
-  <view wx:if="{{personalMode}}" class="store-footer">
-    <view class="store-footer-name">{{shopProfile.shopName}}</view>
-    <view class="muted store-footer-meta">个人窗景光影与布艺纹理记录 · 仅作日常记录与观赏</view>
-  </view>
-  <view wx:else class="store-footer">
+  <view class="store-footer">
     <view class="store-footer-name">{{shopProfile.shopName}}</view>
     <view class="muted store-footer-meta" bindtap="copyAddress">{{shopProfile.address}} · {{shopProfile.businessHours}}（点击复制地址）</view>
-    <view class="store-footer-btns">
-      <button class="foot-btn" bindtap="callShop">拨打电话</button>
-      <button class="foot-btn" bindtap="copyWechat">复制微信</button>
-      <button class="foot-btn primary" bindtap="openServiceModal">在线咨询</button>
+    <view class="guide-action-bar">
+      <button class="guide-bar-btn" bindtap="openServiceModal">联系客服</button>
+      <button class="guide-bar-btn" bindtap="callShop">一键拨号</button>
+      <button class="guide-bar-btn primary" bindtap="openBookingModal">预约量尺</button>
+    </view>
+    <view class="merchant-footer-entry">
+      <text wx:if="{{!ownerMode}}" class="merchant-link" bindtap="openOwnerEntry">商家模式</text>
+      <text wx:else class="merchant-link active" bindtap="exitOwnerMode">当前：商家模式（点此切回顾客视角）</text>
     </view>
   </view>
+
+  <booking-modal
+    id="catalog-booking-modal"
+    visible="{{bookingModalVisible}}"
+    shop-profile="{{shopProfile}}"
+    bind:close="closeBookingModal"
+    bind:submitted="onBookingSubmitted"
+  />
+
+  <privacy-modal id="privacy-modal" scene="default" />
 
   <view wx:if="{{showPinModal}}" class="modal-mask" catchtap="closePinModal">
     <view class="modal-card" catchtap="noop">
@@ -260,7 +291,7 @@
     </view>
   </view>
 
-  <view wx:if="{{!personalMode && showServiceModal}}" class="modal-mask" catchtap="closeServiceModal">
+  <view wx:if="{{showServiceModal}}" class="modal-mask" catchtap="closeServiceModal">
     <view class="modal-card service-modal" catchtap="noop">
       <view class="modal-head-row">
         <view class="modal-title">客服咨询服务</view>

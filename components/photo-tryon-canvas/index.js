@@ -123,6 +123,7 @@ Component({
       this._dirtyFlags = DIRTY_ALL
       this._rafId = null
       this._angleAnim = null
+      this._openingAnim = null
       this._gesture = null
       this._renderer = null
       this._cache = new TextureCache(8)
@@ -362,6 +363,7 @@ Component({
         startOpening: Number.isFinite(Number(this._state.opening)) ? Number(this._state.opening) : 36,
         moved: false
       }
+      this._openingAnim = null
       this._state.isDragging = true
     },
 
@@ -410,6 +412,32 @@ Component({
       if (moved) {
         this.triggerEvent('openingchange', { opening: this._state.opening })
       }
+    },
+
+    onCanvasTouchCancel() {
+      this.onCanvasTouchEnd()
+    },
+
+    animateOpeningTo(targetOpening, duration = 200) {
+      if (!this._state || this._destroyed) return
+      const target = Math.max(0, Math.min(100, Number(targetOpening) || 0))
+      if (this.data.renderMode === 'fallback' || !this._renderer || !this._canvas) {
+        this._state.opening = target
+        if (!this._state.isRoller) {
+          const { left, right } = sceneFor({ layout: this._state.layout || 0, opening: target })
+          this._state.left = left
+          this._state.right = right
+        }
+        if (this.data.renderMode === 'fallback') this._syncFallback()
+        return
+      }
+      this._openingAnim = {
+        from: Number(this._state.opening) || 0,
+        to: target,
+        start: Date.now(),
+        duration: Math.max(60, Number(duration) || 200)
+      }
+      this._scheduleRender(DIRTY_SCENE)
     },
 
     _loadTexture(src) {
@@ -462,6 +490,25 @@ Component({
         }
       }
 
+      if (this._openingAnim) {
+        const t = (Date.now() - this._openingAnim.start) / this._openingAnim.duration
+        const nextVal = t >= 1
+          ? this._openingAnim.to
+          : Math.round(this._openingAnim.from + (this._openingAnim.to - this._openingAnim.from) * easeOutCubic(t))
+        this._state.opening = nextVal
+        if (!this._state.isRoller) {
+          const { left, right } = sceneFor({ layout: this._state.layout || 0, opening: nextVal })
+          this._state.left = left
+          this._state.right = right
+        }
+        this._dirtyFlags |= DIRTY_SCENE
+        if (t >= 1) {
+          this._openingAnim = null
+        } else {
+          needNextFrame = true
+        }
+      }
+
       if (this._dirtyFlags) {
         const flags = this._dirtyFlags
         this._dirtyFlags = 0
@@ -484,6 +531,7 @@ Component({
       if (this._canvas && this._rafId !== null) this._canvas.cancelAnimationFrame(this._rafId)
       this._rafId = null
       this._angleAnim = null
+      this._openingAnim = null
       if (this._renderer) this._renderer.dispose()
       this._renderer = this._canvas = null
       if (this._cache) this._cache.dispose()

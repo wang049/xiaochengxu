@@ -1,0 +1,76 @@
+<view wx:if="{{visible}}" class="bm-mask" catchtap="close">
+  <view class="bm-card" catchtap="noop">
+    <view class="bm-head">
+      <view>
+        <text class="bm-title">{{receipt ? '预约量尺回执' : '预约上门量尺'}}</text>
+        <view class="bm-sub">{{receipt ? '导购将在工作时间内与您电话确认' : '免费携样上门测量 · 精准核算报价'}}</view>
+      </view>
+      <button class="bm-close" bindtap="close">关闭</button>
+    </view>
+
+    <!-- 预约成功回执 -->
+    <view wx:if="{{receipt}}" class="bm-receipt">
+      <view class="bm-receipt-badge">✓ 预约已受理</view>
+      <view class="bm-receipt-box">
+        <view class="bm-kv"><text class="bm-k">预约单号</text><text class="bm-v">{{receipt.leadId}}</text></view>
+        <view class="bm-kv"><text class="bm-k">客户称呼</text><text class="bm-v">{{receipt.customerName}}</text></view>
+        <view class="bm-kv"><text class="bm-k">联系电话</text><text class="bm-v">{{receipt.phoneMasked}}</text></view>
+        <view class="bm-kv"><text class="bm-k">量尺地址</text><text class="bm-v">{{receipt.address}}</text></view>
+        <view class="bm-kv"><text class="bm-k">预约时段</text><text class="bm-v">{{receipt.preferredTime}}</text></view>
+        <view wx:if="{{receipt.productName}}" class="bm-kv"><text class="bm-k">意向款式</text><text class="bm-v">{{receipt.productName}}</text></view>
+        <view wx:if="{{receipt.budgetRange}}" class="bm-kv"><text class="bm-k">参考报价</text><text class="bm-v accent">{{receipt.budgetRange}}</text></view>
+        <view class="bm-kv"><text class="bm-k">提交时间</text><text class="bm-v">{{receipt.createdAtText}}</text></view>
+      </view>
+      <view class="bm-sync-tag">{{receipt.sourceLabel}}</view>
+      <view class="bm-actions">
+        <button class="bm-btn ghost" bindtap="copyReceipt">复制回执</button>
+        <button class="bm-btn primary" bindtap="close">完成</button>
+      </view>
+    </view>
+
+    <!-- 预约表单 -->
+    <scroll-view wx:else class="bm-form-scroll" scroll-y show-scrollbar="{{false}}">
+      <view wx:if="{{product && product.name}}" class="bm-quote-banner">
+        <view class="bm-quote-title">意向款式：{{product.name}}</view>
+        <view wx:if="{{budgetRange}}" class="bm-quote-meta">带入测算：{{budgetRange}}</view>
+        <view wx:if="{{quoteSummary}}" class="bm-quote-detail">{{quoteSummary}}</view>
+      </view>
+
+      <view wx:if="{{errorMsg}}" class="bm-error">{{errorMsg}}</view>
+
+      <view class="bm-field">
+        <text class="bm-label">您的称呼 *</text>
+        <input class="bm-input" value="{{customerName}}" maxlength="20" placeholder="如：林女士 / 张先生" data-field="customerName" bindinput="onFieldInput" />
+      </view>
+
+      <view class="bm-field">
+        <text class="bm-label">联系手机号 *</text>
+        <input class="bm-input" type="number" value="{{phone}}" maxlength="11" placeholder="请输入 11 位手机号" data-field="phone" bindinput="onFieldInput" />
+      </view>
+
+      <view class="bm-field">
+        <text class="bm-label">小区 / 安装地址 *</text>
+        <input class="bm-input" value="{{address}}" maxlength="60" placeholder="如：万科金色家园 3 栋" data-field="address" bindinput="onFieldInput" />
+      </view>
+
+      <view class="bm-field">
+        <text class="bm-label">期望上门时段</text>
+        <view class="bm-chips">
+          <text wx:for="{{timeSlots}}" wx:key="*this" class="bm-chip {{preferredTime === item ? 'active' : ''}}" data-slot="{{item}}" bindtap="selectTimeSlot">{{item}}</text>
+        </view>
+      </view>
+
+      <view class="bm-field">
+        <text class="bm-label">备注说明（选填）</text>
+        <input class="bm-input" value="{{remark}}" maxlength="120" placeholder="如：想带遮光帘和梦幻纱实样对比" data-field="remark" bindinput="onFieldInput" />
+      </view>
+
+      <view class="bm-consent" bindtap="toggleConsent">
+        <view class="bm-checkbox {{consent ? 'checked' : ''}}">{{consent ? '✓' : ''}}</view>
+        <text class="bm-consent-text">我已阅读并同意提供上述联系方式，仅用于门店导购本次上门量尺预约与方案沟通。</text>
+      </view>
+
+      <button class="bm-submit" loading="{{submitting}}" disabled="{{submitting}}" bindtap="submitForm">提交预约量尺</button>
+    </scroll-view>
+  </view>
+</view>
